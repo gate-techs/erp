@@ -112,6 +112,7 @@ class EmployeePortalController extends Controller
             ->getNotificationsContext($user);
         $data['latestBroadcasts'] = $notifContext['notifications']
             ->where('category', 'general')
+            ->where('is_read', false)
             ->take(3)
             ->values();
 
