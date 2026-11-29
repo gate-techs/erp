@@ -752,6 +752,13 @@ class AccessControlService
                         ],
                     ],
                     [
+                        'key' => 'hr_reports_attendance_detailed',
+                        'name' => 'Detailed Attendance Report',
+                        'name_ar' => 'تقرير الحضور التفصيلي',
+                        'icon' => 'bx-grid-alt',
+                        'view' => 'hr.reports.attendance.detailed.view',
+                    ],
+                    [
                         'key' => 'hr_reports_leaves',
                         'name' => 'Leaves & Permissions Reports',
                         'name_ar' => 'تقارير الإجازات والاستئذانات',
