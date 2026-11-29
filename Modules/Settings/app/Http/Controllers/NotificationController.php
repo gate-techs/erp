@@ -48,7 +48,9 @@ class NotificationController extends Controller
             'recordsTotal' => $result['total'],
             'recordsFiltered' => $result['filtered'],
             'data' => $result['rows']->map(fn ($batch) => [
+                'id' => $batch->id,
                 'title' => e($batch->payload['title_ar'] ?? __('General Notification')),
+                'payload' => $batch->payload ?? [],
                 'audience' => e(NotificationAudience::tryFrom($batch->audience_type)?->label() ?? $batch->audience_type),
                 'recipients' => $batch->recipients_count,
                 'status' => e(__($batch->status)),
@@ -77,5 +79,21 @@ class NotificationController extends Controller
         return redirect()->route('notifications.broadcasts')->with('success', $result['scheduled']
             ? __('General notification scheduled successfully.')
             : __('General notification sent successfully to :count users.', ['count' => $result['recipients']]));
+    }
+
+    public function resendBroadcast(\Modules\Settings\Models\NotificationBatch $batch): RedirectResponse
+    {
+        $payload = $batch->payload ?? [];
+        $result = $this->service->sendBroadcast([
+            'audience_type' => $batch->audience_type,
+            'title_ar' => $payload['title_ar'] ?? __('General Notification'),
+            'title_en' => $payload['title_en'] ?? null,
+            'message_ar' => $payload['message_ar'] ?? '',
+            'message_en' => $payload['message_en'] ?? null,
+            'action_url' => $payload['action_url'] ?? route('portal.notifications.index', [], false),
+            'is_scheduled' => false,
+        ], (int) auth()->id());
+
+        return redirect()->route('notifications.broadcasts')->with('success', __('General notification resent successfully to :count users.', ['count' => $result['recipients']]));
     }
 }

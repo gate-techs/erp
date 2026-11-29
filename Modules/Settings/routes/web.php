@@ -12,6 +12,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('notifications/broadcasts/data', [\Modules\Settings\Http\Controllers\NotificationController::class, 'broadcastsData'])->name('notifications.broadcasts.data');
     Route::get('notifications/broadcasts/create', [\Modules\Settings\Http\Controllers\NotificationController::class, 'createBroadcast'])->name('notifications.broadcasts.create');
     Route::post('notifications/broadcasts', [\Modules\Settings\Http\Controllers\NotificationController::class, 'storeBroadcast'])->name('notifications.broadcasts.store');
+    Route::post('notifications/broadcasts/{batch}/resend', [\Modules\Settings\Http\Controllers\NotificationController::class, 'resendBroadcast'])->name('notifications.broadcasts.resend');
 
     // Company / General Settings
     Route::get('settings', [SettingsController::class, 'index'])->name('settings.index');
