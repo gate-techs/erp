@@ -111,7 +111,7 @@ class EmployeePortalController extends Controller
         $notifContext = app(\Modules\EmployeePortal\Services\Contracts\PortalNotificationServiceInterface::class)
             ->getNotificationsContext($user);
         $data['latestBroadcasts'] = $notifContext['notifications']
-            ->where('category', 'general')
+            ->where('category', 'announcements')
             ->where('is_read', false)
             ->take(3)
             ->values();

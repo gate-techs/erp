@@ -26,14 +26,14 @@
                 <span class="portal-broadcasts-badge-icon"><i class="bx bx-broadcast"></i></span>
                 <span class="portal-broadcasts-title">{{ __('General Notifications') }}</span>
             </div>
-            <a href="{{ route('portal.notifications.index', ['tab' => 'general'], false) }}" class="portal-broadcasts-more">
+            <a href="{{ route('portal.notifications.index', ['tab' => 'announcements'], false) }}" class="portal-broadcasts-more">
                 <span>{{ __('More') }}</span>
                 <i class="bx {{ app()->getLocale() === 'ar' ? 'bx-chevron-left' : 'bx-chevron-right' }}"></i>
             </a>
         </div>
         <div class="portal-broadcasts-list">
             @foreach($latestBroadcasts as $broadcast)
-                <a href="{{ $broadcast->action_url ?: route('portal.notifications.index', ['tab' => 'general'], false) }}" class="portal-broadcast-item {{ $broadcast->is_read ? '' : 'is-unread' }}">
+                <a href="{{ $broadcast->action_url ?: route('portal.notifications.index', ['tab' => 'announcements'], false) }}" class="portal-broadcast-item {{ $broadcast->is_read ? '' : 'is-unread' }}">
                     <div class="portal-broadcast-dot-wrap">
                         <span class="portal-broadcast-dot"></span>
                     </div>
