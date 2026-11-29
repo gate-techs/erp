@@ -19,6 +19,54 @@
         @include('employeeportal::components.notification-bell')
     </div>
 
+    <!-- 1. Original Header Card -->
+    <header class="portal-header">
+        <!-- Date Badge & Status Badge Row -->
+        <div class="header-top-badges">
+            <!-- 1. Date Badge (Kuwait) -->
+            <div class="badge-date-pill">
+                <i class="bx bxs-calendar"></i>
+                <span>{{ $portalCurrentDate ?? (now('Asia/Kuwait')->translatedFormat('d M Y') . ' • ' . __('Kuwait')) }}</span>
+            </div>
+
+            <!-- 2. Status Pill with dot -->
+            <div class="badge-status-pill">
+                @if($hasCheckIn && $hasCheckOut)
+                    <span class="status-dot" style="background: #10B981; box-shadow: 0 0 6px #10B981;"></span>
+                    <span>{{ __('Check-out') }} {{ $checkOutTimeFormatted }}</span>
+                @elseif($hasCheckIn)
+                    <span class="status-dot" style="background: #10B981; box-shadow: 0 0 6px #10B981;"></span>
+                    <span>{{ __('Check-in') }} {{ $checkInTimeFormatted }}</span>
+                @else
+                    <span class="status-dot"></span>
+                    <span>{{ __('Not Started') }}</span>
+                @endif
+            </div>
+        </div>
+
+        <!-- User Greeting & Avatar Row -->
+        <div class="header-user-row">
+            <a href="{{ route('portal.profile', [], false) }}" class="user-info-side" style="text-decoration: none; color: inherit;">
+                <div class="user-avatar-ring">
+                    <img src="{{ $avatarUrl ?? (auth()->user()?->avatar_url ?? asset('assets/portal/teacher-avatar.png')) }}" alt="Avatar" onerror="this.onerror=null; this.src='{{ asset('assets/portal/teacher-avatar.png') }}';" />
+                </div>
+
+                <div class="greeting-text-col">
+                    <div class="greeting-name">
+                        <span>{{ $greetingTime ?? (now('Asia/Kuwait')->hour < 12 ? __('Good Morning') : __('Good Evening')) }}, {{ auth()->user()?->employee?->name ?? (auth()->user()?->name ?? __('Employee')) }}</span>
+                        <span class="wave-hand">👋</span>
+                    </div>
+                    <div class="greeting-role">
+                        {{ auth()->user()?->employee?->jobTitle?->name ?? __('Staff Member') }}
+                        @if(auth()->user()?->employee?->primaryBranch)
+                            • {{ auth()->user()?->employee?->primaryBranch?->name }}
+                        @endif
+                    </div>
+                </div>
+            </a>
+        </div>
+    </header>
+
     @if(!empty($latestBroadcasts) && $latestBroadcasts->isNotEmpty())
     <section class="portal-broadcasts-card" aria-label="{{ __('General Notifications') }}">
         <div class="portal-broadcasts-head">
@@ -172,54 +220,6 @@
         }
     </style>
     @endif
-
-    <!-- 1. Original Header Card -->
-    <header class="portal-header">
-        <!-- Date Badge & Status Badge Row -->
-        <div class="header-top-badges">
-            <!-- 1. Date Badge (Kuwait) -->
-            <div class="badge-date-pill">
-                <i class="bx bxs-calendar"></i>
-                <span>{{ $portalCurrentDate ?? (now('Asia/Kuwait')->translatedFormat('d M Y') . ' • ' . __('Kuwait')) }}</span>
-            </div>
-
-            <!-- 2. Status Pill with dot -->
-            <div class="badge-status-pill">
-                @if($hasCheckIn && $hasCheckOut)
-                    <span class="status-dot" style="background: #10B981; box-shadow: 0 0 6px #10B981;"></span>
-                    <span>{{ __('Check-out') }} {{ $checkOutTimeFormatted }}</span>
-                @elseif($hasCheckIn)
-                    <span class="status-dot" style="background: #10B981; box-shadow: 0 0 6px #10B981;"></span>
-                    <span>{{ __('Check-in') }} {{ $checkInTimeFormatted }}</span>
-                @else
-                    <span class="status-dot"></span>
-                    <span>{{ __('Not Started') }}</span>
-                @endif
-            </div>
-        </div>
-
-        <!-- User Greeting & Avatar Row -->
-        <div class="header-user-row">
-            <a href="{{ route('portal.profile', [], false) }}" class="user-info-side" style="text-decoration: none; color: inherit;">
-                <div class="user-avatar-ring">
-                    <img src="{{ $avatarUrl ?? (auth()->user()?->avatar_url ?? asset('assets/portal/teacher-avatar.png')) }}" alt="Avatar" onerror="this.onerror=null; this.src='{{ asset('assets/portal/teacher-avatar.png') }}';" />
-                </div>
-
-                <div class="greeting-text-col">
-                    <div class="greeting-name">
-                        <span>{{ $greetingTime ?? (now('Asia/Kuwait')->hour < 12 ? __('Good Morning') : __('Good Evening')) }}, {{ auth()->user()?->employee?->name ?? (auth()->user()?->name ?? __('Employee')) }}</span>
-                        <span class="wave-hand">👋</span>
-                    </div>
-                    <div class="greeting-role">
-                        {{ auth()->user()?->employee?->jobTitle?->name ?? __('Staff Member') }}
-                        @if(auth()->user()?->employee?->primaryBranch)
-                            • {{ auth()->user()?->employee?->primaryBranch?->name }}
-                        @endif
-                    </div>
-                </div>
-            </a>
-        </div>
-    </header>
 
     <!-- 1. Central Punch Center Card -->
     <div class="punch-hero-card">

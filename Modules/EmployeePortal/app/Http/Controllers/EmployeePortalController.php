@@ -113,7 +113,7 @@ class EmployeePortalController extends Controller
         $data['latestBroadcasts'] = $notifContext['notifications']
             ->where('category', 'announcements')
             ->where('is_read', false)
-            ->take(3)
+            ->take(1)
             ->values();
 
         return view('employeeportal::dashboard', $data);
