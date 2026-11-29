@@ -267,6 +267,7 @@ class PermissionSeeder extends Seeder
             'hr_reports' => [
                 'hr.reports.view',
                 'hr.reports.attendance.view',
+                'hr.reports.attendance.detailed.view',
                 'hr.reports.attendance.export',
                 'hr.reports.attendance.print',
                 'hr.reports.leaves.view',
