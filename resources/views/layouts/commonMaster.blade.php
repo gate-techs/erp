@@ -5,6 +5,7 @@
     <script>
         (function() {
             let theme = localStorage.getItem('astro_theme') || 'light';
+            let isMenuCollapsed = false;
             try {
                 const saved = localStorage.getItem('vuexy_customizer_state');
                 if (saved) {
@@ -20,11 +21,20 @@
                     } else {
                         document.documentElement.classList.add('layout-navbar-fixed');
                     }
-                    if (state.menuCollapsed) document.documentElement.classList.add('layout-menu-collapsed');
+                    if (state.menuCollapsed === true) isMenuCollapsed = true;
                     if (state.footerType === 'sticky') document.documentElement.classList.add('layout-footer-fixed');
                     else if (state.footerType === 'static' || state.footerType === 'hidden') document.documentElement.classList.remove('layout-footer-fixed');
                 } else {
                     document.documentElement.classList.add('layout-navbar-fixed');
+                }
+
+                const simpleMenu = localStorage.getItem('astro_menu_collapsed');
+                if (simpleMenu !== null) isMenuCollapsed = (simpleMenu === 'true');
+
+                if (isMenuCollapsed) {
+                    document.documentElement.classList.add('layout-menu-collapsed');
+                } else {
+                    document.documentElement.classList.remove('layout-menu-collapsed');
                 }
             } catch (e) {}
             document.documentElement.setAttribute('data-bs-theme', theme);

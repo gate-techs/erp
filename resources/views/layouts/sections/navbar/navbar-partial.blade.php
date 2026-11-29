@@ -30,7 +30,7 @@
             <i class="icon-base bx bx-search search-icon"></i>
             <input type="text" id="globalNavbarSearchInput"
                 class="form-control border-0 shadow-none global-navbar-search-input" aria-label="{{ __('Search...') }}"
-                autocomplete="off">
+                autocomplete="off" placeholder="{{ __('Search...') }}">
             <div id="globalSearchSpinner" class="spinner-border spinner-border-sm text-primary search-spinner d-none"
                 role="status">
                 <span class="visually-hidden">{{ __('Searching...') }}</span>
@@ -51,40 +51,40 @@
     </div>
     <!-- /Search -->
     <ul class="navbar-nav flex-row align-items-center ms-auto gap-2">
-        <!-- Language Switcher (文A) -->
+        <!-- Language Switcher -->
         <li class="nav-item dropdown-language dropdown">
             <a class="nav-link dropdown-toggle hide-arrow btn-nav-circle" href="javascript:void(0);"
                 data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Change Language') }}">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
                     class="nav-icon-svg">
                     <path d="M4 5h7M9 3v2c0 3.5-1.5 6.5-4 8.5M7 9c1.5 2 3.5 3.5 6 4.5" />
                     <path d="M14 20l4-9 4 9M15.5 17h5" />
                 </svg>
             </a>
-            <ul class="dropdown-menu dropdown-menu-end">
+            <ul class="dropdown-menu dropdown-menu-end auth-lang-menu shadow-lg">
                 <li>
-                    <a class="dropdown-item {{ app()->getLocale() === 'ar' ? 'active' : '' }}"
+                    <a class="dropdown-item d-flex align-items-center justify-content-between py-2 {{ app()->getLocale() === 'ar' ? 'active' : '' }}"
                         href="{{ route('lang.swap', 'ar') }}">
-                        <span class="d-flex align-items-center">
-                            <span class="me-2">🇸🇦</span>
-                            <span class="flex-grow-1">العربية</span>
-                            @if(app()->getLocale() === 'ar')
-                                <i class="icon-base bx bx-check ms-2 text-primary"></i>
-                            @endif
+                        <span class="d-flex align-items-center gap-2">
+                            <span class="fs-5">🇸🇦</span>
+                            <span>العربية</span>
                         </span>
+                        @if(app()->getLocale() === 'ar')
+                            <i class="bx bx-check text-primary fs-5 ms-2"></i>
+                        @endif
                     </a>
                 </li>
                 <li>
-                    <a class="dropdown-item {{ app()->getLocale() === 'en' ? 'active' : '' }}"
+                    <a class="dropdown-item d-flex align-items-center justify-content-between py-2 {{ app()->getLocale() === 'en' ? 'active' : '' }}"
                         href="{{ route('lang.swap', 'en') }}">
-                        <span class="d-flex align-items-center">
-                            <span class="me-2">🇺🇸</span>
-                            <span class="flex-grow-1">English</span>
-                            @if(app()->getLocale() === 'en')
-                                <i class="icon-base bx bx-check ms-2 text-primary"></i>
-                            @endif
+                        <span class="d-flex align-items-center gap-2">
+                            <span class="fs-5">🇺🇸</span>
+                            <span>English</span>
                         </span>
+                        @if(app()->getLocale() === 'en')
+                            <i class="bx bx-check text-primary fs-5 ms-2"></i>
+                        @endif
                     </a>
                 </li>
             </ul>

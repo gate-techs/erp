@@ -482,24 +482,28 @@
                     "submenu": [
                         {
                             "name": "Attendance & Absence",
+                            "icon": "menu-icon icon-base bx bx-calendar-check",
                             "slug": "hr.attendances.index",
                             "url": "/hr/attendances",
                             "permission": "hr.attendances.view"
                         },
                         {
                             "name": "Leave Requests",
+                            "icon": "menu-icon icon-base bx bx-calendar-event",
                             "slug": "hr.leaves.index",
                             "url": "/hr/leaves",
                             "permission": "hr.leaves.view"
                         },
                         {
                             "name": "Permissions & Short Leaves",
+                            "icon": "menu-icon icon-base bx bx-timer",
                             "slug": "hr.permissions.index",
                             "url": "/hr/permissions",
                             "permission": "hr.permissions.view"
                         },
                         {
                             "name": "Exit Clearances",
+                            "icon": "menu-icon icon-base bx bx-user-x",
                             "slug": "hr.exit-clearances.index",
                             "url": "/hr/exit-clearances",
                             "permission": "hr.leaves.view"
@@ -518,24 +522,28 @@
                     "submenu": [
                         {
                             "name": "Payroll & Wages",
+                            "icon": "menu-icon icon-base bx bx-money",
                             "slug": "hr.payrolls.index",
                             "url": "/hr/payrolls",
                             "permission": "hr.payrolls.view"
                         },
                         {
                             "name": "Loans & Advances",
+                            "icon": "menu-icon icon-base bx bx-credit-card",
                             "slug": "hr.loans.index",
                             "url": "/hr/loans",
                             "permission": "hr.loans.view"
                         },
                         {
                             "name": "Rewards & Incentives",
+                            "icon": "menu-icon icon-base bx bx-gift",
                             "slug": "hr.rewards.index",
                             "url": "/hr/rewards",
                             "permission": "hr.rewards.view"
                         },
                         {
                             "name": "Penalties & Deductions",
+                            "icon": "menu-icon icon-base bx bx-error-circle",
                             "slug": "hr.penalties.index",
                             "url": "/hr/penalties",
                             "permission": "hr.penalties.view"
@@ -557,42 +565,49 @@
                     "submenu": [
                         {
                             "name": "Workforce Plans",
+                            "icon": "menu-icon icon-base bx bx-line-chart",
                             "slug": "hr.workforce-plans.index",
                             "url": "/hr/workforce-plans",
                             "permission": "hr.workforce-plans.view"
                         },
                         {
                             "name": "Job Requisitions",
+                            "icon": "menu-icon icon-base bx bx-file",
                             "slug": "hr.job-requisitions.index",
                             "url": "/hr/job-requisitions",
                             "permission": "hr.job-requisitions.view"
                         },
                         {
                             "name": "Job Openings",
+                            "icon": "menu-icon icon-base bx bx-briefcase",
                             "slug": "hr.job-openings.index",
                             "url": "/hr/job-openings",
                             "permission": "hr.job-openings.view"
                         },
                         {
                             "name": "Candidate Pipeline",
+                            "icon": "menu-icon icon-base bx bx-group",
                             "slug": "hr.job-applications.index",
                             "url": "/hr/job-applications",
                             "permission": "hr.job-applications.view"
                         },
                         {
                             "name": "Interviews & Evaluations",
+                            "icon": "menu-icon icon-base bx bx-conversation",
                             "slug": "hr.interviews.index",
                             "url": "/hr/interviews",
                             "permission": "hr.interviews.view"
                         },
                         {
                             "name": "Job Offers",
+                            "icon": "menu-icon icon-base bx bx-envelope-open",
                             "slug": "hr.job-offers.index",
                             "url": "/hr/job-offers",
                             "permission": "hr.job-offers.view"
                         },
                         {
                             "name": "Onboarding & Hired",
+                            "icon": "menu-icon icon-base bx bx-user-plus",
                             "slug": "hr.onboardings.index",
                             "url": "/hr/onboardings",
                             "permission": "hr.onboardings.view"
@@ -619,30 +634,35 @@
                     "submenu": [
                         {
                             "name": "Attendance & Time Reports",
+                            "icon": "menu-icon icon-base bx bx-calendar-check",
                             "slug": "hr.reports.attendance.index",
                             "url": "/hr/reports/attendance",
                             "permission": "hr.reports.attendance.view"
                         },
                         {
                             "name": "Detailed Attendance Report",
+                            "icon": "menu-icon icon-base bx bx-detail",
                             "slug": "hr.reports.attendance.detailed",
                             "url": "/hr/reports/attendance/detailed",
                             "permission": "hr.reports.attendance.detailed.view"
                         },
                         {
                             "name": "Leave & Permission Reports",
+                            "icon": "menu-icon icon-base bx bx-calendar-event",
                             "slug": "hr.reports.leaves.index",
                             "url": "/hr/reports/leaves",
                             "permission": "hr.reports.leaves.view"
                         },
                         {
                             "name": "Payroll & Financial Reports",
+                            "icon": "menu-icon icon-base bx bx-wallet",
                             "slug": "hr.reports.payrolls.index",
                             "url": "/hr/reports/payrolls",
                             "permission": "hr.reports.payrolls.view"
                         },
                         {
                             "name": "Employee Master & Documents",
+                            "icon": "menu-icon icon-base bx bx-folder",
                             "slug": "hr.reports.employees.index",
                             "url": "/hr/reports/employees",
                             "permission": "hr.reports.employees.view"

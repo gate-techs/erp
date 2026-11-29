@@ -490,14 +490,14 @@ html[dir="rtl"] {
   .table {
     --bs-table-bg: #282e3d;
     --bs-table-striped-bg: #252b39;
-    --bs-table-hover-bg: #2f3647;
+    --bs-table-hover-bg: transparent;
     --bs-table-border-color: #363d4f;
     color: #cbd5e1 !important;
     border-color: #363d4f !important;
 
     thead th {
-      background-color: #232733 !important;
-      color: #94a3b8 !important;
+      background-color: #282e3d !important;
+      color: #cbd5e1 !important;
       border-color: #363d4f !important;
     }
 

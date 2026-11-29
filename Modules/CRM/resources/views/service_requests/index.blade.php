@@ -6,17 +6,20 @@
     <style>
         .status-filter-card {
             cursor: pointer;
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-            border: 2px solid transparent !important;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, outline 0.2s ease !important;
         }
         .status-filter-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 0.25rem 1rem rgba(161, 172, 184, 0.35) !important;
+            transform: translateY(-3px) !important;
         }
         .status-filter-card.active-status-card {
-            border-color: var(--bs-primary) !important;
-            background-color: rgba(var(--bs-primary-rgb), 0.03) !important;
-            box-shadow: 0 0.25rem 0.75rem rgba(var(--bs-primary-rgb), 0.18) !important;
+            outline: 2px solid var(--bs-primary) !important;
+            outline-offset: 2px !important;
+            box-shadow: 0 8px 20px rgba(var(--bs-primary-rgb), 0.22) !important;
+            transform: translateY(-2px) !important;
+        }
+        [data-bs-theme="dark"] .status-filter-card.active-status-card {
+            outline-color: var(--bs-primary) !important;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important;
         }
     </style>
 @endsection
@@ -69,11 +72,11 @@
     <div class="row g-3 mb-4">
         <!-- All Requests -->
         <div class="col-6 col-md-3">
-            <div class="card status-filter-card shadow-sm border h-100 active-status-card" data-status="" role="button">
+            <div class="card status-filter-card kpi-stat-card kpi-card-netflow shadow-sm border-0 h-100 active-status-card" data-status="" role="button">
                 <div class="card-body d-flex align-items-center justify-content-between p-3">
                     <div class="d-flex flex-column">
                         <span class="text-muted small fw-medium mb-1">{{ __('All Requests') }}</span>
-                        <h4 class="mb-0 fw-bold text-heading" id="count_status_all">{{ $statusCounts['all'] ?? 0 }}</h4>
+                        <h4 class="mb-0 fw-bold text-primary" id="count_status_all">{{ $statusCounts['all'] ?? 0 }}</h4>
                     </div>
                     <div class="avatar avatar-md">
                         <span class="avatar-initial rounded-2 bg-label-primary">
@@ -86,7 +89,7 @@
 
         <!-- Pending -->
         <div class="col-6 col-md-3">
-            <div class="card status-filter-card shadow-sm border h-100" data-status="pending" role="button">
+            <div class="card status-filter-card kpi-stat-card op-card-suppliers shadow-sm border-0 h-100" data-status="pending" role="button">
                 <div class="card-body d-flex align-items-center justify-content-between p-3">
                     <div class="d-flex flex-column">
                         <span class="text-muted small fw-medium mb-1">{{ __('Pending') }}</span>
@@ -103,7 +106,7 @@
 
         <!-- In Progress -->
         <div class="col-6 col-md-3">
-            <div class="card status-filter-card shadow-sm border h-100" data-status="inprogress" role="button">
+            <div class="card status-filter-card kpi-stat-card kpi-card-purchases shadow-sm border-0 h-100" data-status="inprogress" role="button">
                 <div class="card-body d-flex align-items-center justify-content-between p-3">
                     <div class="d-flex flex-column">
                         <span class="text-muted small fw-medium mb-1">{{ __('In Progress') }}</span>
@@ -120,7 +123,7 @@
 
         <!-- Complete -->
         <div class="col-6 col-md-3">
-            <div class="card status-filter-card shadow-sm border h-100" data-status="complete" role="button">
+            <div class="card status-filter-card kpi-stat-card kpi-card-sales shadow-sm border-0 h-100" data-status="complete" role="button">
                 <div class="card-body d-flex align-items-center justify-content-between p-3">
                     <div class="d-flex flex-column">
                         <span class="text-muted small fw-medium mb-1">{{ __('Complete') }}</span>
