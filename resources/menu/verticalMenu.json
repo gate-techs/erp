@@ -611,6 +611,7 @@
                     "permission": [
                         "hr.reports.view",
                         "hr.reports.attendance.view",
+                        "hr.reports.attendance.detailed.view",
                         "hr.reports.leaves.view",
                         "hr.reports.payrolls.view",
                         "hr.reports.employees.view"
@@ -626,7 +627,7 @@
                             "name": "Detailed Attendance Report",
                             "slug": "hr.reports.attendance.detailed",
                             "url": "/hr/reports/attendance/detailed",
-                            "permission": "hr.reports.attendance.view"
+                            "permission": "hr.reports.attendance.detailed.view"
                         },
                         {
                             "name": "Leave & Permission Reports",

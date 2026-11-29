@@ -1,6 +1,6 @@
 @extends('layouts/contentNavbarLayout')
 
-@section('title', __('تقرير الحضور والانصراف والدوام'))
+@section('title', __('Attendance & Time Tracking Report'))
 
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
@@ -9,17 +9,17 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
         <div>
             <h4 class="report-page-title fw-bold py-1 mb-0">
-                <span class="text-muted fw-light">{{ __('الموارد البشرية') }} / {{ __('التقارير') }} /</span> 
+                <span class="text-muted fw-light">{{ __('HR') }} / {{ __('Reports') }} /</span> 
                 @if($reportType === 'detailed')
-                    {{ __('تقرير الحضور التفصيلي') }}
+                    {{ __('Detailed Attendance Report') }}
                 @elseif($reportType === 'monthly_summary')
-                    {{ __('ملخص الحضور الشهري (Timesheet)') }}
+                    {{ __('Monthly Attendance Summary (Timesheet)') }}
                 @elseif($reportType === 'lateness')
-                    {{ __('تقرير التأخير والانصراف المبكر') }}
+                    {{ __('Lateness & Early Leave Report') }}
                 @elseif($reportType === 'absenteeism')
-                    {{ __('تقرير الغياب بدون إذن') }}
+                    {{ __('Unexcused Absence Report') }}
                 @else
-                    {{ __('تقرير الحضور والانصراف اليومي') }}
+                    {{ __('Daily Attendance Report') }}
                 @endif
             </h4>
         </div>
@@ -28,11 +28,11 @@
             <!-- Column Selector Dropdown -->
             <div class="dropdown">
                 <button class="btn btn-outline-secondary dropdown-toggle" type="button" id="columnSelectorDropdown" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-                    <i class="bx bx-columns me-1"></i> {{ __('تخصيص الأعمدة') }}
+                    <i class="bx bx-columns me-1"></i> {{ __('Customize Columns') }}
                 </button>
                 <div class="dropdown-menu dropdown-menu-end p-3 shadow-lg" style="min-width: 280px; max-height: 400px; overflow-y: auto;" aria-labelledby="columnSelectorDropdown">
                     <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
-                        <span class="fw-bold text-dark small">{{ __('الأعمدة الظاهرة في الجدول والطباعة') }}</span>
+                        <span class="fw-bold text-dark small">{{ __('Visible Columns in Table & Print') }}</span>
                     </div>
                     <form id="columnsForm" method="GET" action="{{ route('hr.reports.attendance.index') }}">
                         <!-- Preserve current filter inputs -->
@@ -59,7 +59,7 @@
 
                         <div class="d-grid gap-2 mt-3 pt-2 border-top">
                             <button type="submit" class="btn btn-primary btn-sm">
-                                <i class="bx bx-check me-1"></i> {{ __('تطبيق الأعمدة') }}
+                                <i class="bx bx-check me-1"></i> {{ __('Apply Columns') }}
                             </button>
                         </div>
                     </form>
@@ -69,7 +69,7 @@
             <!-- Export CSV / Excel Button -->
             @can('hr.reports.attendance.export')
             <a href="{{ route('hr.reports.attendance.export', request()->all()) }}" class="btn btn-label-success">
-                <i class="bx bx-export me-1"></i> {{ __('تصدير Excel') }}
+                <i class="bx bx-export me-1"></i> {{ __('Export Excel') }}
             </a>
             @endcan
 
@@ -77,13 +77,13 @@
             @can('hr.reports.attendance.print')
             <div class="btn-group">
                 <a href="{{ route('hr.reports.attendance.print', request()->all()) }}" target="_blank" class="btn btn-primary">
-                    <i class="bx bx-printer me-1"></i> {{ __('طباعة التقرير') }}
+                    <i class="bx bx-printer me-1"></i> {{ __('Print Report') }}
                 </a>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="visually-hidden">{{ __('خيارات القوالب') }}</span>
+                    <span class="visually-hidden">{{ __('Template Options') }}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow">
-                    <li><h6 class="dropdown-header text-uppercase small">{{ __('اختر قالب الطباعة:') }}</h6></li>
+                    <li><h6 class="dropdown-header text-uppercase small">{{ __('Select Print Template:') }}</h6></li>
                     @forelse($printTemplates as $tpl)
                         <li>
                             <a class="dropdown-item d-flex align-items-center justify-content-between py-2" target="_blank" 
@@ -93,12 +93,12 @@
                                     <small class="text-muted d-block ps-4">({{ $tpl->page_size }} - {{ ucfirst($tpl->orientation) }})</small>
                                 </span>
                                 @if($tpl->is_default)
-                                    <span class="badge bg-label-primary small">{{ __('افتراضي') }}</span>
+                                    <span class="badge bg-label-primary small">{{ __('Default') }}</span>
                                 @endif
                             </a>
                         </li>
                     @empty
-                        <li><span class="dropdown-item text-muted">{{ __('لا توجد قوالب نشطة') }}</span></li>
+                        <li><span class="dropdown-item text-muted">{{ __('No active templates') }}</span></li>
                     @endforelse
                 </ul>
             </div>
@@ -112,31 +112,31 @@
             <li class="nav-item">
                 <a class="nav-link {{ $reportType === 'daily' ? 'active' : '' }}" 
                    href="{{ route('hr.reports.attendance.index', array_merge(request()->except(['page', 'columns']), ['report_type' => 'daily'])) }}">
-                    <i class="bx bx-calendar-event me-1"></i> {{ __('تقرير الحضور والانصراف اليومي') }}
+                    <i class="bx bx-calendar-event me-1"></i> {{ __('Daily Attendance Report') }}
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link {{ $reportType === 'monthly_summary' ? 'active' : '' }}" 
                    href="{{ route('hr.reports.attendance.index', array_merge(request()->except(['page', 'columns']), ['report_type' => 'monthly_summary'])) }}">
-                    <i class="bx bx-spreadsheet me-1"></i> {{ __('ملخص الحضور الشهري (Timesheet)') }}
+                    <i class="bx bx-spreadsheet me-1"></i> {{ __('Monthly Attendance Summary (Timesheet)') }}
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link {{ $reportType === 'lateness' ? 'active' : '' }}" 
                    href="{{ route('hr.reports.attendance.index', array_merge(request()->except(['page', 'columns']), ['report_type' => 'lateness'])) }}">
-                    <i class="bx bx-time-five me-1"></i> {{ __('تقرير التأخير والانصراف المبكر') }}
+                    <i class="bx bx-time-five me-1"></i> {{ __('Lateness & Early Leave Report') }}
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link {{ $reportType === 'absenteeism' ? 'active' : '' }}" 
                    href="{{ route('hr.reports.attendance.index', array_merge(request()->except(['page', 'columns']), ['report_type' => 'absenteeism'])) }}">
-                    <i class="bx bx-user-x me-1"></i> {{ __('تقرير الغياب بدون إذن') }}
+                    <i class="bx bx-user-x me-1"></i> {{ __('Unexcused Absence Report') }}
                 </a>
             </li>
             <li class="nav-item">
                 <a class="nav-link {{ $reportType === 'detailed' ? 'active' : '' }}" 
                    href="{{ route('hr.reports.attendance.index', array_merge(request()->except(['page', 'columns']), ['report_type' => 'detailed'])) }}">
-                    <i class="bx bx-grid-alt me-1"></i> {{ __('تقرير الحضور التفصيلي') }}
+                    <i class="bx bx-grid-alt me-1"></i> {{ __('Detailed Attendance Report') }}
                 </a>
             </li>
         </ul>
@@ -146,7 +146,7 @@
     <div class="card mb-4 border-0 shadow-sm">
         <div class="card-header report-filter-header bg-transparent border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h6 class="m-0 fw-bold text-dark d-flex align-items-center gap-2 text-nowrap">
-                <i class="bx bx-filter-alt text-primary"></i> {{ __('فلاتر التقرير الشاملة') }}
+                <i class="bx bx-filter-alt text-primary"></i> {{ __('Comprehensive Report Filters') }}
             </h6>
 
             <!-- Quick Date Presets -->
@@ -168,10 +168,10 @@
                 $isLastMonth = ($curStart === $startOfLastMonth && $curEnd === $endOfLastMonth);
             @endphp
             <div class="btn-group btn-group-sm date-presets" role="group">
-                <button type="button" class="btn btn-outline-primary {{ $isToday ? 'active' : '' }}" onclick="setDatePreset('today')">{{ __('اليوم') }}</button>
-                <button type="button" class="btn btn-outline-primary {{ $isYesterday ? 'active' : '' }}" onclick="setDatePreset('yesterday')">{{ __('أمس') }}</button>
-                <button type="button" class="btn btn-outline-primary {{ $isThisWeek ? 'active' : '' }}" onclick="setDatePreset('this_week')">{{ __('هذا الأسبوع') }}</button>
-                <button type="button" class="btn btn-outline-primary {{ $isThisMonth ? 'active' : '' }}" onclick="setDatePreset('this_month')">{{ __('هذا الشهر') }}</button>
+                <button type="button" class="btn btn-outline-primary {{ $isToday ? 'active' : '' }}" onclick="setDatePreset('today')">{{ __('Today') }}</button>
+                <button type="button" class="btn btn-outline-primary {{ $isYesterday ? 'active' : '' }}" onclick="setDatePreset('yesterday')">{{ __('Yesterday') }}</button>
+                <button type="button" class="btn btn-outline-primary {{ $isThisWeek ? 'active' : '' }}" onclick="setDatePreset('this_week')">{{ __('This Week') }}</button>
+                <button type="button" class="btn btn-outline-primary {{ $isThisMonth ? 'active' : '' }}" onclick="setDatePreset('this_month')">{{ __('This Month') }}</button>
                 <button type="button" class="btn btn-outline-primary {{ $isLastMonth ? 'active' : '' }}" onclick="setDatePreset('last_month')">{{ __('الشهر السابق') }}</button>
             </div>
         </div>
@@ -190,7 +190,7 @@
                 <div class="row g-3">
                     <!-- Date From -->
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label small fw-semibold">{{ __('من تاريخ') }}</label>
+                        <label class="form-label small fw-semibold">{{ __('From Date') }}</label>
                         <div class="input-group input-group-merge">
                             <span class="input-group-text"><i class="bx bx-calendar"></i></span>
                             <input type="text" id="start_date" name="start_date" class="form-control js-flatpickr-date" 
@@ -200,7 +200,7 @@
 
                     <!-- Date To -->
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label small fw-semibold">{{ __('إلى تاريخ') }}</label>
+                        <label class="form-label small fw-semibold">{{ __('To Date') }}</label>
                         <div class="input-group input-group-merge">
                             <span class="input-group-text"><i class="bx bx-calendar"></i></span>
                             <input type="text" id="end_date" name="end_date" class="form-control js-flatpickr-date" 
@@ -210,9 +210,9 @@
 
                     <!-- Department -->
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label small fw-semibold">{{ __('القسم / الإدارة') }}</label>
+                        <label class="form-label small fw-semibold">{{ __('Department') }}</label>
                         <select name="department_id" class="form-select select2">
-                            <option value="">{{ __('جميع الأقسام') }}</option>
+                            <option value="">{{ __('All Departments') }}</option>
                             @foreach($departments as $dept)
                                 <option value="{{ $dept->id }}" {{ request('department_id') == $dept->id ? 'selected' : '' }}>
                                     {{ $dept->name }}
@@ -223,9 +223,9 @@
 
                     <!-- Branch -->
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label small fw-semibold">{{ __('الفرع') }}</label>
+                        <label class="form-label small fw-semibold">{{ __('Branch') }}</label>
                         <select name="branch_id" class="form-select select2">
-                            <option value="">{{ __('جميع الفروع') }}</option>
+                            <option value="">{{ __('All Branches') }}</option>
                             @foreach($branches as $branch)
                                 <option value="{{ $branch->id }}" {{ request('branch_id') == $branch->id ? 'selected' : '' }}>
                                     {{ $branch->name }}
@@ -236,9 +236,9 @@
 
                     <!-- Shift -->
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label small fw-semibold">{{ __('الوردية') }}</label>
+                        <label class="form-label small fw-semibold">{{ __('Shift') }}</label>
                         <select name="shift_id" class="form-select select2">
-                            <option value="">{{ __('جميع الورديات') }}</option>
+                            <option value="">{{ __('All Shifts') }}</option>
                             @foreach($shifts as $sh)
                                 <option value="{{ $sh->id }}" {{ request('shift_id') == $sh->id ? 'selected' : '' }}>
                                     {{ $sh->name }}
@@ -249,9 +249,9 @@
 
                     <!-- Employee -->
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label small fw-semibold">{{ __('الموظف') }}</label>
+                        <label class="form-label small fw-semibold">{{ __('Employee') }}</label>
                         <select name="employee_id" class="form-select select2">
-                            <option value="">{{ __('جميع الموظفين') }}</option>
+                            <option value="">{{ __('All Employees') }}</option>
                             @foreach($employees as $emp)
                                 <option value="{{ $emp->id }}" {{ request('employee_id') == $emp->id ? 'selected' : '' }}>
                                     {{ $emp->employee_code }} - {{ $emp->name }}
@@ -263,9 +263,9 @@
                     @if($reportType !== 'lateness' && $reportType !== 'absenteeism')
                         <!-- Status -->
                         <div class="col-md-3 col-sm-6">
-                            <label class="form-label small fw-semibold">{{ __('حالة الحضور') }}</label>
+                            <label class="form-label small fw-semibold">{{ __('Attendance Status') }}</label>
                             <select name="status" class="form-select select2">
-                                <option value="">{{ __('جميع الحالات') }}</option>
+                                <option value="">{{ __('All Statuses') }}</option>
                                 @foreach($statuses as $st)
                                     <option value="{{ $st->value }}" {{ request('status') == $st->value ? 'selected' : '' }}>
                                         {{ $st->label() }}
@@ -277,7 +277,7 @@
 
                     <!-- Per Page -->
                     <div class="col-md-3 col-sm-6">
-                        <label class="form-label small fw-semibold">{{ __('عدد السجلات بالصفحة') }}</label>
+                        <label class="form-label small fw-semibold">{{ __('Records Per Page') }}</label>
                         <select name="per_page" class="form-select">
                             <option value="15" {{ request('per_page') == 15 ? 'selected' : '' }}>15</option>
                             <option value="25" {{ request('per_page', 25) == 25 ? 'selected' : '' }}>25</option>
@@ -290,10 +290,10 @@
                     <!-- Filter Action Buttons -->
                     <div class="col-12 report-filter-actions d-flex justify-content-end gap-2 pt-2">
                         <button type="submit" class="btn btn-primary">
-                            <i class="bx bx-search me-1"></i> {{ __('تحديث التقرير') }}
+                            <i class="bx bx-search me-1"></i> {{ __('Update Report') }}
                         </button>
                         <a href="{{ route('hr.reports.attendance.index', ['report_type' => $reportType]) }}" class="btn btn-label-secondary">
-                            <i class="bx bx-reset me-1"></i> {{ __('إعادة تعيين') }}
+                            <i class="bx bx-reset me-1"></i> {{ __('Reset') }}
                         </a>
                     </div>
                 </div>
@@ -420,7 +420,7 @@
                     <table class="matrix-attendance-table">
                         <thead>
                             <tr>
-                                <th class="col-sticky-emp">{{ __('الموظف') }}</th>
+                                <th class="col-sticky-emp">{{ __('Employee') }}</th>
                                 @foreach ($matrixData['days'] as $d)
                                     <th class="col-matrix-day {{ $d['is_today'] ? 'today-highlight' : '' }}">
                                         {{ $d['day'] }}
@@ -540,8 +540,8 @@
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between">
             <h6 class="m-0 fw-bold text-dark d-flex align-items-center gap-2">
-                <i class="bx bx-table text-primary"></i> {{ __('بيانات وسجلات التقرير') }}
-                <span class="badge bg-label-secondary rounded-pill small">{{ $attendances->total() }} {{ __('سجل') }}</span>
+                <i class="bx bx-table text-primary"></i> {{ __('Report Data & Records') }}
+                <span class="badge bg-label-secondary rounded-pill small">{{ $attendances->total() }} {{ __('Record') }}</span>
             </h6>
         </div>
 
@@ -645,8 +645,8 @@
                                         <div class="avatar avatar-xl bg-label-secondary rounded-circle mb-3 p-3">
                                             <i class="bx bx-calendar-x bx-lg"></i>
                                         </div>
-                                        <h6 class="fw-bold mb-1 text-dark">{{ __('لا توجد سجلات حضور تطابق شروط الفلترة') }}</h6>
-                                        <p class="text-muted small mb-0">{{ __('يرجى تغيير نطاق التواريخ أو معايير الفلترة وإعادة المحاولة.') }}</p>
+                                        <h6 class="fw-bold mb-1 text-dark">{{ __('No attendance records match the filter criteria') }}</h6>
+                                        <p class="text-muted small mb-0">{{ __('Please change the date range or filter criteria and try again.') }}</p>
                                     </div>
                                 </td>
                             </tr>
@@ -760,7 +760,7 @@
                                 @if(!empty($selectedColumns['status']))
                                     <td class="text-center">
                                         @if($reportType === 'absenteeism')
-                                            <span class="badge bg-label-danger fw-bold">{{ __('غياب بدون إذن') }}</span>
+                                            <span class="badge bg-label-danger fw-bold">{{ __('Unexcused Absence') }}</span>
                                         @elseif($row->status)
                                             <span class="badge {{ $row->status->badgeClass() }}">
                                                 {{ $row->status->label() }}
@@ -773,16 +773,16 @@
 
                                 @if(!empty($selectedColumns['reason']))
                                     <td>
-                                        <span class="text-danger small">{{ $row->adjustment_reason ?: __('غير مبرر - اتخاذ إجراء إداري') }}</span>
+                                        <span class="text-danger small">{{ $row->adjustment_reason ?: __('Unjustified - Administrative Action Required') }}</span>
                                     </td>
                                 @endif
 
                                 @if(!empty($selectedColumns['source']))
                                     <td class="text-center">
                                         @if($row->is_manual_adjusted)
-                                            <span class="badge bg-label-warning" title="{{ $row->adjustment_reason }}">{{ __('تعديل يدوي') }}</span>
+                                            <span class="badge bg-label-warning" title="{{ $row->adjustment_reason }}">{{ __('Manual Adjustment') }}</span>
                                         @else
-                                            <span class="badge bg-label-secondary">{{ __('بصمة') }}</span>
+                                            <span class="badge bg-label-secondary">{{ __('Biometric') }}</span>
                                         @endif
                                     </td>
                                 @endif
@@ -794,8 +794,8 @@
                                         <div class="avatar avatar-xl bg-label-secondary rounded-circle mb-3 p-3">
                                             <i class="bx bx-calendar-x bx-lg"></i>
                                         </div>
-                                        <h6 class="fw-bold mb-1 text-dark">{{ __('لا توجد سجلات حضور تطابق شروط الفلترة') }}</h6>
-                                        <p class="text-muted small mb-0">{{ __('يرجى تغيير نطاق التواريخ أو معايير الفلترة وإعادة المحاولة.') }}</p>
+                                        <h6 class="fw-bold mb-1 text-dark">{{ __('No attendance records match the filter criteria') }}</h6>
+                                        <p class="text-muted small mb-0">{{ __('Please change the date range or filter criteria and try again.') }}</p>
                                     </div>
                                 </td>
                             </tr>

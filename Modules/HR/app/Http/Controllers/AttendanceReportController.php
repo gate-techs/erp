@@ -33,7 +33,7 @@ class AttendanceReportController extends Controller
      */
     public function detailed(Request $request)
     {
-        $this->authorizePermission('hr.reports.attendance.view');
+        $this->authorizePermission('hr.reports.attendance.detailed.view');
 
         $filters = $request->all();
         $filters['report_type'] = 'detailed';
