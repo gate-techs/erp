@@ -105,7 +105,15 @@ class EmployeePortalController extends Controller
      */
     public function dashboard(): View
     {
-        $data = $this->attendanceService->getDashboardData(Auth::user());
+        $user = Auth::user();
+        $data = $this->attendanceService->getDashboardData($user);
+
+        $notifContext = app(\Modules\EmployeePortal\Services\Contracts\PortalNotificationServiceInterface::class)
+            ->getNotificationsContext($user);
+        $data['latestBroadcasts'] = $notifContext['notifications']
+            ->where('category', 'general')
+            ->take(3)
+            ->values();
 
         return view('employeeportal::dashboard', $data);
     }

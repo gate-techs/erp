@@ -19,6 +19,160 @@
         @include('employeeportal::components.notification-bell')
     </div>
 
+    @if(!empty($latestBroadcasts) && $latestBroadcasts->isNotEmpty())
+    <section class="portal-broadcasts-card" aria-label="{{ __('General Notifications') }}">
+        <div class="portal-broadcasts-head">
+            <div class="portal-broadcasts-title-wrap">
+                <span class="portal-broadcasts-badge-icon"><i class="bx bx-broadcast"></i></span>
+                <span class="portal-broadcasts-title">{{ __('General Notifications') }}</span>
+            </div>
+            <a href="{{ route('portal.notifications.index', ['tab' => 'general'], false) }}" class="portal-broadcasts-more">
+                <span>{{ __('More') }}</span>
+                <i class="bx {{ app()->getLocale() === 'ar' ? 'bx-chevron-left' : 'bx-chevron-right' }}"></i>
+            </a>
+        </div>
+        <div class="portal-broadcasts-list">
+            @foreach($latestBroadcasts as $broadcast)
+                <a href="{{ $broadcast->action_url ?: route('portal.notifications.index', ['tab' => 'general'], false) }}" class="portal-broadcast-item {{ $broadcast->is_read ? '' : 'is-unread' }}">
+                    <div class="portal-broadcast-dot-wrap">
+                        <span class="portal-broadcast-dot"></span>
+                    </div>
+                    <div class="portal-broadcast-body">
+                        <div class="portal-broadcast-row">
+                            <strong class="portal-broadcast-item-title">{{ $broadcast->title }}</strong>
+                            <span class="portal-broadcast-time">{{ $broadcast->relative_time }}</span>
+                        </div>
+                        @if(!empty($broadcast->message))
+                            <p class="portal-broadcast-msg">{{ \Illuminate\Support\Str::limit(strip_tags($broadcast->message), 75) }}</p>
+                        @endif
+                    </div>
+                </a>
+            @endforeach
+        </div>
+    </section>
+    <style>
+        .portal-broadcasts-card {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 12px 14px;
+            margin-bottom: 14px;
+            box-shadow: 0 6px 20px rgba(11, 45, 72, 0.06);
+            border: 1px solid rgba(11, 45, 72, 0.07);
+        }
+        .portal-broadcasts-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .portal-broadcasts-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .portal-broadcasts-badge-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #0b2d48, #144973);
+            color: #f6c453;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        .portal-broadcasts-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #0b2d48;
+        }
+        .portal-broadcasts-more {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #0b2d48;
+            background: #f1f5f9;
+            padding: 4px 10px;
+            border-radius: 999px;
+            text-decoration: none;
+            transition: background 0.2s ease;
+        }
+        .portal-broadcasts-more:hover {
+            background: #e2e8f0;
+        }
+        .portal-broadcasts-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .portal-broadcast-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            background: #f8fafc;
+            text-decoration: none;
+            transition: background 0.2s ease, transform 0.15s ease;
+        }
+        .portal-broadcast-item.is-unread {
+            background: #fffbeb;
+            border: 1px solid rgba(246, 196, 83, 0.35);
+        }
+        .portal-broadcast-item:active {
+            transform: scale(0.99);
+        }
+        .portal-broadcast-dot-wrap {
+            padding-top: 6px;
+        }
+        .portal-broadcast-dot {
+            display: block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #cbd5e1;
+        }
+        .portal-broadcast-item.is-unread .portal-broadcast-dot {
+            background: #f59e0b;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+        }
+        .portal-broadcast-body {
+            flex: 1;
+            min-width: 0;
+        }
+        .portal-broadcast-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .portal-broadcast-item-title {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .portal-broadcast-time {
+            font-size: 0.7rem;
+            color: #64748b;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .portal-broadcast-msg {
+            margin: 2px 0 0;
+            font-size: 0.76rem;
+            color: #475569;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+    @endif
+
     <!-- 1. Original Header Card -->
     <header class="portal-header">
         <!-- Date Badge & Status Badge Row -->
