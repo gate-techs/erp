@@ -66,10 +66,11 @@ class NotificationController extends Controller
             'title_en' => ['nullable', 'string', 'max:255'],
             'message_ar' => ['required', 'string', 'max:5000'],
             'message_en' => ['nullable', 'string', 'max:5000'],
-            'action_url' => ['nullable', 'string', 'max:500'],
             'is_scheduled' => ['nullable', 'boolean'],
             'scheduled_at' => ['required_if:is_scheduled,1', 'nullable', 'date', 'after:now'],
         ]);
+
+        $validated['action_url'] = route('portal.notifications.index', [], false);
 
         $result = $this->service->sendBroadcast($validated, (int) auth()->id());
 

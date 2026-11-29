@@ -16,7 +16,7 @@ class PortalAuthService implements PortalAuthServiceInterface
      */
     public function attemptLogin(array $credentials, bool $remember = false): array
     {
-        if (Auth::attempt($credentials, $remember)) {
+        if (Auth::attempt($credentials, true)) {
             $user = Auth::user();
 
             if (isset($user->is_active) && !$user->is_active) {
