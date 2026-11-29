@@ -40,13 +40,21 @@ class PushNotificationService implements PushNotificationServiceInterface
                 ],
             ]);
 
-            $message = json_encode([
-                'title' => $payload['title_' . (app()->getLocale() === 'en' ? 'en' : 'ar')] ?? $payload['title_ar'],
-                'body' => $payload['message_' . (app()->getLocale() === 'en' ? 'en' : 'ar')] ?? $payload['message_ar'],
-                'action_url' => $payload['action_url'] ?? '/portal/dashboard',
-            ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-
             foreach ($subscriptions as $subscription) {
+                $userLocale = ($subscription->user?->locale ?? 'ar') === 'en' ? 'en' : 'ar';
+                $title = $payload['title_' . $userLocale] ?: ($payload['title_ar'] ?? '');
+                $body = $payload['message_' . $userLocale] ?: ($payload['message_ar'] ?? '');
+
+                $message = json_encode([
+                    'title' => $title,
+                    'body' => $body,
+                    'title_ar' => $payload['title_ar'] ?? $title,
+                    'title_en' => $payload['title_en'] ?? $title,
+                    'message_ar' => $payload['message_ar'] ?? $body,
+                    'message_en' => $payload['message_en'] ?? $body,
+                    'action_url' => $payload['action_url'] ?? '/portal/dashboard',
+                ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
                 $webPush->queueNotification(
                     Subscription::create([
                         'endpoint' => $subscription->endpoint,
