@@ -33,7 +33,15 @@ document.addEventListener('DOMContentLoaded', function () {
   menuToggler.forEach(item => {
     item.addEventListener('click', event => {
       event.preventDefault();
-      window.Helpers.toggleCollapsed();
+      if (!window.Helpers.isSmallScreen()) {
+        if (typeof window.toggleSidebarCollapse === 'function') {
+          window.toggleSidebarCollapse();
+        } else {
+          window.Helpers.toggleCollapsed();
+        }
+      } else {
+        window.Helpers.toggleCollapsed();
+      }
     });
   });
 
@@ -119,9 +127,24 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // If current layout is vertical and current window screen is > small
+  // Auto update menu collapsed/expanded based on stored user preference
+  let isMenuCollapsed = false;
+  try {
+    const astroCollapsed = localStorage.getItem('astro_menu_collapsed');
+    if (astroCollapsed !== null) {
+      isMenuCollapsed = astroCollapsed === 'true';
+    } else {
+      const customizerState = localStorage.getItem('vuexy_customizer_state');
+      if (customizerState) {
+        const parsed = JSON.parse(customizerState);
+        if (parsed && typeof parsed.menuCollapsed !== 'undefined') {
+          isMenuCollapsed = !!parsed.menuCollapsed;
+        }
+      }
+    }
+  } catch (e) {}
 
-  // Auto update menu collapsed/expanded based on the themeConfig
-      window.Helpers.setCollapsed(true, false);
+  window.Helpers.setCollapsed(isMenuCollapsed, false);
 })();
 // Utils
 function isMacOS() {

@@ -275,17 +275,60 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    function applyMenuCollapsed(isCollapsed) {
-        if (window.Helpers && window.Helpers.setCollapsed) {
-            window.Helpers.setCollapsed(isCollapsed, false);
+    function updateMenuToggleIcons(isCollapsed = null) {
+        if (isCollapsed === null) {
+            isCollapsed = document.documentElement.classList.contains('layout-menu-collapsed');
         }
+        const icons = document.querySelectorAll('.layout-menu-toggle-icon');
+        icons.forEach(icon => {
+            if (isCollapsed) {
+                icon.classList.remove('bx-radio-circle-marked', 'bx-bxs-pin', 'bx-pin');
+                icon.classList.add('bx-circle');
+                if (icon.closest('a')) {
+                    icon.closest('a').setAttribute('title', 'تثبيت القائمة الجانبية');
+                }
+            } else {
+                icon.classList.remove('bx-circle', 'bx-pin', 'bx-bxs-pin');
+                icon.classList.add('bx-radio-circle-marked');
+                if (icon.closest('a')) {
+                    icon.closest('a').setAttribute('title', 'طي القائمة الجانبية');
+                }
+            }
+        });
+    }
 
-        // Force the class on HTML since this version of Vuexy helpers.js misses the large-screen block
-        if (isCollapsed) {
+    window.toggleSidebarCollapse = function(forceState = null) {
+        const isCurrentlyCollapsed = document.documentElement.classList.contains('layout-menu-collapsed');
+        const newState = (forceState !== null) ? forceState : !isCurrentlyCollapsed;
+
+        if (newState) {
             document.documentElement.classList.add('layout-menu-collapsed');
         } else {
             document.documentElement.classList.remove('layout-menu-collapsed');
+            document.documentElement.classList.remove('layout-menu-hover');
         }
+
+        if (window.Helpers && typeof window.Helpers._setCollapsed === 'function') {
+            window.Helpers._setCollapsed(newState);
+        }
+
+        overrides.menuCollapsed = newState;
+        saveOverrides();
+        try {
+            localStorage.setItem('astro_menu_collapsed', newState.toString());
+        } catch (e) {}
+
+        updateMenuToggleIcons(newState);
+
+        if (menuCollapsedCheckbox && menuCollapsedCheckbox.checked !== newState) {
+            menuCollapsedCheckbox.checked = newState;
+        }
+
+        window.dispatchEvent(new Event('resize'));
+    };
+
+    function applyMenuCollapsed(isCollapsed) {
+        window.toggleSidebarCollapse(isCollapsed);
     }
 
     function applyNavbarColor(colorClass) {
@@ -332,11 +375,11 @@ document.addEventListener('DOMContentLoaded', function() {
     if ('navbarType' in overrides) applyNavbarTypeDisplay(overrides.navbarType);
     if ('footerType' in overrides) applyFooterTypeDisplay(overrides.footerType);
 
-    setTimeout(() => {
-        if ('menuCollapsed' in overrides) {
-            applyMenuCollapsed(overrides.menuCollapsed);
-        }
-    }, 100);
+    // Immediate icon & switch sync on page load (NO setTimeout, preventing fold/unfold flicker)
+    updateMenuToggleIcons();
+    if (menuCollapsedCheckbox) {
+        menuCollapsedCheckbox.checked = document.documentElement.classList.contains('layout-menu-collapsed');
+    }
 
     // 4. Bind UI to update overrides and DOM
 
@@ -370,12 +413,12 @@ document.addEventListener('DOMContentLoaded', function() {
         saveOverrides();
     });
 
-    menuCollapsedCheckbox.checked = effectiveState.menuCollapsed;
-    menuCollapsedCheckbox.addEventListener('change', (e) => {
-        overrides.menuCollapsed = e.target.checked;
-        applyMenuCollapsed(overrides.menuCollapsed);
-        saveOverrides();
-    });
+    if (menuCollapsedCheckbox) {
+        menuCollapsedCheckbox.checked = document.documentElement.classList.contains('layout-menu-collapsed');
+        menuCollapsedCheckbox.addEventListener('change', (e) => {
+            window.toggleSidebarCollapse(e.target.checked);
+        });
+    }
 
     menuHiddenCheckbox.checked = effectiveState.menuHidden;
     menuHiddenCheckbox.addEventListener('change', (e) => {

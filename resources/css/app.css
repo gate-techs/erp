@@ -31,6 +31,15 @@ table.dataTable td {
 }
 
 /* Forms, Controls, Inputs, Selects */
+input[type="text"]::placeholder,
+.cardTitle,
+input::placeholder,
+textarea::placeholder,
+.form-control::placeholder,
+.card-title {
+    overflow: visible !important;
+}
+
 .form-control,
 .form-select,
 .form-label,
@@ -765,6 +774,70 @@ table.dataTable tbody {
 }
 
 /* ==========================================================================
+   Language Switcher Dropdown (Matching Login Page Style)
+   ========================================================================== */
+.auth-lang-menu,
+.dropdown-language .dropdown-menu {
+    border-radius: 12px !important;
+    min-width: 175px !important;
+    padding: 0.45rem !important;
+    margin-top: 0.5rem !important;
+    background-color: var(--bs-paper-bg, #ffffff) !important;
+    border: 1px solid var(--bs-border-color, rgba(0, 0, 0, 0.08)) !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.08) !important;
+}
+
+.auth-lang-menu .dropdown-item,
+.dropdown-language .dropdown-menu .dropdown-item {
+    border-radius: 8px !important;
+    font-size: 0.88rem !important;
+    font-weight: 500 !important;
+    padding: 0.55rem 0.85rem !important;
+    color: var(--bs-heading-color, #566a7f) !important;
+    transition: all 0.15s ease-in-out !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+
+.auth-lang-menu .dropdown-item:hover,
+.dropdown-language .dropdown-menu .dropdown-item:hover {
+    background-color: #f5f5f9 !important;
+    color: #0b284e !important;
+}
+
+.auth-lang-menu .dropdown-item.active,
+.dropdown-language .dropdown-menu .dropdown-item.active {
+    background-color: rgba(11, 40, 78, 0.08) !important;
+    color: #0b284e !important;
+    font-weight: 600 !important;
+}
+
+[data-bs-theme="dark"] .auth-lang-menu,
+[data-bs-theme="dark"] .dropdown-language .dropdown-menu {
+    background-color: #282e3d !important;
+    border-color: #363d4f !important;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4) !important;
+}
+
+[data-bs-theme="dark"] .auth-lang-menu .dropdown-item,
+[data-bs-theme="dark"] .dropdown-language .dropdown-menu .dropdown-item {
+    color: #cbd5e1 !important;
+}
+
+[data-bs-theme="dark"] .auth-lang-menu .dropdown-item:hover,
+[data-bs-theme="dark"] .dropdown-language .dropdown-menu .dropdown-item:hover {
+    background-color: #212631 !important;
+    color: #ffffff !important;
+}
+
+[data-bs-theme="dark"] .auth-lang-menu .dropdown-item.active,
+[data-bs-theme="dark"] .dropdown-language .dropdown-menu .dropdown-item.active {
+    background-color: rgba(var(--bs-primary-rgb), 0.2) !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
    Universal General Alignment for DataTables Headers (th) and Data Cells (td)
    ========================================================================== */
 
@@ -863,6 +936,157 @@ body[dir="rtl"] table.dataTable thead>tr>th.sorting_desc::before,
 body[dir="rtl"] table.dataTable thead>tr>th.sorting_desc::after {
     right: auto !important;
     left: 0.75rem !important;
+}
+
+/* ==========================================================================
+   7. Global Table Header Background (White in Light Mode, Dark Card Surface in Dark Mode)
+   ========================================================================== */
+thead,
+thead tr,
+thead th,
+.table thead,
+.table thead tr,
+.table thead th,
+table thead,
+table thead tr,
+table thead th,
+table.dataTable thead,
+table.dataTable thead tr,
+table.dataTable thead th,
+.card-datatable table thead,
+.card-datatable table thead tr,
+.card-datatable table thead th,
+.table-responsive table thead,
+.table-responsive table thead tr,
+.table-responsive table thead th,
+thead.table-light,
+thead.table-light tr,
+thead.table-light th,
+.table thead.table-light th {
+    background-color: #ffffff !important;
+}
+
+thead th,
+.table thead th,
+table thead th,
+table.dataTable thead th,
+.card-datatable table thead th,
+.table-responsive table thead th,
+thead.table-light th,
+.table thead.table-light th {
+    color: #566a7f !important;
+    border-bottom: 1px solid #e7e7e8 !important;
+}
+
+[data-bs-theme="dark"] thead,
+[data-bs-theme="dark"] thead tr,
+[data-bs-theme="dark"] thead th,
+[data-bs-theme="dark"] .table thead,
+[data-bs-theme="dark"] .table thead tr,
+[data-bs-theme="dark"] .table thead th,
+[data-bs-theme="dark"] table thead,
+[data-bs-theme="dark"] table thead tr,
+[data-bs-theme="dark"] table thead th,
+[data-bs-theme="dark"] table.dataTable thead,
+[data-bs-theme="dark"] table.dataTable thead tr,
+[data-bs-theme="dark"] table.dataTable thead th,
+[data-bs-theme="dark"] .card-datatable table thead,
+[data-bs-theme="dark"] .card-datatable table thead tr,
+[data-bs-theme="dark"] .card-datatable table thead th,
+[data-bs-theme="dark"] .table-responsive table thead,
+[data-bs-theme="dark"] .table-responsive table thead tr,
+[data-bs-theme="dark"] .table-responsive table thead th,
+[data-bs-theme="dark"] thead.table-light,
+[data-bs-theme="dark"] thead.table-light tr,
+[data-bs-theme="dark"] thead.table-light th,
+[data-bs-theme="dark"] .table thead.table-light th {
+    background-color: #282e3d !important;
+}
+
+[data-bs-theme="dark"] thead th,
+[data-bs-theme="dark"] .table thead th,
+[data-bs-theme="dark"] table thead th,
+[data-bs-theme="dark"] table.dataTable thead th,
+[data-bs-theme="dark"] .card-datatable table thead th,
+[data-bs-theme="dark"] .table-responsive table thead th,
+[data-bs-theme="dark"] thead.table-light th,
+[data-bs-theme="dark"] .table thead.table-light th {
+    color: #cbd5e1 !important;
+    border-bottom: 1px solid #363d4f !important;
+}
+
+/* Disable outline, border box or shadow on table header cells on hover/focus */
+:root {
+    --dt-order-header_outline-hover: none !important;
+}
+
+[data-bs-theme="dark"] {
+    --dt-order-header_outline-hover: none !important;
+}
+
+table.dataTable thead > tr > th:hover,
+table.dataTable thead > tr > td:hover,
+table.dataTable thead > tr > th:focus,
+table.dataTable thead > tr > td:focus,
+table.dataTable thead > tr > th.dt-orderable-asc:hover,
+table.dataTable thead > tr > th.dt-orderable-desc:hover,
+table.dataTable thead > tr > td.dt-orderable-asc:hover,
+table.dataTable thead > tr > td.dt-orderable-desc:hover,
+thead th:hover,
+thead td:hover,
+.table thead th:hover,
+.table thead td:hover,
+table thead th:hover,
+table thead td:hover {
+    outline: none !important;
+    outline-offset: 0 !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================================================
+   8. Global Table Row Hover Background Removal (System-wide)
+   Prevents background color change when hovering over any row in any table
+   ========================================================================== */
+:root {
+    --bs-table-hover-bg: transparent !important;
+    --bs-table-hover-color: inherit !important;
+}
+
+[data-bs-theme="dark"] {
+    --bs-table-hover-bg: transparent !important;
+    --bs-table-hover-color: inherit !important;
+}
+
+.table,
+.table-hover,
+table.dataTable {
+    --bs-table-hover-bg: transparent !important;
+    --bs-table-hover-color: inherit !important;
+}
+
+/* Remove hover background tint across all table rows/cells in the entire system */
+.table-hover > tbody > tr:hover > *,
+.table-hover > tbody > tr:hover,
+.table > tbody > tr:hover > *,
+.table > tbody > tr:hover,
+table.dataTable.table-hover > tbody > tr:hover > *,
+table.dataTable.table-hover > tbody > tr:hover,
+table.dataTable > tbody > tr:hover > *,
+table.dataTable > tbody > tr:hover,
+table > tbody > tr:hover > *,
+table > tbody > tr:hover,
+tbody > tr:hover > *,
+tbody > tr:hover {
+    --bs-table-hover-bg: transparent !important;
+    --bs-table-bg-state: var(--bs-table-bg-type, var(--bs-table-accent-bg, transparent)) !important;
+    --dt-row_background-hover: 0, 0, 0, 0 !important;
+    box-shadow: inset 0 0 0 9999px var(--bs-table-bg-type, var(--bs-table-accent-bg, transparent)) !important;
+}
+
+/* Preserve selected row styling if table has selectable rows */
+table.table.dataTable.table-hover > tbody > tr.selected:hover > *,
+table.dataTable > tbody > tr.selected:hover > * {
+    box-shadow: inset 0 0 0 9999px rgba(var(--dt-row_selected, 13, 110, 253), 0.9) !important;
 }
 
 /* ==========================================================================
@@ -2467,7 +2691,7 @@ html[dir="ltr"] .layout-menu .menu-sub .menu-item {
     }
     table.matrix-attendance-table tbody tr:hover td.col-sticky-emp {
         background-color: var(--bs-paper-bg) !important;
-        background-image: linear-gradient(var(--bs-primary-bg-subtle), var(--bs-primary-bg-subtle)) !important;
+        background-image: none !important;
     }
 
     /* Table Headers */
@@ -2999,231 +3223,123 @@ html[dir="ltr"] .layout-menu .menu-sub .menu-item {
 }
 
 /* ==========================================================================
-   TRUE ICON-ONLY COLLAPSED SIDEBAR (Overrides Vuexy Hover Expansion)
+   Sidebar Brand & Menu Collapse Toggle Button (Matching Vuexy Pin/Collapse)
+   ========================================================================== */
+.app-brand {
+    position: relative;
+    padding-inline: 1.25rem 1rem !important;
+}
+
+.app-brand .layout-menu-toggle {
+    position: static !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin-inline-start: auto !important;
+    color: #8c9ba5 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 2.25rem !important;
+    height: 2.25rem !important;
+    border-radius: 50% !important;
+    transition: all 0.2s ease-in-out !important;
+    cursor: pointer !important;
+    opacity: 1 !important;
+    z-index: 5 !important;
+    text-decoration: none !important;
+}
+
+.app-brand .layout-menu-toggle:hover {
+    color: var(--bs-primary) !important;
+    background-color: rgba(var(--bs-primary-rgb), 0.1) !important;
+}
+
+.app-brand .layout-menu-toggle i,
+.app-brand .layout-menu-toggle .layout-menu-toggle-icon {
+    color: inherit !important;
+    font-size: 1.35rem !important;
+    width: 1.35rem !important;
+    height: 1.35rem !important;
+    line-height: 1 !important;
+    display: inline-block !important;
+    transition: transform 0.2s ease-in-out !important;
+}
+
+.app-brand .layout-menu-toggle:hover .layout-menu-toggle-icon {
+    transform: scale(1.15) !important;
+}
+
+/* Pinned (expanded) state: radio circle marked (circle with dot) */
+html:not(.layout-menu-collapsed) .app-brand .layout-menu-toggle i.layout-menu-toggle-icon {
+    --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='currentColor' d='M12 2C6.486 2 2 6.486 2 12c.001 5.515 4.487 10.001 10 10.001c5.514 0 10-4.486 10.001-10.001S17.514 2 12 2m0 18.001c-4.41 0-7.999-3.589-8-8.001c0-4.411 3.59-8 8-8c4.412 0 8.001 3.589 8.001 8c0 4.412-3.589 8.001-8.001 8.001'/%3E%3Ccircle fill='currentColor' cx='12' cy='12' r='4'/%3E%3C/svg%3E") !important;
+}
+
+/* Unpinned (collapsed) state: empty circle */
+html.layout-menu-collapsed .app-brand .layout-menu-toggle i.layout-menu-toggle-icon {
+    --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24'%3E%3Cpath fill='currentColor' d='M12 2C6.486 2 2 6.486 2 12c.001 5.515 4.487 10.001 10 10.001c5.514 0 10-4.486 10.001-10.001S17.514 2 12 2m0 18.001c-4.41 0-7.999-3.589-8-8.001c0-4.411 3.59-8 8-8c4.412 0 8.001 3.589 8.001 8c0 4.412-3.589 8.001-8.001 8.001'/%3E%3C/svg%3E") !important;
+}
+
+[data-bs-theme="dark"] .app-brand .layout-menu-toggle {
+    color: #94a3b8 !important;
+}
+
+[data-bs-theme="dark"] .app-brand .layout-menu-toggle:hover {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* ==========================================================================
+   COLLAPSED & HOVER-EXPANDED SIDEBAR BEHAVIOR (Matches beaninn.com)
    ========================================================================== */
 @media (min-width: 1200px) {
-    /* 1. Sidebar Width */
-    html.layout-menu-collapsed .layout-menu,
-    html.layout-menu-collapsed.layout-menu-hover .layout-menu {
-        width: 76px !important;
-        overflow: visible !important; /* CRITICAL: Allow flyouts to escape sidebar */
-    }
-
-    html.layout-menu-collapsed .layout-menu .menu-inner,
-    html.layout-menu-collapsed.layout-menu-hover .layout-menu .menu-inner {
+    /* 1. When Collapsed & NOT Hovered: Mini sidebar (icons only, centered logo) */
+    html.layout-menu-collapsed:not(.layout-menu-hover) .layout-menu .app-brand {
+        justify-content: center !important;
         padding-inline: 0 !important;
-        overflow: visible !important; /* CRITICAL: Allow flyouts to escape */
     }
 
-    /* Hide scrollbar rails when collapsed */
-    html.layout-menu-collapsed .layout-menu .ps__rail-y,
-    html.layout-menu-collapsed .layout-menu .ps__rail-x {
-        display: none !important;
-    }
-
-    /* 2. Hide top-level text, arrows, badges */
-    html.layout-menu-collapsed .layout-menu .app-brand-text,
-    html.layout-menu-collapsed .layout-menu .menu-header-text,
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-link > div:not(.badge),
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-link .badge,
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-link::after {
-        display: none !important;
-        opacity: 0 !important;
-        width: 0 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-    }
-
-    /* 3. Brand Area (Centered, 64px fixed height) */
-    html.layout-menu-collapsed .layout-menu .app-brand,
-    html.layout-menu-collapsed.layout-menu-hover .layout-menu .app-brand {
-        justify-content: center !important;
-        padding: 0 !important;
-        height: 64px !important;
-        margin: 0 !important;
-    }
-
-    html.layout-menu-collapsed .layout-menu .app-brand-link,
-    html.layout-menu-collapsed.layout-menu-hover .layout-menu .app-brand-link {
+    html.layout-menu-collapsed:not(.layout-menu-hover) .layout-menu .app-brand .app-brand-link {
         justify-content: center !important;
         width: 100% !important;
-        gap: 0 !important;
     }
 
-    html.layout-menu-collapsed .layout-menu .app-brand-logo img,
-    html.layout-menu-collapsed.layout-menu-hover .layout-menu .app-brand-logo img {
-        max-width: 34px !important;
-        max-height: 34px !important;
-        object-fit: contain !important;
-    }
-
-    /* 4. Top-Level Item Spacing (Vertical 4px, Horizontal Center) */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item {
-        margin: 4px auto !important;
-        display: flex !important;
-        justify-content: center !important;
-        width: 100% !important;
-        position: relative !important; /* Anchor for absolute flyout */
-    }
-
-    /* 5. Top-Level Clickable Area (44x44 Centered) */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-link {
-        justify-content: center !important;
-        align-items: center !important;
-        padding: 0 !important;
-        width: 44px !important;
-        min-width: 44px !important;
-        max-width: 44px !important;
-        height: 44px !important;
-        border-radius: 10px !important;
-        display: flex !important;
-        margin: 0 auto !important;
-    }
-
-    /* 6. Top-Level Icon Size and Default Color */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-link > .menu-icon {
-        margin: 0 !important;
-        padding: 0 !important;
-        font-size: 20px !important;
-        width: 20px !important;
-        min-width: 20px !important;
-        height: 20px !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        color: var(--bs-secondary-color, #6c757d) !important;
-    }
-
-    /* 7. Hover State (Subtle Surface) */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item:not(.active) > .menu-link:hover {
-        background-color: rgba(var(--bs-secondary-rgb, 100, 100, 100), 0.1) !important;
-    }
-
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item:not(.active) > .menu-link:hover .menu-icon {
-        color: var(--bs-heading-color) !important;
-    }
-
-    /* 8. Active State (Compact Navy Square) */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item.active > .menu-link,
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item.active.open > .menu-link {
-        background-color: var(--bs-primary) !important;
-        box-shadow: 0 2px 6px rgba(var(--bs-primary-rgb, 0,0,0), 0.3) !important;
-    }
-
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item.active > .menu-link .menu-icon,
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item.active.open > .menu-link .menu-icon {
-        color: #fff !important;
-    }
-
-    /* 9. Menu Headers (Clean Whitespace) */
-    html.layout-menu-collapsed .layout-menu .menu-header {
-        margin: 0 !important;
-        padding: 0 !important;
-        height: 12px !important; /* Whitespace gap instead of line */
-        background: transparent !important;
-        border: none !important;
-    }
-
-    html.layout-menu-collapsed .layout-menu .menu-header::before {
+    html.layout-menu-collapsed:not(.layout-menu-hover) .layout-menu .app-brand .app-brand-text {
         display: none !important;
     }
 
-    /* ==========================================================================
-       NEUTRALIZE VUEXY ROOT ANIMATION (Prevent Submenu Slide/Jump)
-       ========================================================================== */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item,
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item.menu-item-animating,
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item.menu-item-closing {
-        transition: none !important;
-        animation: none !important;
-        height: auto !important;
-        max-height: none !important;
-        overflow: visible !important;
-    }
-
-    /* Immediately hide flyout when closing starts (overrides the 100ms Vuexy animation delay) */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item.menu-item-closing > .menu-sub {
+    html.layout-menu-collapsed:not(.layout-menu-hover) .layout-menu .app-brand .layout-menu-toggle {
         display: none !important;
     }
 
-    /* ==========================================================================
-       FLYOUT SUBMENU LOGIC
-       ========================================================================== */
-
-    /* Hide submenus by default */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-sub {
+    html.layout-menu-collapsed:not(.layout-menu-hover) .layout-menu .menu-inner > .menu-item > .menu-sub {
         display: none !important;
-        position: absolute !important;
-        top: 0 !important;
-        width: 260px !important;
-        background-color: var(--bs-body-bg) !important;
-        border: 1px solid var(--bs-border-color) !important;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important;
-        border-radius: 10px !important;
-        padding: 0.5rem 0 !important;
-        z-index: 1000 !important;
-        margin: 0 !important;
     }
 
-    /* Show submenu ONLY when parent has .open class */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item.open > .menu-sub {
-        display: block !important;
+    /* 2. When Collapsed & Hovered: Smooth expansion as an overlay */
+    html.layout-menu-collapsed.layout-menu-hover .layout-menu {
+        width: var(--bs-menu-width, 16.25rem) !important;
+        box-shadow: 0 0.375rem 1.25rem 0 rgba(34, 48, 62, 0.16) !important;
+        z-index: 1085 !important;
     }
 
-    /* LTR Positioning */
-    html.layout-menu-collapsed[dir="ltr"] .layout-menu .menu-inner > .menu-item > .menu-sub {
-        left: 76px !important;
-        margin-left: 8px !important;
+    [data-bs-theme="dark"] html.layout-menu-collapsed.layout-menu-hover .layout-menu {
+        box-shadow: 0 0.375rem 1.25rem 0 rgba(0, 0, 0, 0.45) !important;
     }
 
-    /* RTL Positioning */
-    html.layout-menu-collapsed[dir="rtl"] .layout-menu .menu-inner > .menu-item > .menu-sub {
-        right: 76px !important;
-        margin-right: 8px !important;
+    html.layout-menu-collapsed.layout-menu-hover .layout-menu .app-brand .layout-menu-toggle {
+        display: inline-flex !important;
     }
 
-    /* Restore normal layout for items INSIDE the flyout */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-sub .menu-item {
-        display: block !important;
-        width: 100% !important;
-        margin: 0 !important;
-    }
-
-    /* Restore links inside flyout */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-sub .menu-link {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: flex-start !important;
-        padding: 0.625rem 1rem !important;
-        margin: 0 0.5rem !important;
-        width: calc(100% - 1rem) !important;
-        height: auto !important;
-        border-radius: 0.375rem !important;
-    }
-
-    /* Restore text inside flyout */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-sub .menu-link > div,
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-sub .menu-link .badge,
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-sub .menu-link::after {
-        display: block !important;
-        opacity: 1 !important;
-        width: auto !important;
-    }
-
-    /* Fix icon spacing inside flyout */
-    html.layout-menu-collapsed .layout-menu .menu-inner > .menu-item > .menu-sub .menu-icon {
-        font-size: 1.125rem !important;
-        width: 1.125rem !important;
-        height: 1.125rem !important;
+    html.layout-menu-collapsed.layout-menu-hover .layout-menu .app-brand .app-brand-text {
         display: inline-block !important;
+        opacity: 1 !important;
     }
 
-    html.layout-menu-collapsed[dir="ltr"] .layout-menu .menu-inner > .menu-item > .menu-sub .menu-icon {
-        margin-right: 0.5rem !important;
-    }
-
-    html.layout-menu-collapsed[dir="rtl"] .layout-menu .menu-inner > .menu-item > .menu-sub .menu-icon {
-        margin-left: 0.5rem !important;
+    /* Smooth transition for width */
+    html:not(.layout-no-transition) .layout-menu {
+        transition: width 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.25s ease !important;
     }
 }
 
@@ -4390,4 +4506,333 @@ button:has(> i.bx-reset):not(.btn-primary):not(.btn-danger):not(.btn-outline-dan
     border: none !important;
     background: transparent !important;
     color: var(--bs-danger, #ff3e1d) !important;
+}
+
+
+/* ==========================================================================
+   Dashboard KPI & Operational Statistics Cards - Dynamic Pastel Gradients
+   Imported & Enhanced from Aljazeerah ERP (Light & Dark Modes + RTL Support)
+   ========================================================================== */
+
+.kpi-stat-card,
+.kpi-card,
+.stat-card,
+.status-filter-card,
+.hr-stat-card,
+.odoo-kpi-card,
+.op-card-customers,
+.op-card-suppliers,
+.op-card-products,
+.op-card-branches,
+.card[class*="kpi-card-"],
+.card[class*="op-card-"],
+.card[class*="stat-card-"],
+.card:has(> .card-body .avatar[class*="bg-label-"]):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+  border-radius: 0.75rem !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.kpi-stat-card:hover,
+.kpi-card:hover,
+.stat-card:hover,
+.status-filter-card:hover,
+.hr-stat-card:hover,
+.odoo-kpi-card:hover,
+.op-card-customers:hover,
+.op-card-suppliers:hover,
+.op-card-products:hover,
+.op-card-branches:hover,
+.card[class*="kpi-card-"]:hover,
+.card[class*="op-card-"]:hover,
+.card[class*="stat-card-"]:hover,
+.card:has(> .card-body .avatar[class*="bg-label-"]):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover {
+  transform: translateY(-2px) !important;
+}
+
+/* 1. Success / Sales / Revenues (Emerald / Mint) */
+.kpi-card-sales,
+.kpi-card-success,
+.stat-card-success,
+.op-card-success,
+.card.kpi-card:has(.bg-label-success),
+.card.stat-card:has(.bg-label-success),
+.card:has(> .card-body .avatar.bg-label-success):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .stat-card-icon.bg-label-success):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .badge.bg-label-success.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, #f0fdf4 0%, #e8faef 60%, #dcfce7 100%) !important;
+  border: 1px solid #bbf7d0 !important;
+  border-inline-start: 4px solid #16a34a !important;
+}
+.kpi-card-sales:hover,
+.kpi-card-success:hover,
+.stat-card-success:hover,
+.op-card-success:hover,
+.card.kpi-card:has(.bg-label-success):hover,
+.card.stat-card:has(.bg-label-success):hover,
+.card:has(> .card-body .avatar.bg-label-success):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .stat-card-icon.bg-label-success):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .badge.bg-label-success.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover {
+  box-shadow: 0 8px 20px rgba(22, 163, 74, 0.12) !important;
+}
+
+/* 2. Info / Purchases / Liquidity / Banks (Sky / Azure Blue) */
+.kpi-card-purchases,
+.kpi-card-info,
+.stat-card-info,
+.op-card-info,
+.card.kpi-card:has(.bg-label-info),
+.card.stat-card:has(.bg-label-info),
+.card:has(> .card-body .avatar.bg-label-info):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .stat-card-icon.bg-label-info):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .badge.bg-label-info.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 60%, #bae6fd 100%) !important;
+  border: 1px solid #bae6fd !important;
+  border-inline-start: 4px solid #0284c7 !important;
+}
+.kpi-card-purchases:hover,
+.kpi-card-info:hover,
+.stat-card-info:hover,
+.op-card-info:hover,
+.card.kpi-card:has(.bg-label-info):hover,
+.card.stat-card:has(.bg-label-info):hover,
+.card:has(> .card-body .avatar.bg-label-info):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .stat-card-icon.bg-label-info):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .badge.bg-label-info.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover {
+  box-shadow: 0 8px 20px rgba(2, 132, 199, 0.12) !important;
+}
+
+/* 3. Danger / Expenses / Penalties (Rose / Coral Blush) */
+.kpi-card-expenses,
+.kpi-card-danger,
+.stat-card-danger,
+.op-card-danger,
+.card.kpi-card:has(.bg-label-danger),
+.card.stat-card:has(.bg-label-danger),
+.card:has(> .card-body .avatar.bg-label-danger):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .stat-card-icon.bg-label-danger):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .badge.bg-label-danger.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, #fff1f2 0%, #ffe4e6 60%, #fecdd3 100%) !important;
+  border: 1px solid #fecdd3 !important;
+  border-inline-start: 4px solid #e11d48 !important;
+}
+.kpi-card-expenses:hover,
+.kpi-card-danger:hover,
+.stat-card-danger:hover,
+.op-card-danger:hover,
+.card.kpi-card:has(.bg-label-danger):hover,
+.card.stat-card:has(.bg-label-danger):hover,
+.card:has(> .card-body .avatar.bg-label-danger):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .stat-card-icon.bg-label-danger):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .badge.bg-label-danger.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover {
+  box-shadow: 0 8px 20px rgba(225, 29, 72, 0.12) !important;
+}
+
+/* 4. Primary / Net Profit / Cash Flow (Indigo / Royal Lavender) */
+.kpi-card-netflow,
+.kpi-card-primary,
+.stat-card-primary,
+.op-card-primary,
+.op-card-customers,
+.card.kpi-card:has(.bg-label-primary),
+.card.stat-card:has(.bg-label-primary),
+.card:has(> .card-body .avatar.bg-label-primary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .stat-card-icon.bg-label-primary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .badge.bg-label-primary.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 60%, #ddd6fe 100%) !important;
+  border: 1px solid #ddd6fe !important;
+  border-inline-start: 4px solid #7c3aed !important;
+}
+.kpi-card-netflow:hover,
+.kpi-card-primary:hover,
+.stat-card-primary:hover,
+.op-card-primary:hover,
+.op-card-customers:hover,
+.card.kpi-card:has(.bg-label-primary):hover,
+.card.stat-card:has(.bg-label-primary):hover,
+.card:has(> .card-body .avatar.bg-label-primary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .stat-card-icon.bg-label-primary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .badge.bg-label-primary.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover {
+  box-shadow: 0 8px 20px rgba(124, 58, 237, 0.12) !important;
+}
+
+/* 5. Warning / Suppliers / Pending (Warm Amber / Golden Honey) */
+.op-card-suppliers,
+.kpi-card-warning,
+.stat-card-warning,
+.op-card-warning,
+.card.kpi-card:has(.bg-label-warning),
+.card.stat-card:has(.bg-label-warning),
+.card:has(> .card-body .avatar.bg-label-warning):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .stat-card-icon.bg-label-warning):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .badge.bg-label-warning.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+  border: 1px solid #fde68a !important;
+  border-inline-start: 4px solid #d97706 !important;
+}
+.op-card-suppliers:hover,
+.kpi-card-warning:hover,
+.stat-card-warning:hover,
+.op-card-warning:hover,
+.card.kpi-card:has(.bg-label-warning):hover,
+.card.stat-card:has(.bg-label-warning):hover,
+.card:has(> .card-body .avatar.bg-label-warning):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .stat-card-icon.bg-label-warning):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .badge.bg-label-warning.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover {
+  box-shadow: 0 6px 16px rgba(217, 119, 6, 0.1) !important;
+}
+
+/* 6. Teal / Products / Inventory (Soft Teal / Aqua Mint) */
+.op-card-products,
+.kpi-card-teal,
+.stat-card-teal,
+.op-card-teal,
+.card.kpi-card:has(.bg-label-teal),
+.card.stat-card:has(.bg-label-teal),
+.card:has(> .card-body .avatar.bg-label-teal):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .stat-card-icon.bg-label-teal):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .badge.bg-label-teal.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%) !important;
+  border: 1px solid #99f6e4 !important;
+  border-inline-start: 4px solid #0d9488 !important;
+}
+.op-card-products:hover,
+.kpi-card-teal:hover,
+.stat-card-teal:hover,
+.op-card-teal:hover,
+.card.kpi-card:has(.bg-label-teal):hover,
+.card.stat-card:has(.bg-label-teal):hover,
+.card:has(> .card-body .avatar.bg-label-teal):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .stat-card-icon.bg-label-teal):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .badge.bg-label-teal.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover {
+  box-shadow: 0 6px 16px rgba(13, 148, 136, 0.1) !important;
+}
+
+/* 7. Branches / Secondary / General (Cool Steel / Slate Blue) */
+.op-card-branches,
+.kpi-card-secondary,
+.stat-card-secondary,
+.op-card-secondary,
+.card.kpi-card:has(.bg-label-secondary),
+.card.stat-card:has(.bg-label-secondary),
+.card:has(> .card-body .avatar.bg-label-secondary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .stat-card-icon.bg-label-secondary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+.card:has(> .card-body .badge.bg-label-secondary.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%) !important;
+  border: 1px solid #cbd5e1 !important;
+  border-inline-start: 4px solid #64748b !important;
+}
+.op-card-branches:hover,
+.kpi-card-secondary:hover,
+.stat-card-secondary:hover,
+.op-card-secondary:hover,
+.card.kpi-card:has(.bg-label-secondary):hover,
+.card.stat-card:has(.bg-label-secondary):hover,
+.card:has(> .card-body .avatar.bg-label-secondary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .stat-card-icon.bg-label-secondary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover,
+.card:has(> .card-body .badge.bg-label-secondary.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)):hover {
+  box-shadow: 0 6px 16px rgba(100, 116, 139, 0.12) !important;
+}
+
+/* ==========================================================================
+   Dark Mode Overrides for KPI & Operational Gradients
+   ========================================================================== */
+[data-bs-theme="dark"] .kpi-card-sales,
+[data-bs-theme="dark"] .kpi-card-success,
+[data-bs-theme="dark"] .stat-card-success,
+[data-bs-theme="dark"] .op-card-success,
+[data-bs-theme="dark"] .card.kpi-card:has(.bg-label-success),
+[data-bs-theme="dark"] .card.stat-card:has(.bg-label-success),
+[data-bs-theme="dark"] .card:has(> .card-body .avatar.bg-label-success):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .stat-card-icon.bg-label-success):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .badge.bg-label-success.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.15) 0%, rgba(22, 163, 74, 0.05) 100%) !important;
+  border-color: rgba(22, 163, 74, 0.3) !important;
+  border-inline-start-color: #16a34a !important;
+}
+
+[data-bs-theme="dark"] .kpi-card-purchases,
+[data-bs-theme="dark"] .kpi-card-info,
+[data-bs-theme="dark"] .stat-card-info,
+[data-bs-theme="dark"] .op-card-info,
+[data-bs-theme="dark"] .card.kpi-card:has(.bg-label-info),
+[data-bs-theme="dark"] .card.stat-card:has(.bg-label-info),
+[data-bs-theme="dark"] .card:has(> .card-body .avatar.bg-label-info):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .stat-card-icon.bg-label-info):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .badge.bg-label-info.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.15) 0%, rgba(2, 132, 199, 0.05) 100%) !important;
+  border-color: rgba(2, 132, 199, 0.3) !important;
+  border-inline-start-color: #0284c7 !important;
+}
+
+[data-bs-theme="dark"] .kpi-card-expenses,
+[data-bs-theme="dark"] .kpi-card-danger,
+[data-bs-theme="dark"] .stat-card-danger,
+[data-bs-theme="dark"] .op-card-danger,
+[data-bs-theme="dark"] .card.kpi-card:has(.bg-label-danger),
+[data-bs-theme="dark"] .card.stat-card:has(.bg-label-danger),
+[data-bs-theme="dark"] .card:has(> .card-body .avatar.bg-label-danger):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .stat-card-icon.bg-label-danger):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .badge.bg-label-danger.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, rgba(225, 29, 72, 0.15) 0%, rgba(225, 29, 72, 0.05) 100%) !important;
+  border-color: rgba(225, 29, 72, 0.3) !important;
+  border-inline-start-color: #e11d48 !important;
+}
+
+[data-bs-theme="dark"] .kpi-card-netflow,
+[data-bs-theme="dark"] .kpi-card-primary,
+[data-bs-theme="dark"] .stat-card-primary,
+[data-bs-theme="dark"] .op-card-primary,
+[data-bs-theme="dark"] .op-card-customers,
+[data-bs-theme="dark"] .card.kpi-card:has(.bg-label-primary),
+[data-bs-theme="dark"] .card.stat-card:has(.bg-label-primary),
+[data-bs-theme="dark"] .card:has(> .card-body .avatar.bg-label-primary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .stat-card-icon.bg-label-primary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .badge.bg-label-primary.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.15) 0%, rgba(124, 58, 237, 0.05) 100%) !important;
+  border-color: rgba(124, 58, 237, 0.3) !important;
+  border-inline-start-color: #7c3aed !important;
+}
+
+[data-bs-theme="dark"] .op-card-suppliers,
+[data-bs-theme="dark"] .kpi-card-warning,
+[data-bs-theme="dark"] .stat-card-warning,
+[data-bs-theme="dark"] .op-card-warning,
+[data-bs-theme="dark"] .card.kpi-card:has(.bg-label-warning),
+[data-bs-theme="dark"] .card.stat-card:has(.bg-label-warning),
+[data-bs-theme="dark"] .card:has(> .card-body .avatar.bg-label-warning):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .stat-card-icon.bg-label-warning):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .badge.bg-label-warning.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.15) 0%, rgba(217, 119, 6, 0.05) 100%) !important;
+  border-color: rgba(217, 119, 6, 0.3) !important;
+  border-inline-start-color: #d97706 !important;
+}
+
+[data-bs-theme="dark"] .op-card-products,
+[data-bs-theme="dark"] .kpi-card-teal,
+[data-bs-theme="dark"] .stat-card-teal,
+[data-bs-theme="dark"] .op-card-teal,
+[data-bs-theme="dark"] .card.kpi-card:has(.bg-label-teal),
+[data-bs-theme="dark"] .card.stat-card:has(.bg-label-teal),
+[data-bs-theme="dark"] .card:has(> .card-body .avatar.bg-label-teal):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .stat-card-icon.bg-label-teal):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .badge.bg-label-teal.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.15) 0%, rgba(20, 184, 166, 0.05) 100%) !important;
+  border-color: rgba(20, 184, 166, 0.3) !important;
+  border-inline-start-color: #0d9488 !important;
+}
+
+[data-bs-theme="dark"] .op-card-branches,
+[data-bs-theme="dark"] .kpi-card-secondary,
+[data-bs-theme="dark"] .stat-card-secondary,
+[data-bs-theme="dark"] .op-card-secondary,
+[data-bs-theme="dark"] .card.kpi-card:has(.bg-label-secondary),
+[data-bs-theme="dark"] .card.stat-card:has(.bg-label-secondary),
+[data-bs-theme="dark"] .card:has(> .card-body .avatar.bg-label-secondary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .stat-card-icon.bg-label-secondary):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)),
+[data-bs-theme="dark"] .card:has(> .card-body .badge.bg-label-secondary.rounded:not(.badge-xs)):not(:has(table)):not(:has(.table)):not(:has(form)):not(:has(.card-datatable)) {
+  background: linear-gradient(135deg, rgba(100, 116, 139, 0.15) 0%, rgba(100, 116, 139, 0.05) 100%) !important;
+  border-color: rgba(100, 116, 139, 0.3) !important;
+  border-inline-start-color: #64748b !important;
 }

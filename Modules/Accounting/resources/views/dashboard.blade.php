@@ -69,7 +69,7 @@
 <div class="row g-4 mb-4">
     <!-- Revenue -->
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card shadow-sm border-0 h-100 kpi-stat-card kpi-card-sales">
             <div class="card-body">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <span class="text-muted fw-semibold small">{{ __('Total Revenues') }}</span>
@@ -85,7 +85,7 @@
 
     <!-- Expenses -->
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card shadow-sm border-0 h-100 kpi-stat-card kpi-card-expenses">
             <div class="card-body">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <span class="text-muted fw-semibold small">{{ __('Total Expenses') }}</span>
@@ -101,7 +101,7 @@
 
     <!-- Net Profit -->
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card shadow-sm border-0 h-100 kpi-stat-card kpi-card-netflow">
             <div class="card-body">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <span class="text-muted fw-semibold small">{{ __('Net Profit / (Loss)') }}</span>
@@ -124,7 +124,7 @@
 
     <!-- Liquidity -->
     <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card shadow-sm border-0 h-100 kpi-stat-card kpi-card-purchases">
             <div class="card-body">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <span class="text-muted fw-semibold small">{{ __('Cash & Bank Liquidity') }}</span>
