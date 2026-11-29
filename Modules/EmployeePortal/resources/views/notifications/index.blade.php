@@ -42,15 +42,6 @@
 
                     <h3 class="notif-card-title-text">{{ $item->title }}</h3>
                     <p class="notif-card-message-text">{{ $item->message }}</p>
-
-                    @if($item->action_url)
-                        <div class="notif-card-cta-row">
-                            <span class="notif-cta-btn">
-                                <span>{{ __('View Details') }}</span>
-                                <i class="bx {{ app()->getLocale() === 'ar' ? 'bx-left-arrow-alt' : 'bx-right-arrow-alt' }}"></i>
-                            </span>
-                        </div>
-                    @endif
                 </div>
             </div>
         @empty
