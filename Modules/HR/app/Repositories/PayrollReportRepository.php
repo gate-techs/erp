@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection as BaseCollection;
 use Modules\HR\Enums\AttendanceStatus;
+use Modules\HR\Enums\InstallmentStatus;
+use Modules\HR\Enums\LoanStatus;
 use Modules\HR\Enums\PayrollPaymentStatus;
 use Modules\HR\Enums\PenaltyCalculationType;
 use Modules\HR\Enums\PenaltyStatus;
@@ -16,6 +18,7 @@ use Modules\HR\Models\Attendance;
 use Modules\HR\Models\Employee;
 use Modules\HR\Models\HrWorkPolicy;
 use Modules\HR\Models\Loan;
+use Modules\HR\Models\LoanInstallment;
 use Modules\HR\Models\Payroll;
 use Modules\HR\Models\PayrollItem;
 use Modules\HR\Models\Penalty;
@@ -617,6 +620,18 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
 
         $penaltiesByEmp = $penaltyQuery->get()->groupBy('employee_id');
 
+        // Batch-load Pending Loan Installments due in the date range
+        $installmentsByEmp = LoanInstallment::with(['loan'])
+            ->whereHas('loan', function ($q) use ($employeeIds) {
+                $q->whereIn('employee_id', $employeeIds)
+                  ->where('status', LoanStatus::DISBURSED->value);
+            })
+            ->where('status', InstallmentStatus::PENDING->value)
+            ->whereBetween('due_date', [$startDate, $endDate])
+            ->orderBy('due_date', 'asc')
+            ->get()
+            ->groupBy(fn(LoanInstallment $inst) => $inst->loan?->employee_id);
+
         $violationFilter = $filters['violation_filter'] ?? 'has_any';
         $missingPunchStatuses = [
             AttendanceStatus::PRESENT->value,
@@ -625,9 +640,10 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
             AttendanceStatus::PENDING->value,
         ];
 
-        $rows = $employees->map(function (Employee $emp) use ($attendancesByEmp, $penaltiesByEmp, $missingPunchStatuses) {
-            $empAttendances = $attendancesByEmp->get($emp->id, collect());
-            $empPenalties   = $penaltiesByEmp->get($emp->id, collect());
+        $rows = $employees->map(function (Employee $emp) use ($attendancesByEmp, $penaltiesByEmp, $installmentsByEmp, $missingPunchStatuses) {
+            $empAttendances  = $attendancesByEmp->get($emp->id, collect());
+            $empPenalties    = $penaltiesByEmp->get($emp->id, collect());
+            $empInstallments = $installmentsByEmp->get($emp->id, collect());
 
             // 1. Absence days
             $absenceDays = $empAttendances
@@ -673,13 +689,13 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
 
                     if ($hasIn && !$hasOut) {
                         $missingType  = 'check_out';
-                        $missingLabel = __('عدم بصمة انصراف');
+                        $missingLabel = __('Missing Check-out');
                     } elseif (!$hasIn && $hasOut) {
                         $missingType  = 'check_in';
-                        $missingLabel = __('عدم بصمة حضور');
+                        $missingLabel = __('Missing Check-in');
                     } else {
                         $missingType  = 'both';
-                        $missingLabel = __('عدم بصمة حضور وانصراف');
+                        $missingLabel = __('Missing Check-in & Check-out');
                     }
 
                     return (object) [
@@ -699,10 +715,10 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
                     $d = Carbon::parse($p->penalty_date);
                     $calcType = $p->calculation_type;
                     $calcSummary = match ($calcType) {
-                        PenaltyCalculationType::DAYS_DEDUCTION => __('خصم :val يوم', ['val' => rtrim(rtrim(number_format((float) $p->calculation_value, 2), '0'), '.')]),
-                        PenaltyCalculationType::FIXED_AMOUNT   => __('مبلغ ثابت'),
-                        PenaltyCalculationType::PERCENTAGE     => __('نسبة :val%', ['val' => rtrim(rtrim(number_format((float) $p->calculation_value, 2), '0'), '.')]),
-                        PenaltyCalculationType::WARNING_ONLY   => __('إنذار إداري (بدون خصم مالي)'),
+                        PenaltyCalculationType::DAYS_DEDUCTION => __('Deduction :val Days', ['val' => rtrim(rtrim(number_format((float) $p->calculation_value, 2), '0'), '.')]),
+                        PenaltyCalculationType::FIXED_AMOUNT   => __('Fixed Amount'),
+                        PenaltyCalculationType::PERCENTAGE     => __('Percentage :val%', ['val' => rtrim(rtrim(number_format((float) $p->calculation_value, 2), '0'), '.')]),
+                        PenaltyCalculationType::WARNING_ONLY   => __('Administrative Warning (No Financial Deduction)'),
                         default => '-',
                     };
 
@@ -711,7 +727,7 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
                         'penalty_number'      => $p->penalty_number,
                         'date'                => $d->format('Y-m-d'),
                         'day_name'            => $d->translatedFormat('l'),
-                        'type_name'           => $p->penaltyType?->name ?? __('جزاء إداري'),
+                        'type_name'           => $p->penaltyType?->name ?? __('Administrative Penalty'),
                         'calculation_summary' => $calcSummary,
                         'calculation_value'   => (float) ($p->calculation_value ?? 0),
                         'amount'              => (float) $p->amount,
@@ -725,39 +741,77 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
                 })
                 ->values();
 
-            $absenceCount      = $absenceDays->count();
-            $lateCount         = $lateDetails->count();
-            $totalLateMinutes  = (int) $lateDetails->sum('late_minutes');
-            $missingPunchCount = $missingPunchDetails->count();
-            $missingInCount    = $missingPunchDetails->where('missing_type', 'check_in')->count();
-            $missingOutCount   = $missingPunchDetails->where('missing_type', 'check_out')->count();
-            $missingBothCount  = $missingPunchDetails->where('missing_type', 'both')->count();
-            $penaltiesCount    = $penaltiesDetails->count();
-            $penaltiesAmount   = (float) $penaltiesDetails
+            // 5. Early Leave (الانصراف المبكر)
+            $earlyLeaveDetails = $empAttendances
+                ->filter(fn(Attendance $att) => (int) $att->early_leave_minutes > 0)
+                ->map(function (Attendance $att) {
+                    $d = Carbon::parse($att->date);
+                    return (object) [
+                        'date'                => $d->format('Y-m-d'),
+                        'day_name'            => $d->translatedFormat('l'),
+                        'check_out'           => $att->check_out ? Carbon::parse($att->check_out)->format('H:i') : '-',
+                        'early_leave_minutes' => (int) $att->early_leave_minutes,
+                    ];
+                })
+                ->values();
+
+            // 6. Pending Loan Installments (أقساط السلف المستحقة)
+            $loanInstallmentsDetails = $empInstallments
+                ->map(function (LoanInstallment $inst) {
+                    $d = Carbon::parse($inst->due_date);
+                    return (object) [
+                        'due_date'           => $d->format('Y-m-d'),
+                        'day_name'           => $d->translatedFormat('l'),
+                        'amount'             => (float) $inst->amount,
+                        'loan_number'        => $inst->loan?->loan_number ?? '-',
+                        'installment_number' => $inst->installment_number ?? '-',
+                    ];
+                })
+                ->values();
+
+            $absenceCount           = $absenceDays->count();
+            $lateCount              = $lateDetails->count();
+            $totalLateMinutes       = (int) $lateDetails->sum('late_minutes');
+            $missingPunchCount      = $missingPunchDetails->count();
+            $missingInCount         = $missingPunchDetails->where('missing_type', 'check_in')->count();
+            $missingOutCount        = $missingPunchDetails->where('missing_type', 'check_out')->count();
+            $missingBothCount       = $missingPunchDetails->where('missing_type', 'both')->count();
+            $penaltiesCount         = $penaltiesDetails->count();
+            $penaltiesAmount        = (float) $penaltiesDetails
                 ->filter(fn($p) => $p->status?->value !== PenaltyStatus::CANCELLED->value)
                 ->sum('amount');
+            $earlyLeaveCount        = $earlyLeaveDetails->count();
+            $totalEarlyLeaveMinutes = (int) $earlyLeaveDetails->sum('early_leave_minutes');
+            $loanInstallmentsCount  = $loanInstallmentsDetails->count();
+            $loanInstallmentsAmount = (float) $loanInstallmentsDetails->sum('amount');
 
-            $totalViolations = $absenceCount + $lateCount + $missingPunchCount + $penaltiesCount;
+            $totalViolations = $absenceCount + $lateCount + $missingPunchCount + $penaltiesCount + $earlyLeaveCount + $loanInstallmentsCount;
 
             return (object) [
-                'employee'               => $emp,
-                'employee_id'            => $emp->id,
-                'employee_code'          => $emp->employee_code ?? '-',
-                'employee_name'          => $emp->name ?? '-',
-                'absence_count'          => $absenceCount,
-                'absence_days'           => $absenceDays,
-                'late_count'             => $lateCount,
-                'total_late_minutes'     => $totalLateMinutes,
-                'late_details'           => $lateDetails,
-                'missing_punch_count'    => $missingPunchCount,
-                'missing_in_count'       => $missingInCount,
-                'missing_out_count'      => $missingOutCount,
-                'missing_both_count'     => $missingBothCount,
-                'missing_punch_details'  => $missingPunchDetails,
-                'penalties_count'        => $penaltiesCount,
-                'penalties_total_amount' => round($penaltiesAmount, 2),
-                'penalties_details'      => $penaltiesDetails,
-                'total_violations_count' => $totalViolations,
+                'employee'                      => $emp,
+                'employee_id'                   => $emp->id,
+                'employee_code'                 => $emp->employee_code ?? '-',
+                'employee_name'                 => $emp->name ?? '-',
+                'absence_count'                 => $absenceCount,
+                'absence_days'                  => $absenceDays,
+                'late_count'                    => $lateCount,
+                'total_late_minutes'            => $totalLateMinutes,
+                'late_details'                  => $lateDetails,
+                'missing_punch_count'           => $missingPunchCount,
+                'missing_in_count'              => $missingInCount,
+                'missing_out_count'             => $missingOutCount,
+                'missing_both_count'            => $missingBothCount,
+                'missing_punch_details'         => $missingPunchDetails,
+                'penalties_count'               => $penaltiesCount,
+                'penalties_total_amount'        => round($penaltiesAmount, 2),
+                'penalties_details'             => $penaltiesDetails,
+                'early_leave_count'             => $earlyLeaveCount,
+                'total_early_leave_minutes'     => $totalEarlyLeaveMinutes,
+                'early_leave_details'           => $earlyLeaveDetails,
+                'loan_installments_count'       => $loanInstallmentsCount,
+                'loan_installments_total_amount'=> round($loanInstallmentsAmount, 2),
+                'loan_installments_details'     => $loanInstallmentsDetails,
+                'total_violations_count'        => $totalViolations,
             ];
         });
 

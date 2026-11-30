@@ -4,6 +4,7 @@ namespace Modules\HR\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Modules\HR\Models\DeductionApproval;
 use Modules\HR\Services\PayrollReportService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -44,7 +45,98 @@ class PayrollReportController extends Controller
             (int) $request->input('per_page', 25)
         );
 
-        return view('hr::reports.payrolls.index', $data);
+        return view('hr::reports.payrolls.deductions_penalties', $data);
+    }
+
+    /**
+     * Display a dedicated page for a single employee's deductions & penalties details
+     * with HR and Executive Director (CEO) opinions and approvals.
+     */
+    public function employeeDeductions(Request $request, int $employeeId)
+    {
+        $this->authorizePermission('hr.reports.payrolls.view');
+
+        $filters = array_merge($request->all(), [
+            'report_type'      => 'deductions_penalties',
+            'employee_id'      => $employeeId,
+            'violation_filter' => 'all',
+        ]);
+
+        $data = $this->reportService->getPrintData($filters);
+        $record = $data['records']->first();
+
+        if (!$record) {
+            abort(404, __('Employee not found.'));
+        }
+
+        $resolvedDateRange = $data['resolvedDateRange'];
+        $approval = DeductionApproval::with(['hrApprover', 'ceoApprover'])
+            ->where('employee_id', $employeeId)
+            ->where('month', $resolvedDateRange['month'])
+            ->first();
+
+        return view('hr::reports.payrolls.employee_deductions', [
+            'record'            => $record,
+            'resolvedDateRange' => $resolvedDateRange,
+            'approval'          => $approval,
+        ]);
+    }
+
+    /**
+     * Save HR and Executive Director (CEO) opinions and approvals for an employee's deductions.
+     */
+    public function saveEmployeeDeductionApproval(Request $request, int $employeeId)
+    {
+        $this->authorizePermission('hr.reports.payrolls.view');
+
+        $validated = $request->validate([
+            'month'        => ['required', 'regex:/^\d{4}-\d{2}$/'],
+            'start_date'   => ['nullable', 'date'],
+            'end_date'     => ['nullable', 'date'],
+            'hr_opinion'   => ['nullable', 'string', 'max:2000'],
+            'ceo_opinion'  => ['nullable', 'string', 'max:2000'],
+            'action'       => ['nullable', 'string', 'in:save_opinions,approve_hr,unapprove_hr,approve_ceo,unapprove_ceo'],
+        ]);
+
+        $approval = DeductionApproval::firstOrNew([
+            'employee_id' => $employeeId,
+            'month'       => $validated['month'],
+        ]);
+
+        $approval->start_date  = $validated['start_date'] ?? $approval->start_date;
+        $approval->end_date    = $validated['end_date'] ?? $approval->end_date;
+        $approval->hr_opinion  = $validated['hr_opinion'] ?? $approval->hr_opinion;
+        $approval->ceo_opinion = $validated['ceo_opinion'] ?? $approval->ceo_opinion;
+
+        $action = $validated['action'] ?? 'save_opinions';
+        if ($action === 'approve_hr') {
+            $approval->hr_approved    = true;
+            $approval->hr_approved_by = auth()->id();
+            $approval->hr_approved_at = now();
+        } elseif ($action === 'unapprove_hr') {
+            $approval->hr_approved    = false;
+            $approval->hr_approved_by = null;
+            $approval->hr_approved_at = null;
+        } elseif ($action === 'approve_ceo') {
+            $approval->ceo_approved    = true;
+            $approval->ceo_approved_by = auth()->id();
+            $approval->ceo_approved_at = now();
+        } elseif ($action === 'unapprove_ceo') {
+            $approval->ceo_approved    = false;
+            $approval->ceo_approved_by = null;
+            $approval->ceo_approved_at = null;
+        }
+
+        $approval->save();
+
+        return redirect()
+            ->route('hr.reports.payrolls.deductions-penalties.show', [
+                'employeeId' => $employeeId,
+                'month'      => $validated['month'],
+                'start_date' => $validated['start_date'] ?? null,
+                'end_date'   => $validated['end_date'] ?? null,
+            ])
+            ->with('success', __('Opinions and approvals saved successfully.'));
     }
 
     /**

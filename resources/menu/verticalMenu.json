@@ -662,6 +662,7 @@
                         },
                         {
                             "name": "Deductions & Penalties Report",
+                            "icon": "menu-icon icon-base bx bx-error-circle",
                             "slug": "hr.reports.payrolls.deductions-penalties",
                             "url": "/hr/reports/payrolls/deductions-penalties",
                             "permission": "hr.reports.payrolls.view"

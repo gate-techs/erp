@@ -1,4 +1,4 @@
-﻿@extends('settings::layouts.printable')
+@extends('settings::layouts.printable')
 
 @php
     $reportTitle = match($reportType ?? 'payroll_sheet') {
@@ -255,6 +255,34 @@
                                 <div style="font-weight: 700; color: #0369a1; margin-bottom: 3px;">{{ $row->missing_punch_count }} {{ __('مرة') }}</div>
                                 @foreach($row->missing_punch_details as $mp)
                                     <div style="color: #475569;">• {{ $mp->date }} ({{ $mp->day_name }}) - {{ $mp->missing_label }}</div>
+                                @endforeach
+                            @else
+                                -
+                            @endif
+                        </td>
+                    @endif
+                    @if(!empty($selectedColumns['early_leave']))
+                        <td style="vertical-align: top; font-size: 10px;">
+                            @if($row->early_leave_count > 0)
+                                <div style="font-weight: 700; color: #475569; margin-bottom: 3px;">
+                                    {{ $row->early_leave_count }} {{ __('مرة') }} ({{ $row->total_early_leave_minutes }} {{ __('د') }})
+                                </div>
+                                @foreach($row->early_leave_details as $el)
+                                    <div style="color: #475569;">• {{ $el->date }} ({{ $el->day_name }}) - {{ $el->early_leave_minutes }} {{ __('د') }} [{{ $el->check_out }}]</div>
+                                @endforeach
+                            @else
+                                -
+                            @endif
+                        </td>
+                    @endif
+                    @if(!empty($selectedColumns['loan_installments']))
+                        <td style="vertical-align: top; font-size: 10px;">
+                            @if($row->loan_installments_count > 0)
+                                <div style="font-weight: 700; color: #991b1b; margin-bottom: 3px;">
+                                    {{ $row->loan_installments_count }} {{ __('قسط') }} (-{{ number_format($row->loan_installments_total_amount, 2) }})
+                                </div>
+                                @foreach($row->loan_installments_details as $inst)
+                                    <div style="color: #475569;">• {{ $inst->due_date }} ({{ $inst->day_name }}) - {{ number_format($inst->amount, 2) }}</div>
                                 @endforeach
                             @else
                                 -

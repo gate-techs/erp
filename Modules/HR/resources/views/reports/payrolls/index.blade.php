@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('تقارير الرواتب والمالية'))
 
@@ -128,12 +128,6 @@
                 <a class="nav-link {{ $reportType === 'rewards_penalties' ? 'active' : '' }}" 
                    href="{{ route('hr.reports.payrolls.index', array_merge(request()->except(['page', 'columns']), ['report_type' => 'rewards_penalties'])) }}">
                     <i class="bx bx-badge-check me-1"></i> {{ __('تقرير المكافآت والجزاءات') }}
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {{ $reportType === 'deductions_penalties' ? 'active' : '' }}" 
-                   href="{{ route('hr.reports.payrolls.index', array_merge(request()->except(['page', 'columns']), ['report_type' => 'deductions_penalties'])) }}">
-                    <i class="bx bx-calendar-exclamation me-1"></i> {{ __('تقرير الخصومات والجزاءات') }}
                 </a>
             </li>
             <li class="nav-item">
@@ -382,13 +376,28 @@
 
                     @elseif($reportType === 'deductions_penalties')
                         <!-- Month Filter -->
+                        @php
+                            $selectedMonth = $resolvedDateRange['month'] ?? now()->format('Y-m');
+                            $monthOptions = collect();
+                            for ($i = 0; $i < 24; $i++) {
+                                $mCarbon = now()->startOfMonth()->subMonths($i);
+                                $mVal = $mCarbon->format('Y-m');
+                                $monthOptions->put($mVal, $mCarbon->translatedFormat('F Y') . " ({$mVal})");
+                            }
+                            if ($selectedMonth && !$monthOptions->has($selectedMonth) && preg_match('/^\d{4}-\d{2}$/', $selectedMonth)) {
+                                $mCarbon = \Carbon\Carbon::createFromFormat('Y-m', $selectedMonth);
+                                $monthOptions->prepend($mCarbon->translatedFormat('F Y') . " ({$selectedMonth})", $selectedMonth);
+                            }
+                        @endphp
                         <div class="col-md-3 col-sm-6">
                             <label class="form-label small fw-semibold">{{ __('الشهر') }}</label>
-                            <div class="input-group input-group-merge">
-                                <span class="input-group-text"><i class="bx bx-calendar-event"></i></span>
-                                <input type="month" id="deductions_month" name="month" class="form-control"
-                                       value="{{ $resolvedDateRange['month'] ?? now()->format('Y-m') }}">
-                            </div>
+                            <select id="deductions_month" name="month" class="form-select select2">
+                                @foreach($monthOptions as $mVal => $mLabel)
+                                    <option value="{{ $mVal }}" {{ $selectedMonth === $mVal ? 'selected' : '' }}>
+                                        {{ $mLabel }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
 
                         <!-- Start Date (Filter by Days) -->
@@ -694,64 +703,6 @@
                                 </td>
                             </tr>
                         @endforelse
-
-                    @elseif($reportType === 'deductions_penalties')
-                        <!-- Month Filter -->
-                        <div class="col-md-3 col-sm-6">
-                            <label class="form-label small fw-semibold">{{ __('الشهر') }}</label>
-                            <div class="input-group input-group-merge">
-                                <span class="input-group-text"><i class="bx bx-calendar-event"></i></span>
-                                <input type="month" id="deductions_month" name="month" class="form-control"
-                                       value="{{ $resolvedDateRange['month'] ?? now()->format('Y-m') }}">
-                            </div>
-                        </div>
-
-                        <!-- Start Date (Filter by Days) -->
-                        <div class="col-md-3 col-sm-6">
-                            <label class="form-label small fw-semibold">{{ __('من تاريخ (فلترة بالأيام)') }}</label>
-                            <div class="input-group input-group-merge">
-                                <span class="input-group-text"><i class="bx bx-calendar"></i></span>
-                                <input type="text" id="start_date" name="start_date" class="form-control js-flatpickr-date"
-                                       value="{{ $resolvedDateRange['start_date'] ?? now()->startOfMonth()->format('Y-m-d') }}" placeholder="YYYY-MM-DD">
-                            </div>
-                        </div>
-
-                        <!-- End Date (Filter by Days) -->
-                        <div class="col-md-3 col-sm-6">
-                            <label class="form-label small fw-semibold">{{ __('إلى تاريخ (فلترة بالأيام)') }}</label>
-                            <div class="input-group input-group-merge">
-                                <span class="input-group-text"><i class="bx bx-calendar"></i></span>
-                                <input type="text" id="end_date" name="end_date" class="form-control js-flatpickr-date"
-                                       value="{{ $resolvedDateRange['end_date'] ?? now()->endOfMonth()->format('Y-m-d') }}" placeholder="YYYY-MM-DD">
-                            </div>
-                        </div>
-
-                        <!-- Violation Type Filter -->
-                        <div class="col-md-3 col-sm-6">
-                            <label class="form-label small fw-semibold">{{ __('نطاق العرض / المخالفة') }}</label>
-                            <select name="violation_filter" class="form-select select2">
-                                <option value="has_any" {{ request('violation_filter', 'has_any') === 'has_any' ? 'selected' : '' }}>{{ __('من لديهم خصومات أو جزاءات فقط') }}</option>
-                                <option value="all" {{ request('violation_filter') === 'all' ? 'selected' : '' }}>{{ __('جميع الموظفين (شامل الملتزمين)') }}</option>
-                                <option value="has_absence" {{ request('violation_filter') === 'has_absence' ? 'selected' : '' }}>{{ __('لديهم غياب فقط') }}</option>
-                                <option value="has_late" {{ request('violation_filter') === 'has_late' ? 'selected' : '' }}>{{ __('لديهم تأخيرات فقط') }}</option>
-                                <option value="has_missing_punch" {{ request('violation_filter') === 'has_missing_punch' ? 'selected' : '' }}>{{ __('لديهم عدم بصمة فقط') }}</option>
-                                <option value="has_penalty" {{ request('violation_filter') === 'has_penalty' ? 'selected' : '' }}>{{ __('لديهم جزاءات فقط') }}</option>
-                            </select>
-                        </div>
-
-                        <!-- Penalty Status Filter -->
-                        <div class="col-md-3 col-sm-6">
-                            <label class="form-label small fw-semibold">{{ __('حالة الجزاءات') }}</label>
-                            <select name="penalty_status" class="form-select select2">
-                                <option value="active" {{ request('penalty_status', 'active') === 'active' ? 'selected' : '' }}>{{ __('الفعّالة (باستثناء الملغاة)') }}</option>
-                                <option value="all" {{ request('penalty_status') === 'all' ? 'selected' : '' }}>{{ __('جميع الحالات (شامل الملغاة)') }}</option>
-                                @foreach($penaltyStatuses as $pst)
-                                    <option value="{{ $pst->value }}" {{ request('penalty_status') === $pst->value ? 'selected' : '' }}>
-                                        {{ $pst->label() }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
 
                     @elseif($reportType === 'deductions_penalties')
                         {{-- 3. Detailed Deductions & Penalties Report --}}
@@ -1299,7 +1250,11 @@
 
         const monthInput = document.getElementById('deductions_month');
         if (monthInput && startVal.length >= 7) {
-            monthInput.value = startVal.substring(0, 7);
+            const newMonth = startVal.substring(0, 7);
+            monthInput.value = newMonth;
+            if (window.jQuery && jQuery(monthInput).hasClass('select2-hidden-accessible')) {
+                jQuery(monthInput).val(newMonth).trigger('change.select2');
+            }
         }
 
         const filterForm = document.getElementById('payrollFilterForm');
@@ -1308,32 +1263,40 @@
         }
     };
 
-    // Sync Month input -> Start/End Date inputs when user picks a month
+    // Sync Month selector -> Start/End Date inputs when user picks a month
     document.addEventListener('DOMContentLoaded', function() {
         const monthInput = document.getElementById('deductions_month');
         const startInput = document.getElementById('start_date');
         const endInput = document.getElementById('end_date');
 
+        const syncMonthToDates = function(val) {
+            if (!val || !/^\d{4}-\d{2}$/.test(val)) return;
+
+            const [y, m] = val.split('-').map(Number);
+            const firstDay = `${y}-${String(m).padStart(2, '0')}-01`;
+            const lastDateObj = new Date(y, m, 0);
+            const lastDay = `${y}-${String(m).padStart(2, '0')}-${String(lastDateObj.getDate()).padStart(2, '0')}`;
+
+            startInput.value = firstDay;
+            endInput.value = lastDay;
+
+            if (startInput._flatpickr) {
+                startInput._flatpickr.setDate(firstDay, true);
+            }
+            if (endInput._flatpickr) {
+                endInput._flatpickr.setDate(lastDay, true);
+            }
+        };
+
         if (monthInput && startInput && endInput) {
             monthInput.addEventListener('change', function() {
-                const val = this.value; // YYYY-MM
-                if (!val || !/^\d{4}-\d{2}$/.test(val)) return;
-
-                const [y, m] = val.split('-').map(Number);
-                const firstDay = `${y}-${String(m).padStart(2, '0')}-01`;
-                const lastDateObj = new Date(y, m, 0);
-                const lastDay = `${y}-${String(m).padStart(2, '0')}-${String(lastDateObj.getDate()).padStart(2, '0')}`;
-
-                startInput.value = firstDay;
-                endInput.value = lastDay;
-
-                if (startInput._flatpickr) {
-                    startInput._flatpickr.setDate(firstDay, true);
-                }
-                if (endInput._flatpickr) {
-                    endInput._flatpickr.setDate(lastDay, true);
-                }
+                syncMonthToDates(this.value);
             });
+            if (window.jQuery) {
+                jQuery(monthInput).on('select2:select', function(e) {
+                    syncMonthToDates(e.params?.data?.id || this.value);
+                });
+            }
         }
     });
 

@@ -201,13 +201,13 @@ class PayrollReportService
                     'width'   => '45px',
                 ],
                 'code' => [
-                    'label'   => __('كود الموظف'),
+                    'label'   => __('Employee Code'),
                     'default' => true,
                     'class'   => '',
                     'width'   => '95px',
                 ],
                 'employee' => [
-                    'label'   => __('اسم الموظف'),
+                    'label'   => __('Employee Name'),
                     'default' => true,
                     'class'   => '',
                     'width'   => '180px',
@@ -225,37 +225,49 @@ class PayrollReportService
                     'width'   => 'auto',
                 ],
                 'absence' => [
-                    'label'   => __('الغياب والأيام'),
+                    'label'   => __('Absence'),
                     'default' => true,
                     'class'   => '',
                     'width'   => '210px',
                 ],
                 'lateness' => [
-                    'label'   => __('التأخيرات (العدد والدقائق)'),
+                    'label'   => __('Lateness'),
                     'default' => true,
                     'class'   => '',
                     'width'   => '230px',
                 ],
                 'missing_punch' => [
-                    'label'   => __('عدم البصمة'),
+                    'label'   => __('Missing Fingerprint'),
                     'default' => true,
                     'class'   => '',
                     'width'   => '210px',
                 ],
+                'early_leave' => [
+                    'label'   => __('Early Leave'),
+                    'default' => true,
+                    'class'   => '',
+                    'width'   => '200px',
+                ],
+                'loan_installments' => [
+                    'label'   => __('Loan Installments'),
+                    'default' => true,
+                    'class'   => '',
+                    'width'   => '200px',
+                ],
                 'penalties' => [
-                    'label'   => __('الجزاءات التفصيلية'),
+                    'label'   => __('Penalties'),
                     'default' => true,
                     'class'   => '',
                     'width'   => '270px',
                 ],
                 'total_penalty_amount' => [
-                    'label'   => __('إجمالي الجزاءات'),
+                    'label'   => __('Total Penalties'),
                     'default' => true,
                     'class'   => 'text-center fw-bold text-danger',
                     'width'   => '110px',
                 ],
                 'actions' => [
-                    'label'   => __('التفاصيل'),
+                    'label'   => __('Details'),
                     'default' => true,
                     'class'   => 'text-center',
                     'width'   => '85px',
@@ -746,6 +758,22 @@ class PayrollReportService
                         if ($row->missing_punch_count > 0) {
                             $dates = $row->missing_punch_details->map(fn($d) => "{$d->date} ({$d->day_name} - {$d->missing_label})")->implode(' | ');
                             $dataRow[] = "{$row->missing_punch_count} مرة: {$dates}";
+                        } else {
+                            $dataRow[] = '0';
+                        }
+                    }
+                    if (!empty($selectedColumns['early_leave'])) {
+                        if ($row->early_leave_count > 0) {
+                            $dates = $row->early_leave_details->map(fn($d) => "{$d->date} ({$d->day_name} - {$d->early_leave_minutes} د [{$d->check_out}])")->implode(' | ');
+                            $dataRow[] = "{$row->early_leave_count} مرة ({$row->total_early_leave_minutes} د): {$dates}";
+                        } else {
+                            $dataRow[] = '0';
+                        }
+                    }
+                    if (!empty($selectedColumns['loan_installments'])) {
+                        if ($row->loan_installments_count > 0) {
+                            $dates = $row->loan_installments_details->map(fn($d) => "{$d->due_date} ({$d->day_name}) - " . number_format($d->amount, 2))->implode(' | ');
+                            $dataRow[] = "{$row->loan_installments_count} قسط (" . number_format($row->loan_installments_total_amount, 2) . "): {$dates}";
                         } else {
                             $dataRow[] = '0';
                         }
