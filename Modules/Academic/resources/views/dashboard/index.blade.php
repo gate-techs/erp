@@ -215,6 +215,63 @@
         vertical-align: middle;
         border-bottom: 1px solid #f4eff3;
     }
+
+    /* Dark Mode Overrides for Academic Dashboard */
+    [data-bs-theme="dark"] .odoo-dashboard {
+        --odoo-primary: var(--erp-dark-accent, #93c5fd);
+    }
+
+    [data-bs-theme="dark"] .odoo-control-panel,
+    [data-bs-theme="dark"] .odoo-kpi-card,
+    [data-bs-theme="dark"] .odoo-app-card,
+    [data-bs-theme="dark"] .odoo-app-footer,
+    [data-bs-theme="dark"] .odoo-card {
+        background: var(--bs-paper-bg, #1e293b) !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25) !important;
+    }
+    [data-bs-theme="dark"] .odoo-app-header,
+    [data-bs-theme="dark"] .table-odoo th {
+        background: rgba(255, 255, 255, 0.03) !important;
+        border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+        color: #94a3b8 !important;
+    }
+    [data-bs-theme="dark"] .odoo-app-footer {
+        border-top-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    [data-bs-theme="dark"] .odoo-card-header {
+        border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    [data-bs-theme="dark"] .table-odoo td {
+        border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+    }
+    [data-bs-theme="dark"] .odoo-kpi-number {
+        color: #f8fafc !important;
+    }
+    [data-bs-theme="dark"] .odoo-kpi-label {
+        color: #94a3b8 !important;
+    }
+    [data-bs-theme="dark"] .btn-odoo-outline {
+        background-color: rgba(255, 255, 255, 0.05) !important;
+        border-color: rgba(255, 255, 255, 0.12) !important;
+        color: #e2e8f0 !important;
+    }
+    [data-bs-theme="dark"] .btn-odoo-outline:hover {
+        background-color: rgba(var(--bs-primary-rgb), 0.2) !important;
+        border-color: var(--erp-dark-accent, #93c5fd) !important;
+        color: var(--erp-dark-accent, #93c5fd) !important;
+    }
+    [data-bs-theme="dark"] .odoo-badge-year {
+        background-color: color-mix(in srgb, var(--erp-dark-accent, #93c5fd) 16%, transparent) !important;
+        color: var(--erp-dark-accent, #93c5fd) !important;
+        border-color: color-mix(in srgb, var(--erp-dark-accent, #93c5fd) 30%, transparent) !important;
+    }
+    [data-bs-theme="dark"] .icon-bg-plum { background: color-mix(in srgb, var(--erp-dark-accent, #93c5fd) 18%, transparent); color: var(--erp-dark-accent, #93c5fd); }
+    [data-bs-theme="dark"] .icon-bg-teal { background: rgba(20, 184, 166, 0.18); color: #2dd4bf; }
+    [data-bs-theme="dark"] .icon-bg-amber { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    [data-bs-theme="dark"] .icon-bg-green { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    [data-bs-theme="dark"] .icon-bg-indigo { background: rgba(99, 102, 241, 0.18); color: #818cf8; }
+    [data-bs-theme="dark"] .icon-bg-rose { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
 </style>
 
 <div class="odoo-dashboard">
@@ -236,7 +293,7 @@
                     <i class="bx bxs-dashboard"></i>
                 </div>
                 <div>
-                    <h4 class="mb-0 fw-bold" style="color: #212529;">{{ __('Dashboard') }}</h4>
+                    <h4 class="mb-0 fw-bold text-heading">{{ __('Dashboard') }}</h4>
                 </div>
             </div>
         </div>
@@ -251,7 +308,7 @@
             @endif
 
             <!-- Quick Action Dropdown for the 7 Items -->
-            <div class="btn-group">
+            <div class="dropdown">
                 <button type="button" class="btn btn-odoo-primary dropdown-toggle d-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="bx bx-plus-circle"></i>
                     <span>{{ __('Quick Actions') }}</span>
@@ -885,15 +942,21 @@
 document.addEventListener('DOMContentLoaded', function () {
     const isRtl = document.documentElement.dir === 'rtl';
 
-    // Odoo Signature Colors (plum dynamically inherits primary color)
+    const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+
+    // Odoo Signature Colors (plum dynamically inherits primary color & brightens in dark mode)
     const odooColors = {
-        plum: getComputedStyle(document.documentElement).getPropertyValue('--bs-primary').trim() || '#0b284e',
+        plum: (typeof window.erpGetChartPrimaryColor === 'function' ? window.erpGetChartPrimaryColor() : '') ||
+            getComputedStyle(document.documentElement).getPropertyValue('--bs-primary').trim() || '#0b284e',
         teal: '#017E84',
         amber: '#e59866',
         green: '#28A745',
         danger: '#e46a76',
         indigo: '#5a56df'
     };
+
+    const dataLabelColor = isDark ? '#cbd5e1' : '#495057';
+    const gridBorderColor = isDark ? 'rgba(255, 255, 255, 0.08)' : '#f1ecf0';
 
     const baseChartConfig = {
         chart: {
@@ -942,10 +1005,10 @@ document.addEventListener('DOMContentLoaded', function () {
             dataLabels: {
                 enabled: true,
                 offsetY: -18,
-                style: { fontSize: '11px', colors: ['#495057'] }
+                style: { fontSize: '11px', colors: [dataLabelColor] }
             },
             noData: { text: @json(__('No stages data available')) },
-            grid: { borderColor: '#f1ecf0', strokeDashArray: 4 }
+            grid: { borderColor: gridBorderColor, strokeDashArray: 4 }
         }).render();
     }
 
@@ -978,10 +1041,10 @@ document.addEventListener('DOMContentLoaded', function () {
             dataLabels: {
                 enabled: true,
                 offsetY: -20,
-                style: { fontSize: '12px', colors: ['#495057'] }
+                style: { fontSize: '12px', colors: [dataLabelColor] }
             },
             legend: { show: false },
-            grid: { borderColor: '#f1ecf0', strokeDashArray: 4 }
+            grid: { borderColor: gridBorderColor, strokeDashArray: 4 }
         }).render();
     }
 });

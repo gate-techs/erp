@@ -183,10 +183,23 @@
 <div class="row g-3 mb-4">
     <!-- Categories Breakdown Chart -->
     <div class="col-12 col-lg-7">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
-                <h5 class="mb-0 fw-bold text-heading">{{ __('Items by Category') }}</h5>
-                <span class="badge bg-label-primary rounded-pill">{{ count($categories) }} {{ __('Item Categories') }}</span>
+        <div class="card h-100 border-0 shadow-sm erp-chart-card">
+            <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="mb-0 fw-bold text-heading">{{ __('Items by Category') }}</h5>
+                    <span class="badge bg-label-primary rounded-pill">{{ count($categories) }} {{ __('Item Categories') }}</span>
+                </div>
+                <div class="erp-chart-switcher" id="invCategoriesSwitcher" role="group" aria-label="Chart Type">
+                    <button type="button" class="erp-chart-tab active" data-chart-type="area" title="{{ __('Curve') }}">
+                        <i class="bx bx-line-chart"></i>
+                    </button>
+                    <button type="button" class="erp-chart-tab" data-chart-type="bar" title="{{ __('Bars') }}">
+                        <i class="bx bx-bar-chart-alt-2"></i>
+                    </button>
+                    <button type="button" class="erp-chart-tab" data-chart-type="line" title="{{ __('Line') }}">
+                        <i class="bx bx-trending-up"></i>
+                    </button>
+                </div>
             </div>
             <div class="card-body">
                 <div id="categoriesBarChart" style="min-height: 290px;"></div>
@@ -315,23 +328,32 @@
     const chartData = @json($chartData);
     if (!window.ApexCharts) return;
 
-    // 1. Categories Bar Chart
+    const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--bs-primary').trim() || '#7367f0';
+
+    // 1. Categories Interactive Spline Area Chart (Vuexy Style)
     const categoriesOptions = {
         chart: {
-            type: 'bar',
+            type: 'area',
             height: 290,
             toolbar: { show: false },
             fontFamily: 'inherit'
         },
-        plotOptions: {
-            bar: {
-                horizontal: false,
-                columnWidth: '40%',
-                borderRadius: 6
+        stroke: {
+            curve: 'smooth',
+            width: 3,
+            lineCap: 'round'
+        },
+        fill: {
+            type: 'gradient',
+            gradient: {
+                shadeIntensity: 1,
+                opacityFrom: 0.45,
+                opacityTo: 0.04,
+                stops: [0, 92, 100]
             }
         },
         dataLabels: { enabled: false },
-        colors: ['#714B67'],
+        colors: [primaryColor],
         series: [{
             name: "{{ __('Items') }}",
             data: chartData.categories_chart.series || []
@@ -339,21 +361,21 @@
         xaxis: {
             categories: chartData.categories_chart.labels || [],
             labels: {
-                style: { colors: '#6c757d', fontSize: '12px' }
+                style: { fontSize: '12px' }
             }
         },
         yaxis: {
             labels: {
                 formatter: val => Math.round(val),
-                style: { colors: '#6c757d', fontSize: '12px' }
+                style: { fontSize: '12px' }
             }
-        },
-        grid: {
-            borderColor: '#f1ecf0',
-            strokeDashArray: 4
         }
     };
-    new ApexCharts(document.querySelector("#categoriesBarChart"), categoriesOptions).render();
+    const categoriesChart = new ApexCharts(document.querySelector("#categoriesBarChart"), categoriesOptions);
+    categoriesChart.render();
+    if (typeof window.erpAttachChartSwitcher === 'function') {
+        window.erpAttachChartSwitcher(categoriesChart, '#invCategoriesSwitcher', primaryColor);
+    }
 
     // 2. Branch Stock Chart
     const branchStockSeries = chartData.branches_chart.series || [];

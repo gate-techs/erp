@@ -4836,3 +4836,746 @@ button:has(> i.bx-reset):not(.btn-primary):not(.btn-danger):not(.btn-outline-dan
   border-color: rgba(100, 116, 139, 0.3) !important;
   border-inline-start-color: #64748b !important;
 }
+
+/* ============================================================================
+   MODERN VUETIFY-3 / MATERIAL-3 INSPIRED DASHBOARD CARDS, ANIMATIONS & CHARTS
+   ============================================================================ */
+
+:root {
+  --erp-card-radius: 1rem;
+  --erp-card-border: rgba(15, 23, 42, 0.065);
+  --erp-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.06);
+  --erp-card-shadow-hover: 0 12px 28px -6px rgba(15, 23, 42, 0.11), 0 4px 12px -2px rgba(var(--bs-primary-rgb, 105, 108, 255), 0.12);
+  --erp-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-bs-theme="dark"] {
+  --erp-card-border: rgba(255, 255, 255, 0.03);
+  --erp-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), 0 10px 28px -6px rgba(0, 0, 0, 0.34);
+  --erp-card-shadow-hover: 0 16px 34px -8px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(var(--bs-primary-rgb, 105, 108, 255), 0.22);
+  --erp-dark-accent: color-mix(in srgb, var(--bs-primary, #132C50) 38%, #93c5fd 62%);
+}
+
+/* Remove harsh white borders on cards in Dark Mode */
+[data-bs-theme="dark"] .content-wrapper .card {
+  border-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+[data-bs-theme="dark"] .content-wrapper .card.border,
+[data-bs-theme="dark"] .content-wrapper .card[class*="kpi-card-"],
+[data-bs-theme="dark"] .content-wrapper .card[class*="stat-card-"],
+[data-bs-theme="dark"] .content-wrapper .kpi-stat-card,
+[data-bs-theme="dark"] .content-wrapper .kpi-card,
+[data-bs-theme="dark"] .content-wrapper .stat-card {
+  border-color: transparent !important;
+}
+
+/* Dark Mode Contrast Fixes (ensures default dark navy primary & muted icons/chevrons are always readable) */
+[data-bs-theme="dark"] .text-primary {
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .bg-label-primary {
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .btn-label-primary {
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .card .text-muted,
+[data-bs-theme="dark"] .card a.text-muted {
+  color: #94a3b8 !important;
+}
+
+[data-bs-theme="dark"] .card a.text-muted:hover {
+  color: #f1f5f9 !important;
+}
+
+[data-bs-theme="dark"] .badge.bg-label-secondary {
+  background-color: rgba(148, 163, 184, 0.16) !important;
+  color: #cbd5e1 !important;
+}
+
+/* Donut & RadialBar slice borders & center labels (reactive to Light & Dark modes) */
+html:not([data-bs-theme="dark"]) .apexcharts-pie-area {
+  stroke: #ffffff !important;
+}
+
+html:not([data-bs-theme="dark"]) .apexcharts-datalabels-group .apexcharts-datalabel-label {
+  fill: #64748b !important;
+}
+
+html:not([data-bs-theme="dark"]) .apexcharts-datalabels-group .apexcharts-datalabel-value {
+  fill: #0f172a !important;
+}
+
+[data-bs-theme="dark"] .apexcharts-pie-area {
+  stroke: #1e293b !important;
+}
+
+[data-bs-theme="dark"] .apexcharts-datalabels-group .apexcharts-datalabel-label {
+  fill: #94a3b8 !important;
+}
+
+[data-bs-theme="dark"] .apexcharts-datalabels-group .apexcharts-datalabel-value {
+  fill: #f8fafc !important;
+}
+
+/* Global Dark Mode fixes across all pages (Navbar, Table Actions, Links, Tabs, Forms) */
+[data-bs-theme="dark"] .layout-navbar .btn-nav-circle {
+  color: #e2e8f0 !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-bs-theme="dark"] .layout-navbar .btn-nav-circle:hover {
+  color: var(--erp-dark-accent) !important;
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--erp-dark-accent) 45%, transparent) !important;
+}
+
+[data-bs-theme="dark"] .layout-navbar .btn-nav-circle i,
+[data-bs-theme="dark"] .layout-navbar .btn-nav-circle svg {
+  color: inherit !important;
+}
+
+[data-bs-theme="dark"] .btn-outline-primary {
+  color: var(--erp-dark-accent) !important;
+  border-color: color-mix(in srgb, var(--erp-dark-accent) 60%, transparent) !important;
+}
+
+[data-bs-theme="dark"] .btn-outline-primary:hover,
+[data-bs-theme="dark"] .btn-outline-primary:focus-visible,
+[data-bs-theme="dark"] .btn-outline-primary:active {
+  background-color: var(--bs-primary) !important;
+  border-color: var(--bs-primary) !important;
+  color: #ffffff !important;
+}
+
+[data-bs-theme="dark"] .btn-text-primary {
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .border-primary {
+  border-color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .nav-tabs .nav-link.active {
+  color: var(--erp-dark-accent) !important;
+  border-bottom-color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .breadcrumb-item.active,
+[data-bs-theme="dark"] .breadcrumb-item a:hover,
+[data-bs-theme="dark"] .table a:not(.btn):not(.badge) {
+  color: var(--erp-dark-accent);
+}
+
+[data-bs-theme="dark"] .form-check-input:checked {
+  background-color: var(--erp-dark-accent) !important;
+  border-color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .content-wrapper .bg-light {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+[data-bs-theme="dark"] .content-wrapper .text-dark {
+  color: #f1f5f9 !important;
+}
+
+/* Global Table Summary Rows, Footers & Light Cells in Dark Mode (Accounting Reports, etc.) */
+[data-bs-theme="dark"] .table-light,
+[data-bs-theme="dark"] .table-light > th,
+[data-bs-theme="dark"] .table-light > td,
+[data-bs-theme="dark"] .table > :not(caption) > * > .table-light,
+[data-bs-theme="dark"] .table tr.bg-light > td,
+[data-bs-theme="dark"] .table tr.bg-light > th,
+[data-bs-theme="dark"] .table td.bg-light,
+[data-bs-theme="dark"] .table th.bg-light {
+  --bs-table-bg: rgba(255, 255, 255, 0.06) !important;
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.06) !important;
+  --bs-table-color: #f1f5f9 !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+[data-bs-theme="dark"] .table-secondary,
+[data-bs-theme="dark"] .table-secondary > th,
+[data-bs-theme="dark"] .table-secondary > td,
+[data-bs-theme="dark"] .table > :not(caption) > * > .table-secondary {
+  --bs-table-bg: rgba(148, 163, 184, 0.12) !important;
+  --bs-table-color: #f1f5f9 !important;
+  background-color: rgba(148, 163, 184, 0.12) !important;
+  color: #f1f5f9 !important;
+}
+
+[data-bs-theme="dark"] .table-primary,
+[data-bs-theme="dark"] .table-primary > th,
+[data-bs-theme="dark"] .table-primary > td,
+[data-bs-theme="dark"] .table > :not(caption) > * > .table-primary {
+  --bs-table-bg: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  --bs-table-color: #f8fafc !important;
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  color: #f8fafc !important;
+}
+
+[data-bs-theme="dark"] .table tfoot tr,
+[data-bs-theme="dark"] .table tfoot th,
+[data-bs-theme="dark"] .table tfoot td {
+  --bs-table-bg: rgba(255, 255, 255, 0.07) !important;
+  --bs-table-color: #f8fafc !important;
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Global Filter Bar, Chart Cards & Helper Table Cards in Dark Mode */
+[data-bs-theme="dark"] .filter-bar-card,
+[data-bs-theme="dark"] .chart-card,
+[data-bs-theme="dark"] .helper-table-card {
+  background: var(--bs-paper-bg, #1e293b) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-bs-theme="dark"] .chart-card-title {
+  color: #f1f5f9 !important;
+}
+
+[data-bs-theme="dark"] .filter-select,
+[data-bs-theme="dark"] .filter-input {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.chart-card .apexcharts-canvas {
+  overflow: visible !important;
+}
+
+/* Calendar & Meetings Sidebar / FullCalendar Dark Mode Fixes */
+[data-bs-theme="dark"] .meeting-sidebar,
+[data-bs-theme="dark"] .meeting-card-item {
+  background-color: var(--bs-paper-bg, #1e293b) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-bs-theme="dark"] .meeting-card-item:hover {
+  border-color: color-mix(in srgb, var(--erp-dark-accent) 45%, transparent) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-bs-theme="dark"] .meeting-tabs-nav {
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-bs-theme="dark"] .meeting-tab-btn {
+  color: #94a3b8 !important;
+}
+
+[data-bs-theme="dark"] .meeting-tab-btn:hover,
+[data-bs-theme="dark"] .meeting-tab-btn.active {
+  color: var(--erp-dark-accent) !important;
+  border-bottom-color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .meeting-day-box {
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .meeting-cal-box,
+[data-bs-theme="dark"] .meeting-empty-icon {
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .meeting-cal-box i,
+[data-bs-theme="dark"] .meeting-empty-icon i {
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .fc .fc-button-primary:not(.fc-button-active):not(:active) {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #e2e8f0 !important;
+}
+
+[data-bs-theme="dark"] .fc .fc-button-primary:not(.fc-button-active):hover {
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 20%, transparent) !important;
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .fc .fc-button-primary.fc-button-active {
+  background-color: var(--bs-primary) !important;
+  border-color: var(--bs-primary) !important;
+  color: #ffffff !important;
+}
+
+[data-bs-theme="dark"] .fc .fc-prev-button,
+[data-bs-theme="dark"] .fc .fc-next-button {
+  color: #e2e8f0 !important;
+}
+
+/* Entrance Animation */
+@keyframes erpFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes erpProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes erpPulseDot {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0.55;
+  }
+}
+
+/* Modern Elevated Card Surface */
+.content-wrapper .card {
+  border-radius: var(--erp-card-radius);
+  border: 1px solid var(--erp-card-border);
+  box-shadow: var(--erp-card-shadow);
+  transition: transform 0.28s var(--erp-ease-out), box-shadow 0.28s var(--erp-ease-out), border-color 0.28s ease;
+}
+
+/* Staggered entrance for dashboard & grid cards */
+.erp-dashboard-animate .row > [class*="col-"] > .card,
+.erp-dashboard-animate > .card {
+  animation: erpFadeSlideUp 0.52s var(--erp-ease-out) both;
+}
+
+.erp-dashboard-animate .row > [class*="col-"]:nth-child(1) > .card { animation-delay: 0.03s; }
+.erp-dashboard-animate .row > [class*="col-"]:nth-child(2) > .card { animation-delay: 0.08s; }
+.erp-dashboard-animate .row > [class*="col-"]:nth-child(3) > .card { animation-delay: 0.13s; }
+.erp-dashboard-animate .row > [class*="col-"]:nth-child(4) > .card { animation-delay: 0.18s; }
+.erp-dashboard-animate .row > [class*="col-"]:nth-child(5) > .card { animation-delay: 0.23s; }
+.erp-dashboard-animate .row > [class*="col-"]:nth-child(6) > .card { animation-delay: 0.28s; }
+
+/* Enhance KPI / Stat Cards with smooth hover lift without altering their custom gradient backgrounds */
+.kpi-stat-card,
+.kpi-card,
+.stat-card,
+.hr-stat-card,
+.odoo-kpi-card,
+.card[class*="kpi-card-"],
+.card[class*="stat-card-"] {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.28s var(--erp-ease-out), box-shadow 0.28s var(--erp-ease-out) !important;
+}
+
+.kpi-stat-card:hover,
+.kpi-card:hover,
+.stat-card:hover,
+.hr-stat-card:hover,
+.odoo-kpi-card:hover,
+.card[class*="kpi-card-"]:hover,
+.card[class*="stat-card-"]:hover {
+  transform: translateY(-4px) !important;
+}
+
+/* Vuexy-style interactive chart type switcher pills */
+.erp-chart-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 0.65rem;
+  background: rgba(15, 23, 42, 0.045);
+  border: 1px solid var(--erp-card-border);
+}
+
+[data-bs-theme="dark"] .erp-chart-switcher {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.erp-chart-switcher .erp-chart-tab {
+  border: 0;
+  background: transparent;
+  color: var(--bs-secondary-color, #64748b);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.erp-chart-switcher .erp-chart-tab:hover {
+  color: var(--bs-primary);
+}
+
+.erp-chart-switcher .erp-chart-tab.active {
+  background: var(--bs-primary);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(var(--bs-primary-rgb, 105, 108, 255), 0.32);
+}
+
+/* Inline KPI Sparkline container */
+.erp-kpi-sparkline {
+  width: 112px;
+  min-width: 96px;
+  height: 54px;
+  flex-shrink: 0;
+}
+
+/* Ranked Progress Breakdown List (inspired by modern analytics cards) */
+.erp-progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.erp-progress-item {
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.65rem;
+  background: rgba(15, 23, 42, 0.02);
+  border: 1px solid rgba(15, 23, 42, 0.04);
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+[data-bs-theme="dark"] .erp-progress-item {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+.erp-progress-item:hover {
+  transform: translateX(3px);
+  background: rgba(var(--bs-primary-rgb, 105, 108, 255), 0.05);
+}
+
+[dir="rtl"] .erp-progress-item:hover {
+  transform: translateX(-3px);
+}
+
+.erp-progress-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Scroll-triggered smooth reveal for ApexCharts */
+.erp-chart-scroll-pending {
+  opacity: 0;
+  transform: translateY(16px) scale(0.985);
+  transition: opacity 0.65s var(--erp-ease-out), transform 0.65s var(--erp-ease-out);
+}
+
+.erp-chart-scroll-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* ============================================================================
+   3D ISOMETRIC CYLINDER MATRIX & 2D DOT GRID (VUEXY / MODERN ANALYTICS)
+   ============================================================================ */
+.erp-iso-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 290px;
+  user-select: none;
+}
+
+.erp-iso-canvas {
+  width: 100%;
+  height: 290px;
+  display: block;
+  cursor: pointer;
+}
+
+.erp-iso-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0;
+  transform: translate(-50%, -100%) scale(0.95);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.18);
+  font-size: 12px;
+  min-width: 140px;
+}
+
+[data-bs-theme="dark"] .erp-iso-tooltip {
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  box-shadow: 0 14px 30px -6px rgba(0, 0, 0, 0.55);
+}
+
+.erp-iso-tooltip.show {
+  opacity: 1;
+  transform: translate(-50%, -108%) scale(1);
+}
+
+.erp-iso-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--bs-secondary-color, #64748b);
+}
+
+.erp-iso-legend-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.erp-iso-legend-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.erp-dot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 14px;
+  padding: 10px 0;
+}
+
+.erp-dot-cell {
+  border-radius: 14px;
+  padding: 16px 14px;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid var(--erp-card-border);
+  background: rgba(15, 23, 42, 0.02);
+  transition: transform 0.22s var(--erp-ease-out), box-shadow 0.22s var(--erp-ease-out), border-color 0.22s ease;
+}
+
+[data-bs-theme="dark"] .erp-dot-cell {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.erp-dot-cell:hover {
+  transform: translateY(-4px);
+  border-color: rgba(249, 115, 22, 0.35);
+  box-shadow: 0 10px 22px -6px rgba(249, 115, 22, 0.22);
+}
+
+.erp-dot-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+}
+
+.erp-dot-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.erp-dot-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+
+.erp-dot-group {
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+
+/* Icon badge micro-interaction on card hover */
+.card .badge.rounded,
+.card .avatar,
+.card .stat-icon-wrapper {
+  transition: transform 0.28s var(--erp-ease-out), box-shadow 0.28s ease;
+}
+
+.card:not(:has(.card)):hover > .card-body .badge.rounded,
+.card:not(:has(.card)):hover > .card-body .avatar,
+.card:not(:has(.card)):hover > .card-body .stat-icon-wrapper,
+.hover-elevate:hover .badge.rounded {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+/* Quick-access module launcher cards */
+.hover-elevate {
+  border-radius: 0.9rem !important;
+  border: 1px solid var(--erp-card-border) !important;
+  background: rgba(var(--bs-primary-rgb, 105, 108, 255), 0.015);
+  transition: transform 0.26s var(--erp-ease-out), box-shadow 0.26s var(--erp-ease-out), border-color 0.26s ease, background-color 0.26s ease !important;
+}
+
+.hover-elevate:hover {
+  transform: translateY(-5px);
+  border-color: rgba(var(--bs-primary-rgb, 105, 108, 255), 0.35) !important;
+  background: rgba(var(--bs-primary-rgb, 105, 108, 255), 0.04);
+  box-shadow: 0 12px 24px -8px rgba(var(--bs-primary-rgb, 105, 108, 255), 0.18) !important;
+}
+
+/* Modern Welcome / Hero Banner Card */
+.erp-hero-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(var(--bs-primary-rgb, 105, 108, 255), 0.07) 0%, rgba(var(--bs-primary-rgb, 105, 108, 255), 0.015) 55%, transparent 100%), var(--bs-card-bg, #ffffff) !important;
+}
+
+[data-bs-theme="dark"] .erp-hero-card {
+  background: linear-gradient(135deg, rgba(var(--bs-primary-rgb, 105, 108, 255), 0.16) 0%, rgba(30, 41, 59, 0.92) 60%) !important;
+}
+
+.erp-hero-card::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -45%;
+  inset-inline-end: -10%;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--bs-primary-rgb, 105, 108, 255), 0.14) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Animated Progress Bars */
+.erp-dashboard-animate .progress {
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: rgba(15, 23, 42, 0.06);
+}
+
+[data-bs-theme="dark"] .erp-dashboard-animate .progress {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.erp-dashboard-animate .progress-bar {
+  border-radius: 999px;
+  transform-origin: left center;
+  animation: erpProgressFill 0.9s var(--erp-ease-out) 0.2s both;
+}
+
+[dir="rtl"] .erp-dashboard-animate .progress-bar {
+  transform-origin: right center;
+}
+
+/* Live indicator dot */
+.erp-live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+  animation: erpPulseDot 2.2s ease-in-out infinite;
+}
+
+/* Modern Chart Card Header & ApexCharts Polish */
+.erp-chart-card .card-header {
+  border-bottom: 1px solid var(--erp-card-border);
+}
+
+.apexcharts-tooltip {
+  border-radius: 12px !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: 0 12px 30px -6px rgba(15, 23, 42, 0.16) !important;
+  color: #0f172a !important;
+}
+
+.apexcharts-tooltip-title {
+  background: rgba(15, 23, 42, 0.035) !important;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+}
+
+[data-bs-theme="dark"] .apexcharts-tooltip {
+  background: rgba(15, 23, 42, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.55) !important;
+}
+
+[data-bs-theme="dark"] .apexcharts-tooltip-title {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
+}
+
+.apexcharts-menu {
+  border-radius: 12px !important;
+  border: 1px solid var(--erp-card-border) !important;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.15) !important;
+  padding: 6px !important;
+}
+
+.apexcharts-menu-item {
+  border-radius: 8px !important;
+}
+
+.apexcharts-legend-series {
+  transition: opacity 0.2s ease;
+}
+
+.erp-chart-card .apexcharts-canvas {
+  overflow: visible !important;
+}
+
+.apexcharts-legend {
+  overflow: visible !important;
+  max-height: none !important;
+  padding-bottom: 6px !important;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .erp-dashboard-animate .row > [class*="col-"] > .card,
+  .erp-dashboard-animate > .card,
+  .erp-dashboard-animate .progress-bar,
+  .erp-live-dot {
+    animation: none !important;
+  }
+  .content-wrapper .card,
+  .hover-elevate,
+  .card .badge.rounded,
+  .card .avatar {
+    transition: none !important;
+  }
+}

@@ -204,6 +204,71 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
+
+/* Dark Mode Overrides for Kanban Board & Cards */
+[data-bs-theme="dark"] .kanban-board-wrapper::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+}
+[data-bs-theme="dark"] .kanban-board-wrapper::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.16);
+}
+[data-bs-theme="dark"] .kanban-col {
+    background: rgba(15, 23, 42, 0.45);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+[data-bs-theme="dark"] .kanban-col-header {
+    background: var(--bs-paper-bg, #1e293b);
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+[data-bs-theme="dark"] .kanban-stage-badge-count {
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+[data-bs-theme="dark"] .kanban-col-body::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.14);
+}
+[data-bs-theme="dark"] .kanban-card {
+    background: var(--bs-paper-bg, #1e293b);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24);
+}
+[data-bs-theme="dark"] .kanban-card:hover {
+    border-color: color-mix(in srgb, var(--erp-dark-accent, #93c5fd) 45%, transparent);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+}
+[data-bs-theme="dark"] .kanban-card-title {
+    color: #f1f5f9;
+}
+[data-bs-theme="dark"] .kanban-card-title:hover {
+    color: var(--erp-dark-accent, #93c5fd);
+}
+[data-bs-theme="dark"] .kanban-card-subtitle {
+    color: #cbd5e1;
+}
+[data-bs-theme="dark"] .kanban-card-meta,
+[data-bs-theme="dark"] .kanban-card-code {
+    color: #94a3b8;
+}
+[data-bs-theme="dark"] .kanban-card-footer {
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+[data-bs-theme="dark"] .kanban-card-avatar {
+    background: color-mix(in srgb, var(--erp-dark-accent, #93c5fd) 18%, transparent);
+    color: var(--erp-dark-accent, #93c5fd);
+    border-color: color-mix(in srgb, var(--erp-dark-accent, #93c5fd) 30%, transparent);
+}
+[data-bs-theme="dark"] .kanban-empty {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+}
+[data-bs-theme="dark"] .btn-white,
+[data-bs-theme="dark"] .bg-white {
+    background-color: var(--bs-paper-bg, #1e293b) !important;
+    color: #e2e8f0 !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
 </style>
 @endsection
 

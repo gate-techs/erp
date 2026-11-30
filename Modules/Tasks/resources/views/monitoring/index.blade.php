@@ -15,8 +15,6 @@
 @endsection
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
-
     <!-- 1. Header Section -->
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 monitoring-header">
         <div>
@@ -29,86 +27,86 @@
         </div>
     </div>
 
-    <!-- 2. Top 6 KPI Metric Cards -->
+    <!-- 2. Top 6 KPI Metric Cards (3 per row) -->
     <div class="row g-3 mb-4">
         <!-- 1. Total Open Tasks -->
-        <div class="col-12 col-sm-6 col-md-4 col-xl-2">
-            <div class="kpi-card shadow-xs">
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="kpi-card kpi-card-secondary shadow-sm h-100">
                 <div>
-                    <div class="kpi-val text-dark">{{ $openTasks }}</div>
+                    <div class="kpi-val text-heading">{{ $openTasks }}</div>
                     <div class="kpi-label">{{ __('Total Open Tasks') }}</div>
                 </div>
-                <div class="kpi-icon-square" style="background-color: #f1f5f9; color: #475569;">
-                    <i class="icon-base bx bx-task"></i>
-                </div>
+                <span class="badge bg-label-secondary rounded p-3">
+                    <i class="icon-base bx bx-task fs-4"></i>
+                </span>
             </div>
         </div>
 
         <!-- 2. Awaiting Approval -->
-        <div class="col-12 col-sm-6 col-md-4 col-xl-2">
-            <div class="kpi-card shadow-xs">
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="kpi-card kpi-card-primary shadow-sm h-100">
                 <div>
-                    <div class="kpi-val" style="color: #7c3aed;">{{ $pendingApproval }}</div>
+                    <div class="kpi-val text-primary">{{ $pendingApproval }}</div>
                     <div class="kpi-label">{{ __('Awaiting Approval') }}</div>
                 </div>
-                <div class="kpi-icon-circle" style="background-color: #7c3aed; color: #ffffff;">
-                    <i class="icon-base bx bx-group"></i>
-                </div>
+                <span class="badge bg-label-primary rounded p-3">
+                    <i class="icon-base bx bx-group fs-4"></i>
+                </span>
             </div>
         </div>
 
         <!-- 3. Critical Tasks -->
-        <div class="col-12 col-sm-6 col-md-4 col-xl-2">
-            <div class="kpi-card shadow-xs">
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="kpi-card kpi-card-danger shadow-sm h-100">
                 <div>
-                    <div class="kpi-val" style="color: #ef4444;">{{ $criticalTasks }}</div>
+                    <div class="kpi-val text-danger">{{ $criticalTasks }}</div>
                     <div class="kpi-label">{{ __('Critical Tasks') }}</div>
                     <div class="kpi-sub text-danger">+2 {{ __('from yesterday') }}</div>
                 </div>
-                <div class="kpi-icon-circle" style="background-color: #ef4444; color: #ffffff;">
-                    <i class="icon-base bx bx-error"></i>
-                </div>
+                <span class="badge bg-label-danger rounded p-3">
+                    <i class="icon-base bx bx-error fs-4"></i>
+                </span>
             </div>
         </div>
 
         <!-- 4. Overdue Tasks -->
-        <div class="col-12 col-sm-6 col-md-4 col-xl-2">
-            <div class="kpi-card shadow-xs">
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="kpi-card kpi-card-warning shadow-sm h-100">
                 <div>
-                    <div class="kpi-val" style="color: #f59e0b;">{{ $overdueTasks }}</div>
+                    <div class="kpi-val text-warning">{{ $overdueTasks }}</div>
                     <div class="kpi-label">{{ __('Overdue Tasks') }}</div>
                     <div class="kpi-sub text-warning">+5% {{ __('from yesterday') }}</div>
                 </div>
-                <div class="kpi-icon-circle" style="background-color: #f59e0b; color: #ffffff;">
-                    <i class="icon-base bx bx-time-five"></i>
-                </div>
+                <span class="badge bg-label-warning rounded p-3">
+                    <i class="icon-base bx bx-time-five fs-4"></i>
+                </span>
             </div>
         </div>
 
         <!-- 5. In Progress Tasks -->
-        <div class="col-12 col-sm-6 col-md-4 col-xl-2">
-            <div class="kpi-card shadow-xs">
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="kpi-card kpi-card-info shadow-sm h-100">
                 <div>
-                    <div class="kpi-val" style="color: #0284c7;">{{ $inProgressTasks }}</div>
+                    <div class="kpi-val text-info">{{ $inProgressTasks }}</div>
                     <div class="kpi-label">{{ __('In Progress Tasks') }}</div>
                 </div>
-                <div class="kpi-icon-circle" style="background-color: #0284c7; color: #ffffff;">
-                    <i class="icon-base bx bx-time"></i>
-                </div>
+                <span class="badge bg-label-info rounded p-3">
+                    <i class="icon-base bx bx-time fs-4"></i>
+                </span>
             </div>
         </div>
 
         <!-- 6. Completed Today -->
-        <div class="col-12 col-sm-6 col-md-4 col-xl-2">
-            <div class="kpi-card shadow-xs">
+        <div class="col-12 col-sm-6 col-lg-4">
+            <div class="kpi-card kpi-card-success shadow-sm h-100">
                 <div>
-                    <div class="kpi-val" style="color: #10b981;">{{ $completedToday }}</div>
+                    <div class="kpi-val text-success">{{ $completedToday }}</div>
                     <div class="kpi-label">{{ __('Completed Today') }}</div>
                     <div class="kpi-sub text-success">+12% {{ __('from yesterday') }}</div>
                 </div>
-                <div class="kpi-icon-circle" style="background-color: #10b981; color: #ffffff;">
-                    <i class="icon-base bx bx-check"></i>
-                </div>
+                <span class="badge bg-label-success rounded p-3">
+                    <i class="icon-base bx bx-check fs-4"></i>
+                </span>
             </div>
         </div>
     </div>
@@ -172,7 +170,7 @@
             <!-- Search Input -->
             <div class="col-12 col-md-4 col-lg">
                 <div class="input-group">
-                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="icon-base bx bx-search"></i></span>
+                    <span class="input-group-text border-end-0 text-muted"><i class="icon-base bx bx-search"></i></span>
                     <input type="text" class="form-control filter-input border-start-0 ps-0" id="filter_custom_search" placeholder="{{ __('Search in tasks...') }}">
                 </div>
             </div>
@@ -205,37 +203,37 @@
         </div>
     </div>
 
-    <!-- 5. 4 Analytics / Charts Section -->
+    <!-- 5. 4 Analytics / Charts Section (2 per row for clean readability) -->
     <div class="row g-3 mb-4">
         <!-- Chart 1: Task Distribution by Status (Donut) -->
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="chart-card shadow-xs">
+        <div class="col-12 col-md-6">
+            <div class="chart-card erp-chart-card shadow-sm h-100">
                 <div class="chart-card-title">{{ __('Task Distribution by Status') }}</div>
-                <div id="statusDistributionChart" class="d-flex justify-content-center" style="min-height: 250px;"></div>
+                <div id="statusDistributionChart" class="d-flex justify-content-center" style="min-height: 270px;"></div>
             </div>
         </div>
 
         <!-- Chart 2: Tasks by Department (Column Bar) -->
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="chart-card shadow-xs">
+        <div class="col-12 col-md-6">
+            <div class="chart-card erp-chart-card shadow-sm h-100">
                 <div class="chart-card-title">{{ __('Tasks by Department') }}</div>
-                <div id="tasksByDepartmentChart" style="min-height: 250px;"></div>
+                <div id="tasksByDepartmentChart" style="min-height: 270px;"></div>
             </div>
         </div>
 
         <!-- Chart 3: Top Branches with Overdue Tasks (Horizontal Bar) -->
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="chart-card shadow-xs">
+        <div class="col-12 col-md-6">
+            <div class="chart-card erp-chart-card shadow-sm h-100">
                 <div class="chart-card-title">{{ __('Top 5 Branches with Overdue Tasks') }}</div>
-                <div id="branchesOverdueChart" style="min-height: 250px;"></div>
+                <div id="branchesOverdueChart" style="min-height: 270px;"></div>
             </div>
         </div>
 
         <!-- Chart 4: Task Completion Rate (Radial Gauge) -->
-        <div class="col-12 col-md-6 col-xl-3">
-            <div class="chart-card shadow-xs">
+        <div class="col-12 col-md-6">
+            <div class="chart-card erp-chart-card shadow-sm h-100">
                 <div class="chart-card-title">{{ __('Task Completion Rate') }}</div>
-                <div id="completionRateChart" class="d-flex justify-content-center" style="min-height: 220px;"></div>
+                <div id="completionRateChart" class="d-flex justify-content-center" style="min-height: 240px;"></div>
                 <div class="text-center text-muted font-12 fw-semibold mt-n1">{{ __('Of total') }}</div>
             </div>
         </div>
@@ -432,8 +430,6 @@
             </div>
         </div>
     </div>
-
-</div>
 
 <!-- Offcanvas: Add New Task -->
 <div class="offcanvas {{ app()->getLocale() === 'ar' ? 'offcanvas-start' : 'offcanvas-end' }} shadow-lg"
@@ -842,7 +838,7 @@
                     labels: @json($statusChartData['labels']),
                     chart: {
                         type: 'donut',
-                        height: 230,
+                        height: 285,
                         width: '100%',
                         fontFamily: 'inherit',
                         parentHeightOffset: 0,
@@ -860,6 +856,7 @@
                         position: 'bottom',
                         horizontalAlign: 'center',
                         fontSize: '11px',
+                        height: 52,
                         labels: {
                             colors: '#64748b'
                         },

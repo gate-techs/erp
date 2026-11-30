@@ -153,6 +153,41 @@
             gap: 0.25rem 0.75rem;
         }
     }
+
+    /* Dark Mode Overrides for HR Dashboard */
+    [data-bs-theme="dark"] {
+        --odoo-purple: var(--erp-dark-accent, #93c5fd);
+        --odoo-dark: #f1f5f9;
+        --odoo-border: rgba(255, 255, 255, 0.08);
+    }
+    [data-bs-theme="dark"] .hr-header-box,
+    [data-bs-theme="dark"] .hr-stat-card,
+    [data-bs-theme="dark"] .hr-odoo-card {
+        background: var(--bs-paper-bg, #1e293b) !important;
+        border-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    [data-bs-theme="dark"] .table-clean th {
+        background-color: rgba(255, 255, 255, 0.04) !important;
+        color: #94a3b8 !important;
+        border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+    }
+    [data-bs-theme="dark"] .table-clean td {
+        border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+        color: #e2e8f0;
+    }
+    [data-bs-theme="dark"] .nav-tabs .nav-link {
+        color: #94a3b8;
+    }
+    [data-bs-theme="dark"] .nav-tabs .nav-link.active {
+        color: var(--erp-dark-accent, #93c5fd) !important;
+        background-color: var(--bs-paper-bg, #1e293b) !important;
+        border-color: rgba(255, 255, 255, 0.1) rgba(255, 255, 255, 0.1) var(--bs-paper-bg, #1e293b) !important;
+    }
+    [data-bs-theme="dark"] .hr-odoo-card .bg-light,
+    [data-bs-theme="dark"] .hr-header-box .bg-light {
+        background-color: rgba(255, 255, 255, 0.05) !important;
+        border-color: rgba(255, 255, 255, 0.09) !important;
+    }
 </style>
 @endsection
 
@@ -173,7 +208,7 @@
             <div>
                 <div class="d-flex align-items-center flex-wrap gap-2">
                     <h4 class="fw-bold text-heading mb-0">{{ __('Dashboard') }}</h4>
-                    <span class="badge px-2 py-1 rounded-pill font-11" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary); border: 1px solid #ebdbe5;">
+                    <span class="badge bg-label-primary px-2 py-1 rounded-pill font-11 border border-primary border-opacity-25">
                         {{ __('HR Operations') }}
                     </span>
                 </div>
@@ -260,7 +295,7 @@
             </div>
             <div class="pt-2 border-top d-flex align-items-center justify-content-between small text-muted">
                 <span>{{ __('Pending Approval') }}: <strong class="text-warning">{{ $requisitionMetrics['pending_approval'] }}</strong></span>
-                <span>{{ __('In Recruitment') }}: <strong style="color: var(--bs-primary);">{{ $requisitionMetrics['in_recruitment'] }}</strong></span>
+                <span>{{ __('In Recruitment') }}: <strong class="text-primary">{{ $requisitionMetrics['in_recruitment'] }}</strong></span>
             </div>
         </div>
     </div>
@@ -352,7 +387,7 @@
             <i class="bx bx-check font-14"></i>
             <span>{{ __('Approved') }}: {{ $requisitionMetrics['approved'] }}</span>
         </span>
-        <span class="badge px-3 py-2 rounded-pill d-flex align-items-center gap-1" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary); border: 1px solid #ebdbe5;">
+        <span class="badge bg-label-primary px-3 py-2 rounded-pill d-flex align-items-center gap-1 border border-primary border-opacity-25">
             <i class="bx bx-user-voice font-14"></i>
             <span>{{ __('In Recruitment') }}: {{ $requisitionMetrics['in_recruitment'] }}</span>
         </span>
@@ -381,7 +416,7 @@
                 @forelse ($recentRequisitions as $req)
                     <tr>
                         <td>
-                            <a href="{{ route('hr.job-requisitions.show', $req->id) }}" class="fw-bold font-13 text-decoration-none" style="color: var(--bs-primary);">
+                            <a href="{{ route('hr.job-requisitions.show', $req->id) }}" class="fw-bold font-13 text-decoration-none text-primary">
                                 <i class="bx bx-file-blank me-1"></i>{{ $req->requisition_number }}
                             </a>
                         </td>
@@ -390,7 +425,7 @@
                             <small class="text-muted font-11">{{ $req->department?->name ?? '-' }}</small>
                         </td>
                         <td class="text-center">
-                            <span class="badge font-12 fw-bold" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary); border: 1px solid #ebdbe5;">
+                            <span class="badge bg-label-primary font-12 fw-bold border border-primary border-opacity-25">
                                 {{ $req->hired_count }} / {{ $req->headcount_needed }}
                             </span>
                         </td>
@@ -1023,6 +1058,10 @@
 @section('page-script')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    const primaryChartColor = (typeof window.erpGetChartPrimaryColor === 'function' ? window.erpGetChartPrimaryColor() : '') ||
+        getComputedStyle(document.documentElement).getPropertyValue('--bs-primary').trim() || '#0b284e';
+
     // 1. Attendance Gauge / Donut Chart (Odoo Amber)
     const attendanceEl = document.querySelector('#attendanceGaugeChart');
     if (attendanceEl && typeof ApexCharts !== 'undefined') {
@@ -1038,7 +1077,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     endAngle: 90,
                     hollow: { size: '65%' },
                     track: {
-                        background: '#f1f5f9',
+                        background: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9',
                         strokeWidth: '97%',
                         margin: 5
                     },
@@ -1048,7 +1087,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             offsetY: -10,
                             fontSize: '22px',
                             fontWeight: 700,
-                            color: '#b45309',
+                            color: isDark ? '#fbbf24' : '#b45309',
                             formatter: function (val) {
                                 return val + '%';
                             }
@@ -1082,7 +1121,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     dataLabels: { position: 'bottom' }
                 }
             },
-            colors: [(getComputedStyle(document.documentElement).getPropertyValue('--bs-primary').trim() || '#0b284e'), '#00A09D', '#f59e0b', '#10b981', '#2563eb'],
+            colors: [primaryChartColor, '#00A09D', '#f59e0b', '#10b981', '#2563eb'],
             series: [{
                 name: "{{ __('Candidates') }}",
                 data: @json($funnelData['series'])
@@ -1108,7 +1147,7 @@ document.addEventListener('DOMContentLoaded', function () {
             },
             legend: { show: false },
             grid: {
-                borderColor: '#f1f5f9',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f1f5f9',
                 strokeDashArray: 4
             }
         };
@@ -1127,8 +1166,8 @@ document.addEventListener('DOMContentLoaded', function () {
             },
             labels: @json($deptDistribution['labels']),
             series: @json($deptDistribution['series']),
-            colors: [(getComputedStyle(document.documentElement).getPropertyValue('--bs-primary').trim() || '#0b284e'), '#00A09D', '#f59e0b', '#10b981', '#ef4444', '#64748b', '#0284c7', '#8b5cf6'],
-            stroke: { width: 2, colors: ['#ffffff'] },
+            colors: [primaryChartColor, '#00A09D', '#f59e0b', '#10b981', '#ef4444', '#64748b', '#0284c7', '#8b5cf6'],
+            stroke: { width: 2, colors: [isDark ? '#1e293b' : '#ffffff'] },
             dataLabels: { enabled: false },
             legend: {
                 position: 'bottom',
