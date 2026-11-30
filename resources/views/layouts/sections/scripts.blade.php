@@ -13,6 +13,10 @@
 <!-- Pricing Modal JS-->
 @stack('pricing-script')
 <!-- END: Pricing Modal JS-->
+<!-- BEGIN: Modern Dashboard & ApexCharts Theme -->
+@include('layouts/sections/modern-dashboard-scripts')
+<!-- END: Modern Dashboard & ApexCharts Theme -->
+
 <!-- BEGIN: Page JS-->
 @yield('page-script')
 @yield('scripts')
