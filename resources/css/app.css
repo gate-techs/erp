@@ -4850,10 +4850,24 @@ button:has(> i.bx-reset):not(.btn-primary):not(.btn-danger):not(.btn-outline-dan
 }
 
 [data-bs-theme="dark"] {
-  --erp-card-border: rgba(255, 255, 255, 0.08);
-  --erp-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), 0 10px 28px -6px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --erp-card-shadow-hover: 0 16px 34px -8px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(var(--bs-primary-rgb, 105, 108, 255), 0.25);
+  --erp-card-border: rgba(255, 255, 255, 0.03);
+  --erp-card-shadow: 0 2px 6px rgba(0, 0, 0, 0.24), 0 10px 28px -6px rgba(0, 0, 0, 0.34);
+  --erp-card-shadow-hover: 0 16px 34px -8px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(var(--bs-primary-rgb, 105, 108, 255), 0.22);
   --erp-dark-accent: color-mix(in srgb, var(--bs-primary, #132C50) 38%, #93c5fd 62%);
+}
+
+/* Remove harsh white borders on cards in Dark Mode */
+[data-bs-theme="dark"] .content-wrapper .card {
+  border-color: rgba(255, 255, 255, 0.03) !important;
+}
+
+[data-bs-theme="dark"] .content-wrapper .card.border,
+[data-bs-theme="dark"] .content-wrapper .card[class*="kpi-card-"],
+[data-bs-theme="dark"] .content-wrapper .card[class*="stat-card-"],
+[data-bs-theme="dark"] .content-wrapper .kpi-stat-card,
+[data-bs-theme="dark"] .content-wrapper .kpi-card,
+[data-bs-theme="dark"] .content-wrapper .stat-card {
+  border-color: transparent !important;
 }
 
 /* Dark Mode Contrast Fixes (ensures default dark navy primary & muted icons/chevrons are always readable) */
@@ -4974,6 +4988,53 @@ html:not([data-bs-theme="dark"]) .apexcharts-datalabels-group .apexcharts-datala
   color: #f1f5f9 !important;
 }
 
+/* Global Table Summary Rows, Footers & Light Cells in Dark Mode (Accounting Reports, etc.) */
+[data-bs-theme="dark"] .table-light,
+[data-bs-theme="dark"] .table-light > th,
+[data-bs-theme="dark"] .table-light > td,
+[data-bs-theme="dark"] .table > :not(caption) > * > .table-light,
+[data-bs-theme="dark"] .table tr.bg-light > td,
+[data-bs-theme="dark"] .table tr.bg-light > th,
+[data-bs-theme="dark"] .table td.bg-light,
+[data-bs-theme="dark"] .table th.bg-light {
+  --bs-table-bg: rgba(255, 255, 255, 0.06) !important;
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.06) !important;
+  --bs-table-color: #f1f5f9 !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+[data-bs-theme="dark"] .table-secondary,
+[data-bs-theme="dark"] .table-secondary > th,
+[data-bs-theme="dark"] .table-secondary > td,
+[data-bs-theme="dark"] .table > :not(caption) > * > .table-secondary {
+  --bs-table-bg: rgba(148, 163, 184, 0.12) !important;
+  --bs-table-color: #f1f5f9 !important;
+  background-color: rgba(148, 163, 184, 0.12) !important;
+  color: #f1f5f9 !important;
+}
+
+[data-bs-theme="dark"] .table-primary,
+[data-bs-theme="dark"] .table-primary > th,
+[data-bs-theme="dark"] .table-primary > td,
+[data-bs-theme="dark"] .table > :not(caption) > * > .table-primary {
+  --bs-table-bg: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  --bs-table-color: #f8fafc !important;
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  color: #f8fafc !important;
+}
+
+[data-bs-theme="dark"] .table tfoot tr,
+[data-bs-theme="dark"] .table tfoot th,
+[data-bs-theme="dark"] .table tfoot td {
+  --bs-table-bg: rgba(255, 255, 255, 0.07) !important;
+  --bs-table-color: #f8fafc !important;
+  background-color: rgba(255, 255, 255, 0.07) !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
 /* Global Filter Bar, Chart Cards & Helper Table Cards in Dark Mode */
 [data-bs-theme="dark"] .filter-bar-card,
 [data-bs-theme="dark"] .chart-card,
@@ -4993,6 +5054,70 @@ html:not([data-bs-theme="dark"]) .apexcharts-datalabels-group .apexcharts-datala
 
 .chart-card .apexcharts-canvas {
   overflow: visible !important;
+}
+
+/* Calendar & Meetings Sidebar / FullCalendar Dark Mode Fixes */
+[data-bs-theme="dark"] .meeting-sidebar,
+[data-bs-theme="dark"] .meeting-card-item {
+  background-color: var(--bs-paper-bg, #1e293b) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-bs-theme="dark"] .meeting-card-item:hover {
+  border-color: color-mix(in srgb, var(--erp-dark-accent) 45%, transparent) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35) !important;
+}
+
+[data-bs-theme="dark"] .meeting-tabs-nav {
+  border-bottom-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-bs-theme="dark"] .meeting-tab-btn {
+  color: #94a3b8 !important;
+}
+
+[data-bs-theme="dark"] .meeting-tab-btn:hover,
+[data-bs-theme="dark"] .meeting-tab-btn.active {
+  color: var(--erp-dark-accent) !important;
+  border-bottom-color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .meeting-day-box {
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .meeting-cal-box,
+[data-bs-theme="dark"] .meeting-empty-icon {
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 18%, transparent) !important;
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .meeting-cal-box i,
+[data-bs-theme="dark"] .meeting-empty-icon i {
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .fc .fc-button-primary:not(.fc-button-active):not(:active) {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #e2e8f0 !important;
+}
+
+[data-bs-theme="dark"] .fc .fc-button-primary:not(.fc-button-active):hover {
+  background-color: color-mix(in srgb, var(--erp-dark-accent) 20%, transparent) !important;
+  color: var(--erp-dark-accent) !important;
+}
+
+[data-bs-theme="dark"] .fc .fc-button-primary.fc-button-active {
+  background-color: var(--bs-primary) !important;
+  border-color: var(--bs-primary) !important;
+  color: #ffffff !important;
+}
+
+[data-bs-theme="dark"] .fc .fc-prev-button,
+[data-bs-theme="dark"] .fc .fc-next-button {
+  color: #e2e8f0 !important;
 }
 
 /* Entrance Animation */
