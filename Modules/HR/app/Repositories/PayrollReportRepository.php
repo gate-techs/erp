@@ -8,7 +8,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection as BaseCollection;
+use Modules\HR\Enums\AttendanceStatus;
 use Modules\HR\Enums\PayrollPaymentStatus;
+use Modules\HR\Enums\PenaltyCalculationType;
+use Modules\HR\Enums\PenaltyStatus;
+use Modules\HR\Models\Attendance;
 use Modules\HR\Models\Employee;
 use Modules\HR\Models\HrWorkPolicy;
 use Modules\HR\Models\Loan;
@@ -498,6 +502,331 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
             'total_tier1_provisions'     => (float) $records->sum('tier1_provision'),
             'total_tier2_provisions'     => (float) $records->sum('tier2_provision'),
             'total_cumulative_provisions'=> (float) $records->sum('total_eos_provision'),
+        ];
+    }
+
+    /**
+     * Resolve effective [month, start_date, end_date] for Deductions & Penalties filters.
+     *
+     * @param array<string, mixed> $filters
+     * @return array{month: string, start_date: string, end_date: string}
+     */
+    public function resolveDeductionsDateRange(array $filters = []): array
+    {
+        $startInput = trim((string) ($filters['start_date'] ?? ''));
+        $endInput   = trim((string) ($filters['end_date'] ?? ''));
+        $monthInput = trim((string) ($filters['month'] ?? ''));
+
+        if ($startInput !== '' || $endInput !== '') {
+            $start = $startInput !== ''
+                ? Carbon::parse($startInput)->toDateString()
+                : Carbon::parse($endInput)->startOfMonth()->toDateString();
+            $end = $endInput !== ''
+                ? Carbon::parse($endInput)->toDateString()
+                : Carbon::parse($startInput)->endOfMonth()->toDateString();
+
+            if ($start > $end) {
+                [$start, $end] = [$end, $start];
+            }
+
+            $month = $monthInput !== '' ? $monthInput : Carbon::parse($start)->format('Y-m');
+
+            return [
+                'month'      => $month,
+                'start_date' => $start,
+                'end_date'   => $end,
+            ];
+        }
+
+        if ($monthInput !== '' && preg_match('/^\d{4}-\d{2}$/', $monthInput)) {
+            $monthCarbon = Carbon::createFromFormat('Y-m', $monthInput);
+
+            return [
+                'month'      => $monthCarbon->format('Y-m'),
+                'start_date' => $monthCarbon->copy()->startOfMonth()->toDateString(),
+                'end_date'   => $monthCarbon->copy()->endOfMonth()->toDateString(),
+            ];
+        }
+
+        $now = Carbon::now();
+
+        return [
+            'month'      => $now->format('Y-m'),
+            'start_date' => $now->copy()->startOfMonth()->toDateString(),
+            'end_date'   => $now->copy()->endOfMonth()->toDateString(),
+        ];
+    }
+
+    /**
+     * Get aggregated Deductions & Penalties records per employee within a month or date range.
+     *
+     * @param array<string, mixed> $filters
+     * @return BaseCollection
+     */
+    public function getDeductionsPenaltiesRecords(array $filters = []): BaseCollection
+    {
+        $range = $this->resolveDeductionsDateRange($filters);
+        $startDate = $range['start_date'];
+        $endDate   = $range['end_date'];
+
+        $empQuery = Employee::with([
+            'translations',
+            'department.translations',
+            'primaryBranch.translations',
+            'jobTitle.translations',
+        ]);
+
+        if (!empty($filters['department_id'])) {
+            $empQuery->where('department_id', $filters['department_id']);
+        }
+        if (!empty($filters['branch_id'])) {
+            $empQuery->where('primary_branch_id', $filters['branch_id']);
+        }
+        if (!empty($filters['employee_id'])) {
+            $empQuery->where('id', $filters['employee_id']);
+        }
+
+        $employees = $empQuery->orderBy('employee_code', 'asc')->orderBy('id', 'asc')->get();
+
+        if ($employees->isEmpty()) {
+            return collect();
+        }
+
+        $employeeIds = $employees->pluck('id')->all();
+
+        // Batch-load Attendances for the date range
+        $attendancesByEmp = Attendance::with(['shift.translations'])
+            ->whereIn('employee_id', $employeeIds)
+            ->whereBetween('date', [$startDate, $endDate])
+            ->orderBy('date', 'asc')
+            ->get()
+            ->groupBy('employee_id');
+
+        // Batch-load Penalties for the date range
+        $penaltyQuery = Penalty::with(['penaltyType.translations', 'approver'])
+            ->whereIn('employee_id', $employeeIds)
+            ->whereBetween('penalty_date', [$startDate, $endDate])
+            ->orderBy('penalty_date', 'asc');
+
+        $penaltyStatusFilter = $filters['penalty_status'] ?? 'active';
+        if ($penaltyStatusFilter === 'active') {
+            $penaltyQuery->where('status', '!=', PenaltyStatus::CANCELLED->value);
+        } elseif ($penaltyStatusFilter !== 'all' && $penaltyStatusFilter !== '') {
+            $penaltyQuery->where('status', $penaltyStatusFilter);
+        }
+
+        $penaltiesByEmp = $penaltyQuery->get()->groupBy('employee_id');
+
+        $violationFilter = $filters['violation_filter'] ?? 'has_any';
+        $missingPunchStatuses = [
+            AttendanceStatus::PRESENT->value,
+            AttendanceStatus::LATE->value,
+            AttendanceStatus::HALF_DAY->value,
+            AttendanceStatus::PENDING->value,
+        ];
+
+        $rows = $employees->map(function (Employee $emp) use ($attendancesByEmp, $penaltiesByEmp, $missingPunchStatuses) {
+            $empAttendances = $attendancesByEmp->get($emp->id, collect());
+            $empPenalties   = $penaltiesByEmp->get($emp->id, collect());
+
+            // 1. Absence days
+            $absenceDays = $empAttendances
+                ->filter(fn(Attendance $att) => $att->status?->value === AttendanceStatus::ABSENT->value)
+                ->map(function (Attendance $att) {
+                    $d = Carbon::parse($att->date);
+                    return (object) [
+                        'date'     => $d->format('Y-m-d'),
+                        'day_name' => $d->translatedFormat('l'),
+                        'reason'   => $att->adjustment_reason ?: '-',
+                    ];
+                })
+                ->values();
+
+            // 2. Lateness occurrences
+            $lateDetails = $empAttendances
+                ->filter(fn(Attendance $att) => ((int) $att->late_minutes > 0) || $att->status?->value === AttendanceStatus::LATE->value)
+                ->map(function (Attendance $att) {
+                    $d = Carbon::parse($att->date);
+                    return (object) [
+                        'date'         => $d->format('Y-m-d'),
+                        'day_name'     => $d->translatedFormat('l'),
+                        'check_in'     => $att->check_in ? Carbon::parse($att->check_in)->format('H:i') : '-',
+                        'late_minutes' => (int) $att->late_minutes,
+                        'shift_name'   => $att->shift?->name ?? '-',
+                    ];
+                })
+                ->values();
+
+            // 3. Missing fingerprint (عدم البصمة)
+            $missingPunchDetails = $empAttendances
+                ->filter(function (Attendance $att) use ($missingPunchStatuses) {
+                    $statusVal = $att->status?->value;
+                    if (!in_array($statusVal, $missingPunchStatuses, true)) {
+                        return false;
+                    }
+                    return empty($att->check_in) || empty($att->check_out);
+                })
+                ->map(function (Attendance $att) {
+                    $d = Carbon::parse($att->date);
+                    $hasIn  = !empty($att->check_in);
+                    $hasOut = !empty($att->check_out);
+
+                    if ($hasIn && !$hasOut) {
+                        $missingType  = 'check_out';
+                        $missingLabel = __('عدم بصمة انصراف');
+                    } elseif (!$hasIn && $hasOut) {
+                        $missingType  = 'check_in';
+                        $missingLabel = __('عدم بصمة حضور');
+                    } else {
+                        $missingType  = 'both';
+                        $missingLabel = __('عدم بصمة حضور وانصراف');
+                    }
+
+                    return (object) [
+                        'date'          => $d->format('Y-m-d'),
+                        'day_name'      => $d->translatedFormat('l'),
+                        'missing_type'  => $missingType,
+                        'missing_label' => $missingLabel,
+                        'check_in'      => $hasIn ? Carbon::parse($att->check_in)->format('H:i') : null,
+                        'check_out'     => $hasOut ? Carbon::parse($att->check_out)->format('H:i') : null,
+                    ];
+                })
+                ->values();
+
+            // 4. Penalties (الجزاءات)
+            $penaltiesDetails = $empPenalties
+                ->map(function (Penalty $p) {
+                    $d = Carbon::parse($p->penalty_date);
+                    $calcType = $p->calculation_type;
+                    $calcSummary = match ($calcType) {
+                        PenaltyCalculationType::DAYS_DEDUCTION => __('خصم :val يوم', ['val' => rtrim(rtrim(number_format((float) $p->calculation_value, 2), '0'), '.')]),
+                        PenaltyCalculationType::FIXED_AMOUNT   => __('مبلغ ثابت'),
+                        PenaltyCalculationType::PERCENTAGE     => __('نسبة :val%', ['val' => rtrim(rtrim(number_format((float) $p->calculation_value, 2), '0'), '.')]),
+                        PenaltyCalculationType::WARNING_ONLY   => __('إنذار إداري (بدون خصم مالي)'),
+                        default => '-',
+                    };
+
+                    return (object) [
+                        'id'                  => $p->id,
+                        'penalty_number'      => $p->penalty_number,
+                        'date'                => $d->format('Y-m-d'),
+                        'day_name'            => $d->translatedFormat('l'),
+                        'type_name'           => $p->penaltyType?->name ?? __('جزاء إداري'),
+                        'calculation_summary' => $calcSummary,
+                        'calculation_value'   => (float) ($p->calculation_value ?? 0),
+                        'amount'              => (float) $p->amount,
+                        'reason'              => $p->reason ?: '-',
+                        'notes'               => $p->notes,
+                        'status'              => $p->status,
+                        'status_label'        => $p->status?->label() ?? '-',
+                        'status_badge'        => $p->status?->badgeClass() ?? 'bg-label-secondary',
+                        'approved_by'         => $p->approver?->name ?? '-',
+                    ];
+                })
+                ->values();
+
+            $absenceCount      = $absenceDays->count();
+            $lateCount         = $lateDetails->count();
+            $totalLateMinutes  = (int) $lateDetails->sum('late_minutes');
+            $missingPunchCount = $missingPunchDetails->count();
+            $missingInCount    = $missingPunchDetails->where('missing_type', 'check_in')->count();
+            $missingOutCount   = $missingPunchDetails->where('missing_type', 'check_out')->count();
+            $missingBothCount  = $missingPunchDetails->where('missing_type', 'both')->count();
+            $penaltiesCount    = $penaltiesDetails->count();
+            $penaltiesAmount   = (float) $penaltiesDetails
+                ->filter(fn($p) => $p->status?->value !== PenaltyStatus::CANCELLED->value)
+                ->sum('amount');
+
+            $totalViolations = $absenceCount + $lateCount + $missingPunchCount + $penaltiesCount;
+
+            return (object) [
+                'employee'               => $emp,
+                'employee_id'            => $emp->id,
+                'employee_code'          => $emp->employee_code ?? '-',
+                'employee_name'          => $emp->name ?? '-',
+                'absence_count'          => $absenceCount,
+                'absence_days'           => $absenceDays,
+                'late_count'             => $lateCount,
+                'total_late_minutes'     => $totalLateMinutes,
+                'late_details'           => $lateDetails,
+                'missing_punch_count'    => $missingPunchCount,
+                'missing_in_count'       => $missingInCount,
+                'missing_out_count'      => $missingOutCount,
+                'missing_both_count'     => $missingBothCount,
+                'missing_punch_details'  => $missingPunchDetails,
+                'penalties_count'        => $penaltiesCount,
+                'penalties_total_amount' => round($penaltiesAmount, 2),
+                'penalties_details'      => $penaltiesDetails,
+                'total_violations_count' => $totalViolations,
+            ];
+        });
+
+        $filtered = $rows->filter(function ($row) use ($violationFilter) {
+            return match ($violationFilter) {
+                'all'               => true,
+                'has_absence'       => $row->absence_count > 0,
+                'has_late'          => $row->late_count > 0,
+                'has_missing_punch' => $row->missing_punch_count > 0,
+                'has_penalty'       => $row->penalties_count > 0,
+                default             => $row->total_violations_count > 0,
+            };
+        });
+
+        return $filtered->sort(function ($a, $b) {
+            if ($b->total_violations_count !== $a->total_violations_count) {
+                return $b->total_violations_count <=> $a->total_violations_count;
+            }
+            if ($b->penalties_total_amount !== $a->penalties_total_amount) {
+                return $b->penalties_total_amount <=> $a->penalties_total_amount;
+            }
+            return strcmp((string) $a->employee_code, (string) $b->employee_code);
+        })->values();
+    }
+
+    /**
+     * Get paginated Deductions & Penalties records per employee.
+     *
+     * @param array<string, mixed> $filters
+     * @param int $perPage
+     * @return LengthAwarePaginator
+     */
+    public function getDeductionsPenaltiesPaginated(array $filters = [], int $perPage = 25): LengthAwarePaginator
+    {
+        $all = $this->getDeductionsPenaltiesRecords($filters);
+        $page = Paginator::resolveCurrentPage() ?: 1;
+        $sliced = $all->slice(($page - 1) * $perPage, $perPage)->values();
+
+        return (new \Illuminate\Pagination\LengthAwarePaginator(
+            $sliced,
+            $all->count(),
+            $perPage,
+            $page,
+            ['path' => Paginator::resolveCurrentPath(), 'query' => request()->query()]
+        ))->withQueryString();
+    }
+
+    /**
+     * Get summary KPI totals for Deductions & Penalties.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function getDeductionsPenaltiesKPIs(array $filters = []): array
+    {
+        $records = $this->getDeductionsPenaltiesRecords($filters);
+
+        return [
+            'total_employees'        => (int) $records->count(),
+            'employees_with_absence' => (int) $records->where('absence_count', '>', 0)->count(),
+            'total_absence_days'     => (int) $records->sum('absence_count'),
+            'employees_with_late'    => (int) $records->where('late_count', '>', 0)->count(),
+            'total_late_count'       => (int) $records->sum('late_count'),
+            'total_late_minutes'     => (int) $records->sum('total_late_minutes'),
+            'total_missing_punches'  => (int) $records->sum('missing_punch_count'),
+            'total_missing_in'       => (int) $records->sum('missing_in_count'),
+            'total_missing_out'      => (int) $records->sum('missing_out_count'),
+            'total_penalties_count'  => (int) $records->sum('penalties_count'),
+            'total_penalties_amount' => (float) $records->sum('penalties_total_amount'),
         ];
     }
 

@@ -126,6 +126,39 @@ interface PayrollReportRepositoryInterface
     public function getEosProvisionsKPIs(array $filters = []): array;
 
     /**
+     * Get aggregated Deductions & Penalties records per employee within a month or date range.
+     *
+     * @param array<string, mixed> $filters
+     * @return BaseCollection
+     */
+    public function getDeductionsPenaltiesRecords(array $filters = []): BaseCollection;
+
+    /**
+     * Get paginated Deductions & Penalties records per employee.
+     *
+     * @param array<string, mixed> $filters
+     * @param int $perPage
+     * @return LengthAwarePaginator
+     */
+    public function getDeductionsPenaltiesPaginated(array $filters = [], int $perPage = 25): LengthAwarePaginator;
+
+    /**
+     * Get summary KPI totals for Deductions & Penalties.
+     *
+     * @param array<string, mixed> $filters
+     * @return array<string, mixed>
+     */
+    public function getDeductionsPenaltiesKPIs(array $filters = []): array;
+
+    /**
+     * Resolve effective [month, start_date, end_date] for Deductions & Penalties filters.
+     *
+     * @param array<string, mixed> $filters
+     * @return array{month: string, start_date: string, end_date: string}
+     */
+    public function resolveDeductionsDateRange(array $filters = []): array;
+
+    /**
      * Find a single PayrollItem by ID with its parent payroll and employee relations for payslip.
      *
      * @param int $itemId

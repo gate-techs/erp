@@ -661,6 +661,12 @@
                             "permission": "hr.reports.payrolls.view"
                         },
                         {
+                            "name": "Deductions & Penalties Report",
+                            "slug": "hr.reports.payrolls.deductions-penalties",
+                            "url": "/hr/reports/payrolls/deductions-penalties",
+                            "permission": "hr.reports.payrolls.view"
+                        },
+                        {
                             "name": "Employee Master & Documents",
                             "icon": "menu-icon icon-base bx bx-folder",
                             "slug": "hr.reports.employees.index",

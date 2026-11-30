@@ -29,6 +29,25 @@ class PayrollReportController extends Controller
     }
 
     /**
+     * Display the Detailed Deductions & Penalties report under Payroll reports.
+     */
+    public function deductionsPenalties(Request $request)
+    {
+        $this->authorizePermission('hr.reports.payrolls.view');
+
+        $filters = array_merge($request->all(), [
+            'report_type' => 'deductions_penalties',
+        ]);
+
+        $data = $this->reportService->getReportData(
+            $filters,
+            (int) $request->input('per_page', 25)
+        );
+
+        return view('hr::reports.payrolls.index', $data);
+    }
+
+    /**
      * Render the printable version of the multi-row payroll sheet / loans / rewards / EOS.
      */
     public function print(Request $request)

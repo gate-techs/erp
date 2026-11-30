@@ -1,4 +1,4 @@
-@extends('layouts/contentNavbarLayout')
+﻿@extends('layouts/contentNavbarLayout')
 
 @section('title', __('تقارير الرواتب والمالية'))
 
@@ -14,6 +14,8 @@
                     {{ __('تقرير السلف والأقساط') }}
                 @elseif($reportType === 'rewards_penalties')
                     {{ __('تقرير المكافآت والجزاءات') }}
+                @elseif($reportType === 'deductions_penalties')
+                    {{ __('تقرير الخصومات والجزاءات التفصيلي') }}
                 @elseif($reportType === 'eos')
                     {{ __('تقرير مخصصات نهاية الخدمة (EOS)') }}
                 @else
@@ -33,8 +35,9 @@
                         <span class="fw-bold text-dark small">{{ __('الأعمدة الظاهرة في الجدول والطباعة') }}</span>
                     </div>
                     <form id="columnsForm" method="GET" action="{{ route('hr.reports.payrolls.index') }}">
+                        <input type="hidden" name="report_type" value="{{ $reportType }}">
                         <!-- Preserve current filter inputs -->
-                        @foreach(request()->except(['columns', 'page']) as $k => $v)
+                        @foreach(request()->except(['columns', 'page', 'report_type']) as $k => $v)
                             @if(is_array($v))
                                 @foreach($v as $subV)
                                     <input type="hidden" name="{{ $k }}[]" value="{{ $subV }}">
@@ -68,7 +71,7 @@
 
             <!-- Export CSV / Excel Button -->
             @can('hr.reports.payrolls.export')
-            <a href="{{ route('hr.reports.payrolls.export', request()->all()) }}" class="btn btn-label-success">
+            <a href="{{ route('hr.reports.payrolls.export', array_merge(request()->all(), ['report_type' => $reportType])) }}" class="btn btn-label-success">
                 <i class="bx bx-export me-1"></i> {{ __('تصدير Excel') }}
             </a>
             @endcan
@@ -76,7 +79,7 @@
             <!-- Smart Split Print Button -->
             @can('hr.reports.payrolls.print')
             <div class="btn-group">
-                <a href="{{ route('hr.reports.payrolls.print', request()->all()) }}" target="_blank" class="btn btn-primary">
+                <a href="{{ route('hr.reports.payrolls.print', array_merge(request()->all(), ['report_type' => $reportType])) }}" target="_blank" class="btn btn-primary">
                     <i class="bx bx-printer me-1"></i> {{ __('طباعة الكشف') }}
                 </a>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
@@ -87,7 +90,7 @@
                     @forelse($printTemplates as $tpl)
                         <li>
                             <a class="dropdown-item d-flex align-items-center justify-content-between py-2" target="_blank" 
-                               href="{{ route('hr.reports.payrolls.print', array_merge(request()->all(), ['template_id' => $tpl->id])) }}">
+                               href="{{ route('hr.reports.payrolls.print', array_merge(request()->all(), ['report_type' => $reportType, 'template_id' => $tpl->id])) }}">
                                 <span>
                                     <i class="bx bx-file me-2 text-primary"></i> {{ $tpl->display_name }}
                                     <small class="text-muted d-block ps-4">({{ $tpl->page_size }} - {{ ucfirst($tpl->orientation) }})</small>
@@ -128,6 +131,12 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a class="nav-link {{ $reportType === 'deductions_penalties' ? 'active' : '' }}" 
+                   href="{{ route('hr.reports.payrolls.index', array_merge(request()->except(['page', 'columns']), ['report_type' => 'deductions_penalties'])) }}">
+                    <i class="bx bx-calendar-exclamation me-1"></i> {{ __('تقرير الخصومات والجزاءات') }}
+                </a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link {{ $reportType === 'eos' ? 'active' : '' }}" 
                    href="{{ route('hr.reports.payrolls.index', array_merge(request()->except(['page', 'columns']), ['report_type' => 'eos'])) }}">
                     <i class="bx bx-shield-quarter me-1"></i> {{ __('مخصصات نهاية الخدمة (EOS)') }}
@@ -136,6 +145,68 @@
         </ul>
     </div>
 
+    @if($reportType === 'deductions_penalties')
+        <!-- KPI Summary Cards for Deductions & Penalties -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small d-block mb-1">{{ __('إجمالي أيام الغياب') }}</span>
+                            <h3 class="fw-bold mb-0 text-danger">{{ $kpis['total_absence_days'] ?? 0 }} <small class="fs-6 fw-normal text-muted">{{ __('يوم') }}</small></h3>
+                            <small class="text-muted">{{ $kpis['employees_with_absence'] ?? 0 }} {{ __('موظف') }}</small>
+                        </div>
+                        <div class="avatar avatar-md bg-label-danger rounded p-2 d-flex align-items-center justify-content-center">
+                            <i class="bx bx-user-x fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small d-block mb-1">{{ __('إجمالي التأخيرات') }}</span>
+                            <h3 class="fw-bold mb-0 text-warning">{{ $kpis['total_late_count'] ?? 0 }} <small class="fs-6 fw-normal text-muted">{{ __('مرة') }}</small></h3>
+                            <small class="text-muted">{{ $kpis['total_late_minutes'] ?? 0 }} {{ __('دقيقة') }} ({{ $kpis['employees_with_late'] ?? 0 }} {{ __('موظف') }})</small>
+                        </div>
+                        <div class="avatar avatar-md bg-label-warning rounded p-2 d-flex align-items-center justify-content-center">
+                            <i class="bx bx-time-five fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small d-block mb-1">{{ __('حالات عدم البصمة') }}</span>
+                            <h3 class="fw-bold mb-0 text-info">{{ $kpis['total_missing_punches'] ?? 0 }} <small class="fs-6 fw-normal text-muted">{{ __('حالة') }}</small></h3>
+                            <small class="text-muted">{{ __('دخول:') }} {{ $kpis['total_missing_in'] ?? 0 }} • {{ __('خروج:') }} {{ $kpis['total_missing_out'] ?? 0 }}</small>
+                        </div>
+                        <div class="avatar avatar-md bg-label-info rounded p-2 d-flex align-items-center justify-content-center">
+                            <i class="bx bx-fingerprint fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-body p-3 d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small d-block mb-1">{{ __('إجمالي الجزاءات المالية') }}</span>
+                            <h3 class="fw-bold mb-0 text-dark">{{ number_format($kpis['total_penalties_amount'] ?? 0, 2) }}</h3>
+                            <small class="text-muted">{{ $kpis['total_penalties_count'] ?? 0 }} {{ __('جزاء مسجل') }}</small>
+                        </div>
+                        <div class="avatar avatar-md bg-label-primary rounded p-2 d-flex align-items-center justify-content-center">
+                            <i class="bx bx-error-circle fs-4"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <!-- Advanced Filter Card -->
     <div class="card mb-4 border-0 shadow-sm">
         <div class="card-header report-filter-header bg-transparent border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -143,7 +214,7 @@
                 <i class="bx bx-filter-alt text-primary"></i> {{ __('معايير التصفية والبحث') }}
             </h6>
 
-            @if($reportType === 'rewards_penalties' || $reportType === 'loans')
+            @if($reportType === 'rewards_penalties' || $reportType === 'loans' || $reportType === 'deductions_penalties')
                 <!-- Quick Date Presets -->
                 @php
                     $todayDate = now()->format('Y-m-d');
@@ -153,8 +224,12 @@
                     $startOfLastMonth = now()->subMonth()->startOfMonth()->format('Y-m-d');
                     $endOfLastMonth = now()->subMonth()->endOfMonth()->format('Y-m-d');
 
-                    $curStart = request('start_date', $startOfMonth);
-                    $curEnd = request('end_date', $todayDate);
+                    $curStart = $reportType === 'deductions_penalties'
+                        ? ($resolvedDateRange['start_date'] ?? $startOfMonth)
+                        : request('start_date', $startOfMonth);
+                    $curEnd = $reportType === 'deductions_penalties'
+                        ? ($resolvedDateRange['end_date'] ?? $todayDate)
+                        : request('end_date', $todayDate);
 
                     $isToday = ($curStart === $todayDate && $curEnd === $todayDate);
                     $isYesterday = ($curStart === $yesterdayDate && $curEnd === $yesterdayDate);
@@ -305,6 +380,64 @@
                             </div>
                         </div>
 
+                    @elseif($reportType === 'deductions_penalties')
+                        <!-- Month Filter -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('الشهر') }}</label>
+                            <div class="input-group input-group-merge">
+                                <span class="input-group-text"><i class="bx bx-calendar-event"></i></span>
+                                <input type="month" id="deductions_month" name="month" class="form-control"
+                                       value="{{ $resolvedDateRange['month'] ?? now()->format('Y-m') }}">
+                            </div>
+                        </div>
+
+                        <!-- Start Date (Filter by Days) -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('من تاريخ (فلترة بالأيام)') }}</label>
+                            <div class="input-group input-group-merge">
+                                <span class="input-group-text"><i class="bx bx-calendar"></i></span>
+                                <input type="text" id="start_date" name="start_date" class="form-control js-flatpickr-date"
+                                       value="{{ $resolvedDateRange['start_date'] ?? now()->startOfMonth()->format('Y-m-d') }}" placeholder="YYYY-MM-DD">
+                            </div>
+                        </div>
+
+                        <!-- End Date (Filter by Days) -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('إلى تاريخ (فلترة بالأيام)') }}</label>
+                            <div class="input-group input-group-merge">
+                                <span class="input-group-text"><i class="bx bx-calendar"></i></span>
+                                <input type="text" id="end_date" name="end_date" class="form-control js-flatpickr-date"
+                                       value="{{ $resolvedDateRange['end_date'] ?? now()->endOfMonth()->format('Y-m-d') }}" placeholder="YYYY-MM-DD">
+                            </div>
+                        </div>
+
+                        <!-- Violation Type Filter -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('نطاق العرض / المخالفة') }}</label>
+                            <select name="violation_filter" class="form-select select2">
+                                <option value="has_any" {{ request('violation_filter', 'has_any') === 'has_any' ? 'selected' : '' }}>{{ __('من لديهم خصومات أو جزاءات فقط') }}</option>
+                                <option value="all" {{ request('violation_filter') === 'all' ? 'selected' : '' }}>{{ __('جميع الموظفين (شامل الملتزمين)') }}</option>
+                                <option value="has_absence" {{ request('violation_filter') === 'has_absence' ? 'selected' : '' }}>{{ __('لديهم غياب فقط') }}</option>
+                                <option value="has_late" {{ request('violation_filter') === 'has_late' ? 'selected' : '' }}>{{ __('لديهم تأخيرات فقط') }}</option>
+                                <option value="has_missing_punch" {{ request('violation_filter') === 'has_missing_punch' ? 'selected' : '' }}>{{ __('لديهم عدم بصمة فقط') }}</option>
+                                <option value="has_penalty" {{ request('violation_filter') === 'has_penalty' ? 'selected' : '' }}>{{ __('لديهم جزاءات فقط') }}</option>
+                            </select>
+                        </div>
+
+                        <!-- Penalty Status Filter -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('حالة الجزاءات') }}</label>
+                            <select name="penalty_status" class="form-select select2">
+                                <option value="active" {{ request('penalty_status', 'active') === 'active' ? 'selected' : '' }}>{{ __('الفعّالة (باستثناء الملغاة)') }}</option>
+                                <option value="all" {{ request('penalty_status') === 'all' ? 'selected' : '' }}>{{ __('جميع الحالات (شامل الملغاة)') }}</option>
+                                @foreach($penaltyStatuses as $pst)
+                                    <option value="{{ $pst->value }}" {{ request('penalty_status') === $pst->value ? 'selected' : '' }}>
+                                        {{ $pst->label() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
                     @elseif($reportType === 'eos')
                         <!-- As of Date -->
                         <div class="col-md-3 col-sm-6">
@@ -383,7 +516,27 @@
 
     <!-- Data Table Card -->
     <div class="card border-0 shadow-sm">
-        <div class="table-responsive text-nowrap">
+        @if($reportType === 'deductions_penalties')
+            <div class="card-header bg-transparent border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h6 class="m-0 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="bx bx-table text-primary"></i> {{ __('بيان الخصومات والجزاءات التفصيلي للموظفين') }}
+                    </h6>
+                    <span class="badge bg-label-primary font-monospace">
+                        {{ $resolvedDateRange['start_date'] }} ← {{ $resolvedDateRange['end_date'] }}
+                    </span>
+                    <span class="badge bg-label-secondary rounded-pill">
+                        {{ method_exists($records, 'total') ? $records->total() : $records->count() }} {{ __('موظف') }}
+                    </span>
+                </div>
+                @if($records->count() > 0)
+                    <button type="button" id="toggleAllDetailsBtn" class="btn btn-sm btn-outline-primary" onclick="toggleAllDeductionDetails()">
+                        <i class="bx bx-expand-vertical me-1"></i> <span>{{ __('توسيع جميع التفاصيل') }}</span>
+                    </button>
+                @endif
+            </div>
+        @endif
+        <div class="table-responsive {{ $reportType === 'deductions_penalties' ? '' : 'text-nowrap' }}">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
@@ -537,6 +690,393 @@
                                         </div>
                                         <h6 class="fw-bold mb-1 text-dark">{{ __('لا توجد سجلات مكافآت أو جزاءات تطابق الفلترة') }}</h6>
                                         <p class="text-muted small mb-0">{{ __('يرجى تغيير نطاق التواريخ أو معايير الفلترة وإعادة المحاولة.') }}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforelse
+
+                    @elseif($reportType === 'deductions_penalties')
+                        <!-- Month Filter -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('الشهر') }}</label>
+                            <div class="input-group input-group-merge">
+                                <span class="input-group-text"><i class="bx bx-calendar-event"></i></span>
+                                <input type="month" id="deductions_month" name="month" class="form-control"
+                                       value="{{ $resolvedDateRange['month'] ?? now()->format('Y-m') }}">
+                            </div>
+                        </div>
+
+                        <!-- Start Date (Filter by Days) -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('من تاريخ (فلترة بالأيام)') }}</label>
+                            <div class="input-group input-group-merge">
+                                <span class="input-group-text"><i class="bx bx-calendar"></i></span>
+                                <input type="text" id="start_date" name="start_date" class="form-control js-flatpickr-date"
+                                       value="{{ $resolvedDateRange['start_date'] ?? now()->startOfMonth()->format('Y-m-d') }}" placeholder="YYYY-MM-DD">
+                            </div>
+                        </div>
+
+                        <!-- End Date (Filter by Days) -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('إلى تاريخ (فلترة بالأيام)') }}</label>
+                            <div class="input-group input-group-merge">
+                                <span class="input-group-text"><i class="bx bx-calendar"></i></span>
+                                <input type="text" id="end_date" name="end_date" class="form-control js-flatpickr-date"
+                                       value="{{ $resolvedDateRange['end_date'] ?? now()->endOfMonth()->format('Y-m-d') }}" placeholder="YYYY-MM-DD">
+                            </div>
+                        </div>
+
+                        <!-- Violation Type Filter -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('نطاق العرض / المخالفة') }}</label>
+                            <select name="violation_filter" class="form-select select2">
+                                <option value="has_any" {{ request('violation_filter', 'has_any') === 'has_any' ? 'selected' : '' }}>{{ __('من لديهم خصومات أو جزاءات فقط') }}</option>
+                                <option value="all" {{ request('violation_filter') === 'all' ? 'selected' : '' }}>{{ __('جميع الموظفين (شامل الملتزمين)') }}</option>
+                                <option value="has_absence" {{ request('violation_filter') === 'has_absence' ? 'selected' : '' }}>{{ __('لديهم غياب فقط') }}</option>
+                                <option value="has_late" {{ request('violation_filter') === 'has_late' ? 'selected' : '' }}>{{ __('لديهم تأخيرات فقط') }}</option>
+                                <option value="has_missing_punch" {{ request('violation_filter') === 'has_missing_punch' ? 'selected' : '' }}>{{ __('لديهم عدم بصمة فقط') }}</option>
+                                <option value="has_penalty" {{ request('violation_filter') === 'has_penalty' ? 'selected' : '' }}>{{ __('لديهم جزاءات فقط') }}</option>
+                            </select>
+                        </div>
+
+                        <!-- Penalty Status Filter -->
+                        <div class="col-md-3 col-sm-6">
+                            <label class="form-label small fw-semibold">{{ __('حالة الجزاءات') }}</label>
+                            <select name="penalty_status" class="form-select select2">
+                                <option value="active" {{ request('penalty_status', 'active') === 'active' ? 'selected' : '' }}>{{ __('الفعّالة (باستثناء الملغاة)') }}</option>
+                                <option value="all" {{ request('penalty_status') === 'all' ? 'selected' : '' }}>{{ __('جميع الحالات (شامل الملغاة)') }}</option>
+                                @foreach($penaltyStatuses as $pst)
+                                    <option value="{{ $pst->value }}" {{ request('penalty_status') === $pst->value ? 'selected' : '' }}>
+                                        {{ $pst->label() }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                    @elseif($reportType === 'deductions_penalties')
+                        {{-- 3. Detailed Deductions & Penalties Report --}}
+                        @forelse($records as $index => $row)
+                            <tr class="deduction-summary-row">
+                                @if(!empty($selectedColumns['index']))
+                                    <td class="text-center text-muted small">
+                                        {{ method_exists($records, 'firstItem') ? ($records->firstItem() + $index) : ($index + 1) }}
+                                    </td>
+                                @endif
+                                @if(!empty($selectedColumns['code']))
+                                    <td><span class="badge bg-label-secondary font-monospace">{{ $row->employee_code }}</span></td>
+                                @endif
+                                @if(!empty($selectedColumns['employee']))
+                                    <td>
+                                        <div class="fw-semibold text-dark">{{ $row->employee_name }}</div>
+                                        <small class="text-muted">
+                                            {{ $row->employee->jobTitle->name ?? '' }}
+                                            @if($row->employee->department?->name)
+                                                • {{ $row->employee->department->name }}
+                                            @endif
+                                        </small>
+                                    </td>
+                                @endif
+                                @if(!empty($selectedColumns['department']))
+                                    <td>{{ $row->employee->department->name ?? '-' }}</td>
+                                @endif
+                                @if(!empty($selectedColumns['branch']))
+                                    <td>{{ $row->employee->primaryBranch->name ?? '-' }}</td>
+                                @endif
+
+                                {{-- Absence & Days --}}
+                                @if(!empty($selectedColumns['absence']))
+                                    <td style="min-width: 190px; white-space: normal;">
+                                        @if($row->absence_count > 0)
+                                            <div class="mb-1">
+                                                <span class="badge bg-label-danger fw-bold">{{ $row->absence_count }} {{ __('يوم غياب') }}</span>
+                                            </div>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                @foreach($row->absence_days->take(3) as $absDay)
+                                                    <span class="badge bg-light text-danger border border-danger-subtle font-monospace" style="font-size: 0.72rem;" title="{{ $absDay->date }} - {{ $absDay->day_name }}">
+                                                        {{ \Carbon\Carbon::parse($absDay->date)->format('m-d') }} ({{ $absDay->day_name }})
+                                                    </span>
+                                                @endforeach
+                                                @if($row->absence_count > 3)
+                                                    <span class="badge bg-label-secondary" style="font-size: 0.7rem;">+{{ $row->absence_count - 3 }}</span>
+                                                @endif
+                                            </div>
+                                        @else
+                                            <span class="text-muted small">-</span>
+                                        @endif
+                                    </td>
+                                @endif
+
+                                {{-- Lateness Count & Minutes --}}
+                                @if(!empty($selectedColumns['lateness']))
+                                    <td style="min-width: 210px; white-space: normal;">
+                                        @if($row->late_count > 0)
+                                            <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
+                                                <span class="badge bg-label-warning fw-bold">{{ $row->late_count }} {{ __('مرة') }}</span>
+                                                <span class="badge bg-warning text-dark font-monospace">{{ $row->total_late_minutes }} {{ __('دقيقة') }}</span>
+                                            </div>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                @foreach($row->late_details->take(3) as $lateItem)
+                                                    <span class="badge bg-light text-dark border border-warning-subtle font-monospace" style="font-size: 0.72rem;" title="{{ $lateItem->date }} ({{ $lateItem->day_name }}) - {{ $lateItem->check_in }}">
+                                                        {{ \Carbon\Carbon::parse($lateItem->date)->format('m-d') }}: {{ $lateItem->late_minutes }}د
+                                                    </span>
+                                                @endforeach
+                                                @if($row->late_count > 3)
+                                                    <span class="badge bg-label-secondary" style="font-size: 0.7rem;">+{{ $row->late_count - 3 }}</span>
+                                                @endif
+                                            </div>
+                                        @else
+                                            <span class="text-muted small">-</span>
+                                        @endif
+                                    </td>
+                                @endif
+
+                                {{-- Missing Fingerprint --}}
+                                @if(!empty($selectedColumns['missing_punch']))
+                                    <td style="min-width: 195px; white-space: normal;">
+                                        @if($row->missing_punch_count > 0)
+                                            <div class="mb-1">
+                                                <span class="badge bg-label-info fw-bold">{{ $row->missing_punch_count }} {{ __('مرة') }}</span>
+                                            </div>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                @foreach($row->missing_punch_details->take(3) as $mp)
+                                                    <span class="badge bg-light text-info border border-info-subtle" style="font-size: 0.72rem;" title="{{ $mp->date }} ({{ $mp->day_name }})">
+                                                        {{ \Carbon\Carbon::parse($mp->date)->format('m-d') }} ({{ $mp->missing_type === 'check_out' ? __('انصراف') : ($mp->missing_type === 'check_in' ? __('حضور') : __('كلاهما')) }})
+                                                    </span>
+                                                @endforeach
+                                                @if($row->missing_punch_count > 3)
+                                                    <span class="badge bg-label-secondary" style="font-size: 0.7rem;">+{{ $row->missing_punch_count - 3 }}</span>
+                                                @endif
+                                            </div>
+                                        @else
+                                            <span class="text-muted small">-</span>
+                                        @endif
+                                    </td>
+                                @endif
+
+                                {{-- Penalties Details Summary --}}
+                                @if(!empty($selectedColumns['penalties']))
+                                    <td style="min-width: 240px; white-space: normal;">
+                                        @if($row->penalties_count > 0)
+                                            <div class="mb-1">
+                                                <span class="badge bg-label-dark fw-bold">{{ $row->penalties_count }} {{ __('جزاء') }}</span>
+                                            </div>
+                                            <div class="vstack gap-1">
+                                                @foreach($row->penalties_details->take(2) as $pen)
+                                                    <div class="small border-start border-2 border-danger ps-2 py-0">
+                                                        <span class="font-monospace text-muted">{{ \Carbon\Carbon::parse($pen->date)->format('m-d') }}</span>
+                                                        <span class="fw-semibold text-dark">{{ $pen->type_name }}</span>
+                                                        <span class="text-danger fw-bold font-monospace">({{ number_format($pen->amount, 2) }})</span>
+                                                    </div>
+                                                @endforeach
+                                                @if($row->penalties_count > 2)
+                                                    <small class="text-primary fw-semibold">+{{ $row->penalties_count - 2 }} {{ __('جزاءات أخرى في التفاصيل') }}</small>
+                                                @endif
+                                            </div>
+                                        @else
+                                            <span class="text-muted small">-</span>
+                                        @endif
+                                    </td>
+                                @endif
+
+                                {{-- Total Penalty Amount --}}
+                                @if(!empty($selectedColumns['total_penalty_amount']))
+                                    <td class="text-center font-monospace fw-bold {{ $row->penalties_total_amount > 0 ? 'text-danger' : 'text-muted' }}">
+                                        {{ $row->penalties_total_amount > 0 ? '-' . number_format($row->penalties_total_amount, 2) : '-' }}
+                                    </td>
+                                @endif
+
+                                {{-- Expand Details Action --}}
+                                @if(!empty($selectedColumns['actions']))
+                                    <td class="text-center">
+                                        <button type="button"
+                                                class="btn btn-sm btn-label-primary toggle-deduction-detail-btn"
+                                                data-target="#emp-detail-{{ $row->employee_id }}"
+                                                onclick="toggleDeductionDetail(this)">
+                                            <i class="bx bx-chevron-down me-1"></i>{{ __('التفاصيل') }}
+                                        </button>
+                                    </td>
+                                @endif
+                            </tr>
+
+                            {{-- Expandable Detailed Breakdown Row --}}
+                            <tr id="emp-detail-{{ $row->employee_id }}" class="deduction-detail-row d-none" style="background-color: #f8fafc;">
+                                <td colspan="20" class="p-3" style="white-space: normal;">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                                        <div class="fw-bold text-dark">
+                                            <i class="bx bx-id-card text-primary me-1"></i>
+                                            {{ $row->employee_name }}
+                                            <span class="badge bg-label-secondary font-monospace ms-1">{{ $row->employee_code }}</span>
+                                        </div>
+                                        <div class="d-flex flex-wrap gap-2 small">
+                                            <span class="badge bg-label-danger">{{ __('غياب:') }} {{ $row->absence_count }}</span>
+                                            <span class="badge bg-label-warning">{{ __('تأخيرات:') }} {{ $row->late_count }} ({{ $row->total_late_minutes }} {{ __('د') }})</span>
+                                            <span class="badge bg-label-info">{{ __('عدم بصمة:') }} {{ $row->missing_punch_count }}</span>
+                                            <span class="badge bg-label-dark">{{ __('الجزاءات:') }} {{ $row->penalties_count }} ({{ number_format($row->penalties_total_amount, 2) }})</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="row g-3">
+                                        {{-- 1. Absence Breakdown --}}
+                                        <div class="col-md-6 col-xl-3">
+                                            <div class="card border h-100 shadow-none">
+                                                <div class="card-header py-2 px-3 bg-label-danger fw-bold small d-flex justify-content-between">
+                                                    <span><i class="bx bx-user-x me-1"></i> {{ __('تفاصيل الغياب') }}</span>
+                                                    <span>{{ $row->absence_count }}</span>
+                                                </div>
+                                                <div class="card-body p-0">
+                                                    @if($row->absence_days->isNotEmpty())
+                                                        <div class="table-responsive">
+                                                            <table class="table table-sm table-borderless mb-0 small">
+                                                                <thead class="table-light">
+                                                                    <tr>
+                                                                        <th>{{ __('التاريخ') }}</th>
+                                                                        <th>{{ __('اليوم') }}</th>
+                                                                        <th>{{ __('ملاحظة') }}</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    @foreach($row->absence_days as $abs)
+                                                                        <tr class="border-top">
+                                                                            <td class="font-monospace">{{ $abs->date }}</td>
+                                                                            <td>{{ $abs->day_name }}</td>
+                                                                            <td class="text-muted">{{ $abs->reason }}</td>
+                                                                        </tr>
+                                                                    @endforeach
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    @else
+                                                        <div class="p-3 text-center text-muted small">{{ __('لا يوجد غياب') }}</div>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {{-- 2. Lateness Breakdown --}}
+                                        <div class="col-md-6 col-xl-3">
+                                            <div class="card border h-100 shadow-none">
+                                                <div class="card-header py-2 px-3 bg-label-warning fw-bold small d-flex justify-content-between">
+                                                    <span><i class="bx bx-time-five me-1"></i> {{ __('تفاصيل التأخيرات') }}</span>
+                                                    <span>{{ $row->late_count }} ({{ $row->total_late_minutes }} {{ __('د') }})</span>
+                                                </div>
+                                                <div class="card-body p-0">
+                                                    @if($row->late_details->isNotEmpty())
+                                                        <div class="table-responsive">
+                                                            <table class="table table-sm table-borderless mb-0 small">
+                                                                <thead class="table-light">
+                                                                    <tr>
+                                                                        <th>{{ __('التاريخ') }}</th>
+                                                                        <th>{{ __('اليوم') }}</th>
+                                                                        <th>{{ __('الحضور') }}</th>
+                                                                        <th class="text-center">{{ __('التأخير') }}</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    @foreach($row->late_details as $lt)
+                                                                        <tr class="border-top">
+                                                                            <td class="font-monospace">{{ $lt->date }}</td>
+                                                                            <td>{{ $lt->day_name }}</td>
+                                                                            <td class="font-monospace">{{ $lt->check_in }}</td>
+                                                                            <td class="text-center fw-bold text-warning">{{ $lt->late_minutes }} {{ __('د') }}</td>
+                                                                        </tr>
+                                                                    @endforeach
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    @else
+                                                        <div class="p-3 text-center text-muted small">{{ __('لا توجد تأخيرات') }}</div>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {{-- 3. Missing Punch Breakdown --}}
+                                        <div class="col-md-6 col-xl-3">
+                                            <div class="card border h-100 shadow-none">
+                                                <div class="card-header py-2 px-3 bg-label-info fw-bold small d-flex justify-content-between">
+                                                    <span><i class="bx bx-fingerprint me-1"></i> {{ __('تفاصيل عدم البصمة') }}</span>
+                                                    <span>{{ $row->missing_punch_count }}</span>
+                                                </div>
+                                                <div class="card-body p-0">
+                                                    @if($row->missing_punch_details->isNotEmpty())
+                                                        <div class="table-responsive">
+                                                            <table class="table table-sm table-borderless mb-0 small">
+                                                                <thead class="table-light">
+                                                                    <tr>
+                                                                        <th>{{ __('التاريخ') }}</th>
+                                                                        <th>{{ __('اليوم') }}</th>
+                                                                        <th>{{ __('الحالة') }}</th>
+                                                                        <th>{{ __('المسجل') }}</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    @foreach($row->missing_punch_details as $mp)
+                                                                        <tr class="border-top">
+                                                                            <td class="font-monospace">{{ $mp->date }}</td>
+                                                                            <td>{{ $mp->day_name }}</td>
+                                                                            <td class="text-info fw-semibold">{{ $mp->missing_label }}</td>
+                                                                            <td class="font-monospace text-muted">
+                                                                                {{ $mp->check_in ? __('د:') . $mp->check_in : '' }}
+                                                                                {{ $mp->check_out ? __('خ:') . $mp->check_out : '' }}
+                                                                                {{ (!$mp->check_in && !$mp->check_out) ? '-' : '' }}
+                                                                            </td>
+                                                                        </tr>
+                                                                    @endforeach
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    @else
+                                                        <div class="p-3 text-center text-muted small">{{ __('لا توجد حالات عدم بصمة') }}</div>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {{-- 4. Penalties Breakdown --}}
+                                        <div class="col-md-6 col-xl-3">
+                                            <div class="card border h-100 shadow-none">
+                                                <div class="card-header py-2 px-3 bg-label-dark fw-bold small d-flex justify-content-between">
+                                                    <span><i class="bx bx-error-circle me-1"></i> {{ __('تفاصيل الجزاءات') }}</span>
+                                                    <span class="text-danger">{{ number_format($row->penalties_total_amount, 2) }}</span>
+                                                </div>
+                                                <div class="card-body p-0">
+                                                    @if($row->penalties_details->isNotEmpty())
+                                                        <div class="vstack divide-y">
+                                                            @foreach($row->penalties_details as $pen)
+                                                                <div class="p-2 border-top small">
+                                                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                                                        <span class="font-monospace fw-semibold text-dark">{{ $pen->date }} ({{ $pen->day_name }})</span>
+                                                                        <span class="badge {{ $pen->status_badge }}">{{ $pen->status_label }}</span>
+                                                                    </div>
+                                                                    <div class="d-flex justify-content-between align-items-center">
+                                                                        <span class="fw-bold text-primary">{{ $pen->type_name }}</span>
+                                                                        <span class="fw-bold text-danger font-monospace">-{{ number_format($pen->amount, 2) }}</span>
+                                                                    </div>
+                                                                    <div class="text-muted mt-1" style="font-size: 0.75rem;">
+                                                                        <span class="badge bg-light text-dark border me-1">{{ $pen->calculation_summary }}</span>
+                                                                        {{ $pen->reason }}
+                                                                    </div>
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
+                                                    @else
+                                                        <div class="p-3 text-center text-muted small">{{ __('لا توجد جزاءات') }}</div>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="20" class="text-center py-5">
+                                    <div class="d-flex flex-column align-items-center justify-content-center">
+                                        <div class="avatar avatar-xl bg-label-secondary rounded-circle mb-3 p-3">
+                                            <i class="bx bx-calendar-exclamation bx-lg"></i>
+                                        </div>
+                                        <h6 class="fw-bold mb-1 text-dark">{{ __('لا توجد سجلات خصومات أو جزاءات تطابق معايير الفلترة') }}</h6>
+                                        <p class="text-muted small mb-0">{{ __('يرجى تغيير الشهر أو نطاق الأيام أو معايير التصفية وإعادة المحاولة.') }}</p>
                                     </div>
                                 </td>
                             </tr>
@@ -757,9 +1297,80 @@
             endInput._flatpickr.setDate(endVal, true);
         }
 
+        const monthInput = document.getElementById('deductions_month');
+        if (monthInput && startVal.length >= 7) {
+            monthInput.value = startVal.substring(0, 7);
+        }
+
         const filterForm = document.getElementById('payrollFilterForm');
         if (filterForm) {
             filterForm.submit();
+        }
+    };
+
+    // Sync Month input -> Start/End Date inputs when user picks a month
+    document.addEventListener('DOMContentLoaded', function() {
+        const monthInput = document.getElementById('deductions_month');
+        const startInput = document.getElementById('start_date');
+        const endInput = document.getElementById('end_date');
+
+        if (monthInput && startInput && endInput) {
+            monthInput.addEventListener('change', function() {
+                const val = this.value; // YYYY-MM
+                if (!val || !/^\d{4}-\d{2}$/.test(val)) return;
+
+                const [y, m] = val.split('-').map(Number);
+                const firstDay = `${y}-${String(m).padStart(2, '0')}-01`;
+                const lastDateObj = new Date(y, m, 0);
+                const lastDay = `${y}-${String(m).padStart(2, '0')}-${String(lastDateObj.getDate()).padStart(2, '0')}`;
+
+                startInput.value = firstDay;
+                endInput.value = lastDay;
+
+                if (startInput._flatpickr) {
+                    startInput._flatpickr.setDate(firstDay, true);
+                }
+                if (endInput._flatpickr) {
+                    endInput._flatpickr.setDate(lastDay, true);
+                }
+            });
+        }
+    });
+
+    window.toggleDeductionDetail = function(btn) {
+        const targetSelector = btn.getAttribute('data-target');
+        const row = document.querySelector(targetSelector);
+        if (!row) return;
+
+        const isHidden = row.classList.contains('d-none');
+        row.classList.toggle('d-none', !isHidden);
+        const icon = btn.querySelector('i');
+        if (icon) {
+            icon.className = isHidden ? 'bx bx-chevron-up me-1' : 'bx bx-chevron-down me-1';
+        }
+    };
+
+    window.toggleAllDeductionDetails = function() {
+        const detailRows = document.querySelectorAll('.deduction-detail-row');
+        const toggleBtn = document.getElementById('toggleAllDetailsBtn');
+        if (!detailRows.length) return;
+
+        const anyHidden = Array.from(detailRows).some(r => r.classList.contains('d-none'));
+        detailRows.forEach(r => r.classList.toggle('d-none', !anyHidden));
+
+        document.querySelectorAll('.toggle-deduction-detail-btn i').forEach(icon => {
+            icon.className = anyHidden ? 'bx bx-chevron-up me-1' : 'bx bx-chevron-down me-1';
+        });
+
+        if (toggleBtn) {
+            const label = toggleBtn.querySelector('span');
+            const icon = toggleBtn.querySelector('i');
+            if (label) {
+                label.textContent = anyHidden ? '{{ __("طي جميع التفاصيل") }}' : '{{ __("توسيع جميع التفاصيل") }}';
+            }
+            if (icon) {
+                icon.className = anyHidden ? 'bx bx-collapse-vertical me-1' : 'bx bx-expand-vertical me-1';
+            }
         }
     };
 </script>

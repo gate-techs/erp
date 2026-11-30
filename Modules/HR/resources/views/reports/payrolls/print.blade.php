@@ -1,11 +1,12 @@
-@extends('settings::layouts.printable')
+﻿@extends('settings::layouts.printable')
 
 @php
     $reportTitle = match($reportType ?? 'payroll_sheet') {
-        'loans'             => __('كشف تقرير السلف والقروض والأقساط الشهرية'),
-        'rewards_penalties' => __('كشف تقرير المكافآت والحوافز والجزاءات الإدارية'),
-        'eos'               => __('كشف تقرير التزامات ومخصصات نهاية الخدمة التراكمية (EOS)'),
-        default             => __('كشف مسير الرواتب الشهري المجمع المعتمد'),
+        'loans'                => __('كشف تقرير السلف والقروض والأقساط الشهرية'),
+        'rewards_penalties'    => __('كشف تقرير المكافآت والحوافز والجزاءات الإدارية'),
+        'deductions_penalties' => __('كشف تقرير الخصومات والجزاءات التفصيلي (غياب - تأخير - عدم بصمة - جزاءات)'),
+        'eos'                  => __('كشف تقرير التزامات ومخصصات نهاية الخدمة التراكمية (EOS)'),
+        default                => __('كشف مسير الرواتب الشهري المجمع المعتمد'),
     };
 @endphp
 
@@ -46,7 +47,19 @@
             <span style="color: #991b1b;"><strong>{{ __('إجمالي الجزاءات:') }}</strong> -{{ number_format($kpis['total_penalties_amount'] ?? 0, 2) }}</span>
             <span>•</span>
             <span><strong>{{ __('صافي الأثر المالي:') }}</strong> {{ number_format($kpis['net_impact'] ?? 0, 2) }}</span>
-        @elseif($reportType === 'eos')
+        @elseif($reportType === 'deductions_penalties')
+            <span><strong>{{ __('الفترة:') }}</strong> {{ $resolvedDateRange['start_date'] ?? '-' }} {{ __('إلى') }} {{ $resolvedDateRange['end_date'] ?? '-' }}</span>
+            <span>•</span>
+            <span><strong>{{ __('عدد الموظفين:') }}</strong> {{ $kpis['total_employees'] ?? $records->count() }}</span>
+            <span>•</span>
+            <span style="color: #991b1b;"><strong>{{ __('إجمالي الغياب:') }}</strong> {{ $kpis['total_absence_days'] ?? 0 }} {{ __('يوم') }}</span>
+            <span>•</span>
+            <span style="color: #b45309;"><strong>{{ __('إجمالي التأخيرات:') }}</strong> {{ $kpis['total_late_count'] ?? 0 }} {{ __('مرة') }} ({{ $kpis['total_late_minutes'] ?? 0 }} {{ __('د') }})</span>
+            <span>•</span>
+            <span style="color: #0369a1;"><strong>{{ __('عدم البصمة:') }}</strong> {{ $kpis['total_missing_punches'] ?? 0 }} {{ __('حالة') }}</span>
+            <span>•</span>
+            <span style="color: #991b1b;"><strong>{{ __('إجمالي الجزاءات:') }}</strong> -{{ number_format($kpis['total_penalties_amount'] ?? 0, 2) }}</span>
+    @elseif($reportType === 'eos')
             <span><strong>{{ __('حتى تاريخ:') }}</strong> {{ request('as_of_date', now()->format('Y-m-d')) }}</span>
             <span>•</span>
             <span><strong>{{ __('إجمالي الموظفين:') }}</strong> {{ $kpis['total_employees'] ?? $records->count() }}</span>
@@ -186,7 +199,99 @@
                 </tr>
             @endforelse
 
-        @elseif($reportType === 'eos')
+        @elseif($reportType === 'deductions_penalties')
+            {{-- Detailed Deductions & Penalties Rows --}}
+            @forelse($records as $index => $row)
+                <tr>
+                    @if(!empty($selectedColumns['index']))
+                        <td style="text-align: center; color: #64748b; vertical-align: top;">{{ $index + 1 }}</td>
+                    @endif
+                    @if(!empty($selectedColumns['code']))
+                        <td style="font-weight: 700; vertical-align: top;">{{ $row->employee_code }}</td>
+                    @endif
+                    @if(!empty($selectedColumns['employee']))
+                        <td style="vertical-align: top;">
+                            <strong>{{ $row->employee_name }}</strong>
+                            @if($row->employee->jobTitle?->name)
+                                <div style="font-size: 9.5px; color: #64748b;">{{ $row->employee->jobTitle->name }}</div>
+                            @endif
+                        </td>
+                    @endif
+                    @if(!empty($selectedColumns['department']))
+                        <td style="vertical-align: top;">{{ $row->employee->department->name ?? '-' }}</td>
+                    @endif
+                    @if(!empty($selectedColumns['branch']))
+                        <td style="vertical-align: top;">{{ $row->employee->primaryBranch->name ?? '-' }}</td>
+                    @endif
+                    @if(!empty($selectedColumns['absence']))
+                        <td style="vertical-align: top; font-size: 10px;">
+                            @if($row->absence_count > 0)
+                                <div style="font-weight: 700; color: #991b1b; margin-bottom: 3px;">{{ $row->absence_count }} {{ __('يوم') }}</div>
+                                @foreach($row->absence_days as $abs)
+                                    <div style="color: #475569;">• {{ $abs->date }} ({{ $abs->day_name }})</div>
+                                @endforeach
+                            @else
+                                -
+                            @endif
+                        </td>
+                    @endif
+                    @if(!empty($selectedColumns['lateness']))
+                        <td style="vertical-align: top; font-size: 10px;">
+                            @if($row->late_count > 0)
+                                <div style="font-weight: 700; color: #b45309; margin-bottom: 3px;">
+                                    {{ $row->late_count }} {{ __('مرة') }} ({{ $row->total_late_minutes }} {{ __('د') }})
+                                </div>
+                                @foreach($row->late_details as $lt)
+                                    <div style="color: #475569;">• {{ $lt->date }} ({{ $lt->day_name }}) - {{ $lt->late_minutes }} {{ __('د') }} [{{ $lt->check_in }}]</div>
+                                @endforeach
+                            @else
+                                -
+                            @endif
+                        </td>
+                    @endif
+                    @if(!empty($selectedColumns['missing_punch']))
+                        <td style="vertical-align: top; font-size: 10px;">
+                            @if($row->missing_punch_count > 0)
+                                <div style="font-weight: 700; color: #0369a1; margin-bottom: 3px;">{{ $row->missing_punch_count }} {{ __('مرة') }}</div>
+                                @foreach($row->missing_punch_details as $mp)
+                                    <div style="color: #475569;">• {{ $mp->date }} ({{ $mp->day_name }}) - {{ $mp->missing_label }}</div>
+                                @endforeach
+                            @else
+                                -
+                            @endif
+                        </td>
+                    @endif
+                    @if(!empty($selectedColumns['penalties']))
+                        <td style="vertical-align: top; font-size: 10px;">
+                            @if($row->penalties_count > 0)
+                                <div style="font-weight: 700; color: #0f172a; margin-bottom: 3px;">{{ $row->penalties_count }} {{ __('جزاء') }}</div>
+                                @foreach($row->penalties_details as $pen)
+                                    <div style="margin-bottom: 3px; border-right: 2px solid #991b1b; padding-right: 4px;">
+                                        <strong>{{ $pen->date }} ({{ $pen->day_name }})</strong> — {{ $pen->type_name }}
+                                        <span style="color: #991b1b; font-weight: 700;">({{ number_format($pen->amount, 2) }})</span>
+                                        <div style="color: #64748b;">{{ $pen->calculation_summary }} • {{ $pen->reason }} [{{ $pen->status_label }}]</div>
+                                    </div>
+                                @endforeach
+                            @else
+                                -
+                            @endif
+                        </td>
+                    @endif
+                    @if(!empty($selectedColumns['total_penalty_amount']))
+                        <td style="text-align: center; vertical-align: top; font-weight: bold; color: #991b1b;">
+                            {{ $row->penalties_total_amount > 0 ? '-' . number_format($row->penalties_total_amount, 2) : '-' }}
+                        </td>
+                    @endif
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="20" style="text-align: center; padding: 25px; color: #64748b;">
+                        {{ __('لا توجد سجلات خصومات أو جزاءات تطابق معايير الفلترة المحددة.') }}
+                    </td>
+                </tr>
+            @endforelse
+
+    @elseif($reportType === 'eos')
             {{-- EOS Provisions Rows --}}
             @forelse($records as $index => $row)
                 <tr>
@@ -315,6 +420,11 @@
         <span><strong>{{ __('إجمالي الاستحقاقات:') }}</strong> {{ number_format($kpis['total_gross_salary'] ?? 0, 2) }}</span>
         <span><strong>{{ __('إجمالي الخصومات:') }}</strong> {{ number_format($kpis['total_deductions'] ?? 0, 2) }}</span>
         <span style="color: #166534;"><strong>{{ __('صافي الرواتب المصروفة:') }}</strong> {{ number_format($kpis['total_net_salary'] ?? 0, 2) }}</span>
+    @elseif($reportType === 'deductions_penalties')
+        <span><strong>{{ __('إجمالي أيام الغياب:') }}</strong> {{ $kpis['total_absence_days'] ?? 0 }}</span>
+        <span><strong>{{ __('إجمالي التأخيرات:') }}</strong> {{ $kpis['total_late_count'] ?? 0 }} ({{ $kpis['total_late_minutes'] ?? 0 }} د)</span>
+        <span><strong>{{ __('عدم البصمة:') }}</strong> {{ $kpis['total_missing_punches'] ?? 0 }}</span>
+        <span style="color: #991b1b;"><strong>{{ __('إجمالي مبالغ الجزاءات:') }}</strong> -{{ number_format($kpis['total_penalties_amount'] ?? 0, 2) }}</span>
     @elseif($reportType === 'eos')
         <span style="color: #1e40af;"><strong>{{ __('إجمالي التزامات نهاية الخدمة:') }}</strong> {{ number_format($kpis['total_cumulative_provisions'] ?? 0, 2) }}</span>
     @endif

@@ -50,6 +50,7 @@ Route::middleware(['auth', 'verified'])->prefix('hr')->name('hr.')->group(functi
 
         // 3. Payroll & Compensation Reports (تقارير الرواتب والمالية)
         Route::get('payrolls', [PayrollReportController::class, 'index'])->name('payrolls.index');
+        Route::get('payrolls/deductions-penalties', [PayrollReportController::class, 'deductionsPenalties'])->name('payrolls.deductions-penalties');
         Route::get('payrolls/print', [PayrollReportController::class, 'print'])->name('payrolls.print');
         Route::get('payrolls/payslip/{itemId}', [PayrollReportController::class, 'payslip'])->name('payrolls.payslip');
         Route::get('payrolls/export', [PayrollReportController::class, 'export'])->name('payrolls.export');

@@ -192,6 +192,77 @@ class PayrollReportService
             ];
         }
 
+        if ($reportType === 'deductions_penalties') {
+            return [
+                'index' => [
+                    'label'   => '#',
+                    'default' => true,
+                    'class'   => 'text-center',
+                    'width'   => '45px',
+                ],
+                'code' => [
+                    'label'   => __('كود الموظف'),
+                    'default' => true,
+                    'class'   => '',
+                    'width'   => '95px',
+                ],
+                'employee' => [
+                    'label'   => __('اسم الموظف'),
+                    'default' => true,
+                    'class'   => '',
+                    'width'   => '180px',
+                ],
+                'department' => [
+                    'label'   => __('Department'),
+                    'default' => false,
+                    'class'   => '',
+                    'width'   => 'auto',
+                ],
+                'branch' => [
+                    'label'   => __('Branch'),
+                    'default' => false,
+                    'class'   => '',
+                    'width'   => 'auto',
+                ],
+                'absence' => [
+                    'label'   => __('الغياب والأيام'),
+                    'default' => true,
+                    'class'   => '',
+                    'width'   => '210px',
+                ],
+                'lateness' => [
+                    'label'   => __('التأخيرات (العدد والدقائق)'),
+                    'default' => true,
+                    'class'   => '',
+                    'width'   => '230px',
+                ],
+                'missing_punch' => [
+                    'label'   => __('عدم البصمة'),
+                    'default' => true,
+                    'class'   => '',
+                    'width'   => '210px',
+                ],
+                'penalties' => [
+                    'label'   => __('الجزاءات التفصيلية'),
+                    'default' => true,
+                    'class'   => '',
+                    'width'   => '270px',
+                ],
+                'total_penalty_amount' => [
+                    'label'   => __('إجمالي الجزاءات'),
+                    'default' => true,
+                    'class'   => 'text-center fw-bold text-danger',
+                    'width'   => '110px',
+                ],
+                'actions' => [
+                    'label'   => __('التفاصيل'),
+                    'default' => true,
+                    'class'   => 'text-center',
+                    'width'   => '85px',
+                ],
+            ];
+        }
+
         if ($reportType === 'eos') {
             return [
                 'index' => [
@@ -428,6 +499,9 @@ class PayrollReportService
         } elseif ($reportType === 'rewards_penalties') {
             $records = $this->reportRepository->getRewardsPenaltiesPaginated($filters, $perPage);
             $kpis    = $this->reportRepository->getRewardsPenaltiesKPIs($filters);
+        } elseif ($reportType === 'deductions_penalties') {
+            $records = $this->reportRepository->getDeductionsPenaltiesPaginated($filters, $perPage);
+            $kpis    = $this->reportRepository->getDeductionsPenaltiesKPIs($filters);
         } elseif ($reportType === 'eos') {
             $records = $this->reportRepository->getEosProvisionsPaginated($filters, $perPage);
             $kpis    = $this->reportRepository->getEosProvisionsKPIs($filters);
@@ -437,6 +511,8 @@ class PayrollReportService
             $kpis    = $this->reportRepository->getPayrollSheetKPIs($filters);
         }
 
+        $resolvedDateRange = $this->reportRepository->resolveDeductionsDateRange($filters);
+
         $departments = Department::all();
         $branches    = NurseryBranch::all();
         $employees   = Employee::select('id', 'employee_code')->with('translations')->orderBy('id', 'desc')->get();
@@ -444,6 +520,7 @@ class PayrollReportService
         $loanStatuses = LoanStatus::cases();
         $loanTypes    = LoanType::cases();
         $paymentStatuses = PayrollPaymentStatus::cases();
+        $penaltyStatuses = PenaltyStatus::cases();
 
         $printTemplates = PrintTemplate::where('is_active', true)->get();
         $defaultTemplate = $printTemplates->where('code', 'payslip_voucher')->first()
@@ -463,6 +540,8 @@ class PayrollReportService
             'loanStatuses',
             'loanTypes',
             'paymentStatuses',
+            'penaltyStatuses',
+            'resolvedDateRange',
             'printTemplates',
             'defaultTemplate'
         );
@@ -489,6 +568,9 @@ class PayrollReportService
         } elseif ($reportType === 'rewards_penalties') {
             $records = $this->reportRepository->getRewardsPenaltiesRecords($filters);
             $kpis    = $this->reportRepository->getRewardsPenaltiesKPIs($filters);
+        } elseif ($reportType === 'deductions_penalties') {
+            $records = $this->reportRepository->getDeductionsPenaltiesRecords($filters);
+            $kpis    = $this->reportRepository->getDeductionsPenaltiesKPIs($filters);
         } elseif ($reportType === 'eos') {
             $records = $this->reportRepository->getEosProvisionsRecords($filters);
             $kpis    = $this->reportRepository->getEosProvisionsKPIs($filters);
@@ -496,6 +578,8 @@ class PayrollReportService
             $records = $this->reportRepository->getPayrollSheetRecords($filters);
             $kpis    = $this->reportRepository->getPayrollSheetKPIs($filters);
         }
+
+        $resolvedDateRange = $this->reportRepository->resolveDeductionsDateRange($filters);
 
         $availableTemplates = PrintTemplate::where('is_active', true)->get();
         $template = null;
@@ -518,6 +602,7 @@ class PayrollReportService
             'kpis',
             'availableColumns',
             'selectedColumns',
+            'resolvedDateRange',
             'template',
             'availableTemplates',
             'globalSetting'
@@ -629,6 +714,53 @@ class PayrollReportService
                     if (!empty($selectedColumns['reason'])) $dataRow[] = $row->reason ?? '-';
                     if (!empty($selectedColumns['status'])) $dataRow[] = $row->status?->label() ?? '-';
                     if (!empty($selectedColumns['approved_by'])) $dataRow[] = $row->approved_by;
+
+                    fputcsv($output, $dataRow);
+                }
+            } elseif ($reportType === 'deductions_penalties') {
+                $records = $this->reportRepository->getDeductionsPenaltiesRecords($filters);
+                foreach ($records as $index => $row) {
+                    $dataRow = [];
+                    if (!empty($selectedColumns['index'])) $dataRow[] = $index + 1;
+                    if (!empty($selectedColumns['code'])) $dataRow[] = $row->employee_code;
+                    if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee_name;
+                    if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
+                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
+                    if (!empty($selectedColumns['absence'])) {
+                        if ($row->absence_count > 0) {
+                            $dates = $row->absence_days->map(fn($d) => "{$d->date} ({$d->day_name})")->implode(' | ');
+                            $dataRow[] = "{$row->absence_count} يوم: {$dates}";
+                        } else {
+                            $dataRow[] = '0';
+                        }
+                    }
+                    if (!empty($selectedColumns['lateness'])) {
+                        if ($row->late_count > 0) {
+                            $dates = $row->late_details->map(fn($d) => "{$d->date} ({$d->day_name} - {$d->late_minutes} د)")->implode(' | ');
+                            $dataRow[] = "{$row->late_count} مرة ({$row->total_late_minutes} د): {$dates}";
+                        } else {
+                            $dataRow[] = '0';
+                        }
+                    }
+                    if (!empty($selectedColumns['missing_punch'])) {
+                        if ($row->missing_punch_count > 0) {
+                            $dates = $row->missing_punch_details->map(fn($d) => "{$d->date} ({$d->day_name} - {$d->missing_label})")->implode(' | ');
+                            $dataRow[] = "{$row->missing_punch_count} مرة: {$dates}";
+                        } else {
+                            $dataRow[] = '0';
+                        }
+                    }
+                    if (!empty($selectedColumns['penalties'])) {
+                        if ($row->penalties_count > 0) {
+                            $list = $row->penalties_details->map(fn($p) => "{$p->date} ({$p->day_name}) - {$p->type_name} [{$p->calculation_summary}] (" . number_format($p->amount, 2) . ") - {$p->reason}")->implode(' | ');
+                            $dataRow[] = "{$row->penalties_count} جزاء: {$list}";
+                        } else {
+                            $dataRow[] = '0';
+                        }
+                    }
+                    if (!empty($selectedColumns['total_penalty_amount'])) {
+                        $dataRow[] = number_format($row->penalties_total_amount, 2, '.', '');
+                    }
 
                     fputcsv($output, $dataRow);
                 }
