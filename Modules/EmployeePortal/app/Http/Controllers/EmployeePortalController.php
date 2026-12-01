@@ -817,20 +817,7 @@ class EmployeePortalController extends Controller
 
     protected function isPortalApprover($user): bool
     {
-        if (! $user) {
-            return false;
-        }
-
-        if ($user->can('portal.approvals.view') || $user->hasRole('Super Admin')) {
-            return true;
-        }
-
-        if (\Modules\HR\Models\HrApprovalStep::where('approver_user_id', $user->id)->exists()) {
-            return true;
-        }
-
-        $roles = $user->getRoleNames()->toArray();
-        return ! empty($roles) && \Modules\HR\Models\HrApprovalStep::whereIn('approver_role_name', $roles)->exists();
+        return $user ? \Modules\HR\Services\ApprovalChainService::isUserConfiguredApprover($user) : false;
     }
 
     /**

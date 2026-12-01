@@ -19,6 +19,37 @@ use Modules\HR\Notifications\ApprovalChainPopupNotification;
 class ApprovalChainService
 {
     /**
+     * Check if a user is configured as an approver in any approval chain policy or has pending/past steps.
+     */
+    public static function isUserConfiguredApprover(User $user): bool
+    {
+        if ($user->can('portal.approvals.view') || $user->hasRole('Super Admin')) {
+            return true;
+        }
+
+        $roleNames = $user->getRoleNames()->toArray();
+
+        foreach (['custom_approval_chain_permissions', 'custom_approval_chain_leaves', 'custom_approval_chain_loans', 'custom_approval_chain'] as $key) {
+            $raw = HrWorkPolicy::getVal($key, '[]');
+            $steps = is_string($raw) ? (json_decode($raw, true) ?: []) : (is_array($raw) ? $raw : []);
+            foreach ($steps as $step) {
+                if (($step['approver_type'] ?? 'user') === 'user' && (int) ($step['approver_user_id'] ?? 0) === (int) $user->id) {
+                    return true;
+                }
+                if (($step['approver_type'] ?? '') === 'role' && ! empty($step['approver_role_name']) && in_array($step['approver_role_name'], $roleNames, true)) {
+                    return true;
+                }
+            }
+        }
+
+        if (HrApprovalStep::where('approver_user_id', $user->id)->exists()) {
+            return true;
+        }
+
+        return ! empty($roleNames) && HrApprovalStep::whereIn('approver_role_name', $roleNames)->exists();
+    }
+
+    /**
      * Check if the custom multi-level approval chain is enabled for the given request type.
      */
     public function isCustomChainEnabledFor(string $requestType): bool

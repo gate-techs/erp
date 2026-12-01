@@ -1,12 +1,7 @@
 @php
     $portalUser = auth()->user();
     $roleNames = $portalUser ? $portalUser->getRoleNames()->toArray() : [];
-    $isPortalApprover = $portalUser && (
-        $portalUser->can('portal.approvals.view') ||
-        $portalUser->hasRole('Super Admin') ||
-        \Modules\HR\Models\HrApprovalStep::where('approver_user_id', $portalUser->id)->exists() ||
-        (!empty($roleNames) && \Modules\HR\Models\HrApprovalStep::whereIn('approver_role_name', $roleNames)->exists())
-    );
+    $isPortalApprover = $portalUser && \Modules\HR\Services\ApprovalChainService::isUserConfiguredApprover($portalUser);
     $pendingApprovalsCount = 0;
     if ($isPortalApprover) {
         $pendingApprovalsCount = \Modules\HR\Models\HrApprovalStep::where('status', 'pending')
