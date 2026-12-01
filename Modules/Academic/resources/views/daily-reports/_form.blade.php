@@ -22,7 +22,7 @@
 
         @foreach(['administrative'=>['Administrative and Technical Challenges','Facts / Challenge'],'incident'=>['Daily Incidents and Injuries','Incident'],'recommendation'=>['Recommendations, Suggestions and Requirements','Recommendation'],'parents'=>['Parent Challenges','Facts / Challenge']] as $category=>$texts)
         <div class="border-top pt-4 mt-4">
-            <div class="d-flex justify-content-between align-items-center mb-3"><h6 class="fw-bold mb-0">{{ __($texts[0]) }}</h6><button type="button" class="btn btn-sm btn-label-primary add-entry" data-category="{{ $category }}" data-label="{{ __($texts[1]) }}"><i class="bx bx-plus me-1"></i>{{ __('Add More') }}</button></div>
+            <div class="d-flex justify-content-between align-items-center mb-3"><h6 class="fw-bold mb-0">{{ __($texts[0]) }}</h6><button type="button" class="btn btn-label-primary d-inline-flex align-items-center justify-content-center gap-2 add-entry" data-category="{{ $category }}" data-label="{{ __($texts[1]) }}"><i class="icon-base bx bx-plus font-18"></i><span>{{ __('Add More') }}</span></button></div>
             <div class="entry-container" data-category="{{ $category }}"></div>
         </div>
         @endforeach

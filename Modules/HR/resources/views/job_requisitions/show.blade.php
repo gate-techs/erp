@@ -325,8 +325,9 @@
             <span>{{ __('Published Job Openings') }}</span>
             <span class="badge bg-label-primary font-11">{{ $requisition->jobOpenings->count() }}</span>
         </h6>
-        <a href="{{ route('hr.job-openings.create', ['requisition_id' => $requisition->id]) }}" class="btn btn-sm btn-outline-primary">
-            <i class="bx bx-plus me-1"></i> {{ __('Add Opening') }}
+        <a href="{{ route('hr.job-openings.create', ['requisition_id' => $requisition->id]) }}" class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 shadow-sm">
+            <i class="icon-base bx bx-plus font-18"></i>
+            <span>{{ __('Add Opening') }}</span>
         </a>
     </div>
     <div class="table-responsive">

@@ -9,19 +9,63 @@
         bottom: 1rem;
         z-index: 1020;
         backdrop-filter: blur(12px);
-        background: rgba(var(--bs-card-bg-rgb), 0.92);
+        background: rgba(var(--bs-paper-bg-rgb, 255, 255, 255), 0.94);
         border: 1px solid var(--bs-border-color);
         box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
         border-radius: 0.75rem;
+    }
+    [data-bs-theme="dark"] .sticky-balance-bar {
+        background: rgba(30, 34, 45, 0.94);
+        border-color: #363d4f;
     }
     .account-row:hover {
         background-color: rgba(var(--bs-primary-rgb), 0.03) !important;
     }
     .account-type-header {
-        background-color: var(--bs-table-bg, #f8f9fa);
+        background-color: var(--bs-tertiary-bg, #f8f9fa);
         font-weight: 700;
         font-size: 0.85rem;
         letter-spacing: 0.5px;
+    }
+    [data-bs-theme="dark"] .account-type-header {
+        background-color: rgba(255, 255, 255, 0.04);
+    }
+    #openingBalancesTable .debit-input,
+    #openingBalancesTable .credit-input {
+        min-width: 135px;
+    }
+    #openingBalancesTable .notes-input {
+        min-width: 180px;
+    }
+    @media (max-width: 767.98px) {
+        .sticky-balance-bar {
+            position: static;
+        }
+        .sticky-balance-totals {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem !important;
+            width: 100%;
+        }
+        .sticky-balance-totals > div {
+            border-inline-start: 0 !important;
+            padding-inline-start: 0 !important;
+            padding: 0.5rem 0.65rem;
+            border-radius: 0.5rem;
+            background: rgba(var(--bs-primary-rgb), 0.04);
+            border: 1px solid var(--bs-border-color);
+        }
+        [data-bs-theme="dark"] .sticky-balance-totals > div {
+            background: rgba(255, 255, 255, 0.03);
+            border-color: #363d4f;
+        }
+        .sticky-balance-actions {
+            width: 100%;
+        }
+        .sticky-balance-actions > .btn {
+            flex: 1 1 0;
+            justify-content: center;
+        }
     }
 </style>
 @endsection
@@ -119,15 +163,15 @@
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-body p-0">
         <div class="table-responsive" style="max-height: 560px; overflow-y: auto;">
-            <table class="table table-hover align-middle mb-0" id="openingBalancesTable">
+            <table class="table table-hover align-middle text-nowrap mb-0" id="openingBalancesTable">
                 <thead class="table-light sticky-top bg-light shadow-2xs">
                     <tr>
-                        <th style="width: 140px;">{{ __('Account Code') }}</th>
-                        <th style="min-width: 260px;">{{ __('Account Name') }}</th>
-                        <th class="text-center" style="width: 130px;">{{ __('Type') }}</th>
-                        <th class="text-center" style="width: 100px;">{{ __('Nature') }}</th>
-                        <th class="text-end" style="width: 180px;">{{ __('Debit Amount') }}</th>
-                        <th class="text-end" style="width: 180px;">{{ __('Credit Amount') }}</th>
+                        <th style="min-width: 120px;">{{ __('Account Code') }}</th>
+                        <th style="min-width: 240px;">{{ __('Account Name') }}</th>
+                        <th class="text-center" style="min-width: 120px;">{{ __('Type') }}</th>
+                        <th class="text-center" style="min-width: 100px;">{{ __('Nature') }}</th>
+                        <th class="text-end" style="min-width: 155px; width: 175px;">{{ __('Debit Amount') }}</th>
+                        <th class="text-end" style="min-width: 155px; width: 175px;">{{ __('Credit Amount') }}</th>
                         <th style="min-width: 200px;">{{ __('Notes / Description') }}</th>
                     </tr>
                 </thead>
@@ -149,7 +193,7 @@
 <div class="sticky-balance-bar p-3 mb-4">
     <div class="d-flex flex-column flex-lg-row align-items-center justify-content-between gap-3">
         <!-- Totals Info -->
-        <div class="d-flex flex-wrap align-items-center gap-4">
+        <div class="d-flex flex-wrap align-items-center gap-4 sticky-balance-totals">
             <div>
                 <span class="text-muted small d-block">{{ __('Total Debit') }}:</span>
                 <span class="fs-5 fw-bold text-primary font-monospace" id="displayTotalDebit">0.0000</span>
@@ -170,7 +214,7 @@
 
         <!-- Buttons -->
         @can('accounting.opening-balances.create')
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 sticky-balance-actions">
             <button type="button" id="btnSaveDraft" class="btn btn-label-secondary d-flex align-items-center gap-2 shadow-xs">
                 <i class="icon-base bx bx-save font-18"></i>
                 <span>{{ __('Save Draft') }}</span>
@@ -311,10 +355,10 @@ document.addEventListener('DOMContentLoaded', function () {
                             <td class="text-center"><span class="badge bg-label-secondary font-11">${acc.type_label}</span></td>
                             <td class="text-center">${natureBadge}</td>
                             <td>
-                                <input type="number" step="0.0001" min="0" class="form-control form-control-sm text-end debit-input font-monospace" value="${debitVal}" placeholder="0.0000" ${disabledAttr}>
+                                <input type="number" step="0.0001" min="0" dir="ltr" class="form-control form-control-sm text-end debit-input font-monospace" value="${debitVal}" placeholder="0.0000" ${disabledAttr}>
                             </td>
                             <td>
-                                <input type="number" step="0.0001" min="0" class="form-control form-control-sm text-end credit-input font-monospace" value="${creditVal}" placeholder="0.0000" ${disabledAttr}>
+                                <input type="number" step="0.0001" min="0" dir="ltr" class="form-control form-control-sm text-end credit-input font-monospace" value="${creditVal}" placeholder="0.0000" ${disabledAttr}>
                             </td>
                             <td>
                                 <input type="text" class="form-control form-control-sm notes-input" value="${acc.notes || ''}" placeholder="{{ __('Optional line memo...') }}" ${disabledAttr}>

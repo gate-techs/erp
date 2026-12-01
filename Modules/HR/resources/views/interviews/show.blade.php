@@ -64,7 +64,7 @@
             $op = $interview->jobOpening;
             $opTitle = $op?->translate(app()->getLocale())?->title ?? $op?->title;
         @endphp
-        <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
                 <h6 class="card-title mb-0 fw-bold font-15">{{ __('Candidate Profile') }}</h6>
                 <a href="{{ route('hr.job-applications.show', $app?->id) }}" class="small text-primary fw-semibold">
@@ -106,7 +106,7 @@
         </div>
 
         <!-- Session Details Box -->
-        <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-header bg-white border-bottom py-3">
                 <h6 class="card-title mb-0 fw-bold font-15">{{ __('Session Overview') }}</h6>
             </div>
@@ -153,7 +153,7 @@
         </div>
 
         <!-- Committee Box -->
-        <div class="card border-0 shadow-sm rounded-3" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-header bg-white border-bottom py-3">
                 <h6 class="card-title mb-0 fw-bold font-15">{{ __('Interview Committee') }}</h6>
             </div>
@@ -221,14 +221,15 @@
         </div>
 
         <!-- Submitted Scorecards -->
-        <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between">
                 <h5 class="card-title mb-0 font-16 fw-bold d-flex align-items-center gap-2">
                     <i class="bx bx-list-check text-primary font-20"></i>
                     <span>{{ __('Individual Scorecards & Feedback') }}</span>
                 </h5>
-                <a href="{{ route('hr.interviews.evaluate', $interview->id) }}" class="btn btn-sm btn-primary rounded-3">
-                    <i class="bx bx-plus me-1"></i> {{ __('New Evaluation') }}
+                <a href="{{ route('hr.interviews.evaluate', $interview->id) }}" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 rounded-3 shadow-sm">
+                    <i class="icon-base bx bx-plus font-18"></i>
+                    <span>{{ __('New Evaluation') }}</span>
                 </a>
             </div>
             <div class="card-body p-4">
@@ -318,8 +319,9 @@
                     <div class="text-center py-5 text-muted">
                         <i class="bx bx-file-blank font-32 mb-2 d-block opacity-50"></i>
                         <p class="mb-2">{{ __('No evaluations submitted yet for this session.') }}</p>
-                        <a href="{{ route('hr.interviews.evaluate', $interview->id) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
-                            <i class="bx bx-plus me-1"></i> {{ __('Fill Scorecard Now') }}
+                        <a href="{{ route('hr.interviews.evaluate', $interview->id) }}" class="btn btn-outline-primary rounded-pill px-3 d-inline-flex align-items-center justify-content-center gap-2">
+                            <i class="icon-base bx bx-plus font-18"></i>
+                            <span>{{ __('Fill Scorecard Now') }}</span>
                         </a>
                     </div>
                 @endforelse

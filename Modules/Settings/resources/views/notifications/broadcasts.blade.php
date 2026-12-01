@@ -1,7 +1,7 @@
 @extends('layouts/contentNavbarLayout')
 @section('title', __('General Notifications'))
 @section('content')
-<div class="d-flex align-items-center justify-content-between mb-4"><div><h4 class="fw-bold mb-1"><i class="bx bx-broadcast text-primary me-2"></i>{{ __('General Notifications') }}</h4><p class="text-muted mb-0">{{ __('Manage messages sent to users.') }}</p></div><a href="{{ route('notifications.broadcasts.create') }}" class="btn btn-primary btn-sm"><i class="bx bx-plus me-1"></i>{{ __('New General Notification') }}</a></div>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4"><div><h4 class="fw-bold mb-1"><i class="bx bx-broadcast text-primary me-2"></i>{{ __('General Notifications') }}</h4><p class="text-muted mb-0">{{ __('Manage messages sent to users.') }}</p></div><a href="{{ route('notifications.broadcasts.create') }}" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 shadow-sm"><i class="icon-base bx bx-plus font-18"></i><span>{{ __('New General Notification') }}</span></a></div>
 <div class="card border-0 shadow-sm"><div class="card-body"><div class="card-datatable table-responsive"><table id="broadcastsTable" class="table table-hover align-middle border-top w-100 text-nowrap"><thead><tr><th>{{ __('Message') }}</th><th>{{ __('Audience') }}</th><th>{{ __('Recipients') }}</th><th>{{ __('Status') }}</th><th>{{ __('Scheduled At') }}</th><th>{{ __('Created At') }}</th><th>{{ __('Actions') }}</th></tr></thead></table></div></div></div>
 
 <div class="modal fade" id="broadcastViewModal" tabindex="-1" aria-hidden="true">

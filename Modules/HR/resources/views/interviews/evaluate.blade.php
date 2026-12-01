@@ -88,7 +88,7 @@
 @endphp
 
 <!-- Candidate Header Info Strip -->
-<div class="card border-0 shadow-sm rounded-3 mb-4 bg-light" style="border: 1px solid #edf0f6 !important;">
+<div class="card border-0 shadow-sm rounded-3 mb-4 bg-light" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
     <div class="card-body p-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-3">
             <div class="avatar avatar-md bg-label-primary rounded-circle d-flex align-items-center justify-content-center fw-bold fs-5">
@@ -117,7 +117,7 @@
     <div class="row g-4">
         <!-- Main Form: 5 Rubric Criteria -->
         <div class="col-12 col-lg-8">
-            <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid #edf0f6 !important;">
+            <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
                 <div class="card-header bg-white border-bottom py-3">
                     <h5 class="card-title mb-0 font-16 fw-bold d-flex align-items-center gap-2">
                         <i class="bx bx-check-circle text-primary font-20"></i>
@@ -258,7 +258,7 @@
                 </div>
             </div>
 
-            <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid #edf0f6 !important;">
+            <div class="card border-0 shadow-sm rounded-3 mb-4" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
                 <div class="card-header bg-white border-bottom py-3">
                     <h5 class="card-title mb-0 font-16 fw-bold d-flex align-items-center gap-2">
                         <i class="bx bx-award text-primary font-20"></i>
@@ -297,7 +297,7 @@
     </div>
 
     <!-- Bottom Action Bar (Save Button at Bottom) -->
-    <div class="card border-0 shadow-sm rounded-3 mt-2" style="border: 1px solid #edf0f6 !important;">
+    <div class="card border-0 shadow-sm rounded-3 mt-2" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
         <div class="card-body p-3 d-flex align-items-center justify-content-between">
             <a href="{{ route('hr.interviews.show', $interview->id) }}" class="btn btn-outline-secondary px-4">
                 {{ __('Cancel') }}

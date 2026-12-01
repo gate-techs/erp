@@ -22,7 +22,6 @@
 @endsection
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
 
     <!-- Header & Actions -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3 no-print">
@@ -249,6 +248,4 @@
             </form>
         </div>
     </div>
-
-</div>
 @endsection

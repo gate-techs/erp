@@ -328,7 +328,7 @@
 <!-- Quick Metrics KPI Row -->
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-body p-3 d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small d-block mb-1 fw-medium">{{ __('Total Pool') }}</span>
@@ -341,7 +341,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-body p-3 d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small d-block mb-1 fw-medium">{{ __('Applied / New') }}</span>
@@ -354,7 +354,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-body p-3 d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small d-block mb-1 fw-medium">{{ __('Screening') }}</span>
@@ -367,7 +367,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-body p-3 d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small d-block mb-1 fw-medium">{{ __('Interviews') }}</span>
@@ -380,7 +380,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-body p-3 d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small d-block mb-1 fw-medium">{{ __('Hired') }}</span>
@@ -393,7 +393,7 @@
         </div>
     </div>
     <div class="col-6 col-md-4 col-xl-2">
-        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid #edf0f6 !important;">
+        <div class="card border-0 shadow-sm h-100 rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
             <div class="card-body p-3 d-flex align-items-center justify-content-between">
                 <div>
                     <span class="text-muted small d-block mb-1 fw-medium">{{ __('Disqualified') }}</span>
@@ -408,7 +408,7 @@
 </div>
 
 <!-- Filters Bar -->
-<div class="card border-0 shadow-sm mb-4 rounded-3" style="border: 1px solid #edf0f6 !important;">
+<div class="card border-0 shadow-sm mb-4 rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
     <div class="card-body p-3">
         <form method="GET" action="{{ route('hr.job-applications.index') }}" id="filterForm" class="row g-3 align-items-end">
             <div class="col-12 col-md-6 col-lg-5">

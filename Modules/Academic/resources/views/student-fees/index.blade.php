@@ -21,7 +21,7 @@
         </div>
     </div>
     @can('academic.student-fees.create')
-    <button type="button" id="btn_add_student_fee" class="btn btn-primary btn-sm d-flex align-items-center gap-2 mt-3 mt-md-0 shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddStudentFee">
+    <button type="button" id="btn_add_student_fee" class="btn btn-primary d-flex align-items-center justify-content-center gap-2 mt-3 mt-md-0 shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddStudentFee">
         <i class="icon-base bx bx-plus font-18"></i>
         <span>{{ __('Assign Fee to Student') }}</span>
     </button>
@@ -437,7 +437,7 @@
                 $('#studentFeeDetailsBody').html(
                     '<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">' +
                         '<div><strong>{{ __("Student") }}:</strong> ' + escapeHtml(studentName) + ' <span class="text-muted">|</span> <strong>{{ __("Academic Fee") }}:</strong> ' + escapeHtml(feeName) + '</div>' +
-                        '<button type="button" class="btn btn-success btn-sm btn-add-payment-from-table" data-id="' + id + '"><i class="icon-base bx bx-plus me-1"></i>{{ __("إضافة دفعة") }}</button>' +
+                        '<button type="button" class="btn btn-success d-inline-flex align-items-center justify-content-center gap-2 shadow-sm btn-add-payment-from-table" data-id="' + id + '"><i class="icon-base bx bx-plus font-18"></i><span>{{ __("إضافة دفعة") }}</span></button>' +
                     '</div>' +
                     '<div class="table-responsive border rounded">' +
                         '<table class="table table-hover align-middle mb-0 text-nowrap"><thead class="table-light"><tr>' +

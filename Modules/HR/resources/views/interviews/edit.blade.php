@@ -113,7 +113,7 @@
         <div class="col-12 col-lg-8 d-flex flex-column gap-4">
 
             {{-- 1. Basic Info --}}
-            <div class="card border-0 shadow-sm rounded-3" style="border:1px solid #edf0f6!important;">
+            <div class="card border-0 shadow-sm rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
                 <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="bx bx-info-circle text-primary font-20"></i>
                     <h5 class="card-title mb-0 fw-bold font-15">{{ __('Basic Information') }}</h5>
@@ -127,7 +127,7 @@
             </div>
 
             {{-- 2. Interview TYPE – visual cards --}}
-            <div class="card border-0 shadow-sm rounded-3" style="border:1px solid #edf0f6!important;">
+            <div class="card border-0 shadow-sm rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
                 <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="bx bx-category text-primary font-20"></i>
                     <h5 class="card-title mb-0 fw-bold font-15">{{ __('Interview Type') }}</h5>
@@ -163,7 +163,7 @@
             </div>
 
             {{-- 3. Interview MODE – visual cards --}}
-            <div class="card border-0 shadow-sm rounded-3" style="border:1px solid #edf0f6!important;">
+            <div class="card border-0 shadow-sm rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
                 <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="bx bx-broadcast text-primary font-20"></i>
                     <h5 class="card-title mb-0 fw-bold font-15">{{ __('Interview Mode') }}</h5>
@@ -217,7 +217,7 @@
             </div>
 
             {{-- 4. Schedule --}}
-            <div class="card border-0 shadow-sm rounded-3" style="border:1px solid #edf0f6!important;">
+            <div class="card border-0 shadow-sm rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
                 <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="bx bx-calendar-edit text-primary font-20"></i>
                     <h5 class="card-title mb-0 fw-bold font-15">{{ __('Schedule') }}</h5>
@@ -259,7 +259,7 @@
         <div class="col-12 col-lg-4 d-flex flex-column gap-4">
 
             {{-- STATUS – visual cards --}}
-            <div class="card border-0 shadow-sm rounded-3" style="border:1px solid #edf0f6!important;">
+            <div class="card border-0 shadow-sm rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
                 <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="bx bx-check-shield text-primary font-20"></i>
                     <h5 class="card-title mb-0 fw-bold font-15">{{ __('Interview Status') }}</h5>
@@ -287,7 +287,7 @@
             </div>
 
             {{-- Committee (Interviewers) --}}
-            <div class="card border-0 shadow-sm rounded-3" style="border:1px solid #edf0f6!important;">
+            <div class="card border-0 shadow-sm rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
                 <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="bx bx-group text-primary font-20"></i>
                     <h5 class="card-title mb-0 fw-bold font-15">{{ __('Interview Committee') }}</h5>
@@ -312,7 +312,7 @@
             </div>
 
             {{-- Round Timeline --}}
-            <div class="card border-0 shadow-sm rounded-3" style="border:1px solid #edf0f6!important;">
+            <div class="card border-0 shadow-sm rounded-3" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
                 <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center gap-2">
                     <i class="bx bx-history text-primary font-20"></i>
                     <h5 class="card-title mb-0 fw-bold font-15">{{ __('Session Timeline') }}</h5>
@@ -381,7 +381,7 @@
     </div>
 
     {{-- Sticky Save Bar --}}
-    <div class="card border-0 shadow mt-4" style="border:1px solid #edf0f6!important;">
+    <div class="card border-0 shadow mt-4" style="border: 1px solid var(--erp-card-border, #edf0f6) !important;">
         <div class="card-body p-3 d-flex align-items-center justify-content-between gap-3">
             <div class="d-flex align-items-center gap-2 small text-muted">
                 <i class="bx bx-info-circle text-primary font-16"></i>

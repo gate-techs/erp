@@ -3,7 +3,6 @@
 @section('title', __('Attendance & Time Tracking Report'))
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
 
     <!-- Page Header & Action Buttons -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
@@ -305,9 +304,9 @@
         <style>
             .attendance-matrix-scroll-box {
                 overflow-x: auto;
-                border: 1px solid #e2e8f0;
+                border: 1px solid var(--bs-border-color, #e2e8f0);
                 border-radius: 0.5rem;
-                background: #fff;
+                background: var(--bs-paper-bg, #fff);
             }
             table.matrix-attendance-table {
                 width: 100%;
@@ -317,32 +316,32 @@
             }
             table.matrix-attendance-table th,
             table.matrix-attendance-table td {
-                border-bottom: 1px solid #e2e8f0;
-                border-inline-end: 1px solid #f1f5f9;
+                border-bottom: 1px solid var(--bs-border-color, #e2e8f0);
+                border-inline-end: 1px solid var(--bs-border-color, #f1f5f9);
                 padding: 6px 4px;
                 text-align: center;
                 vertical-align: middle;
             }
             table.matrix-attendance-table thead th {
-                background: #f8fafc;
+                background: var(--bs-tertiary-bg, #f8fafc);
                 font-weight: 700;
-                color: #334155;
+                color: var(--bs-heading-color, #334155);
             }
             table.matrix-attendance-table th.col-sticky-emp,
             table.matrix-attendance-table td.col-sticky-emp {
                 position: sticky;
                 inset-inline-start: 0;
                 z-index: 2;
-                background: #fff;
+                background: var(--bs-paper-bg, #fff);
                 min-width: 240px;
                 max-width: 260px;
                 text-align: start;
                 padding: 8px 12px;
-                border-inline-end: 2px solid #cbd5e1;
+                border-inline-end: 2px solid var(--bs-border-color, #cbd5e1);
             }
             table.matrix-attendance-table thead th.col-sticky-emp {
                 z-index: 3;
-                background: #f8fafc;
+                background: var(--bs-tertiary-bg, #f8fafc);
             }
             table.matrix-attendance-table th.col-matrix-day,
             table.matrix-attendance-table td.col-matrix-day {
@@ -351,6 +350,15 @@
             table.matrix-attendance-table th.today-highlight {
                 background: #fef3c7 !important;
                 color: #92400e !important;
+            }
+            [data-bs-theme="dark"] table.matrix-attendance-table thead th,
+            [data-bs-theme="dark"] table.matrix-attendance-table thead th.col-sticky-emp {
+                background: #232836 !important;
+                color: #e2e8f0 !important;
+            }
+            [data-bs-theme="dark"] table.matrix-attendance-table th.today-highlight {
+                background: rgba(245, 158, 11, 0.2) !important;
+                color: #fbbf24 !important;
             }
             .emp-card-layout {
                 display: flex;
@@ -361,8 +369,8 @@
                 width: 32px;
                 height: 32px;
                 border-radius: 50%;
-                background: #e2e8f0;
-                color: #334155;
+                background: var(--bs-secondary-bg, #e2e8f0);
+                color: var(--bs-heading-color, #334155);
                 font-weight: 700;
                 display: flex;
                 align-items: center;
@@ -372,19 +380,19 @@
             }
             .emp-card-name {
                 font-weight: 600;
-                color: #1e293b;
+                color: var(--bs-heading-color, #1e293b);
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
             }
             .emp-card-sub {
                 font-size: 11px;
-                color: #64748b;
+                color: var(--bs-secondary-color, #64748b);
             }
             .sym-present-check { color: #16a34a; font-weight: 700; font-size: 14px; }
             .sym-absent-cross { color: #dc2626; font-weight: 700; font-size: 13px; }
             .sym-restday-box { color: #94a3b8; font-size: 10px; line-height: 1.1; }
-            .sym-future-dash { color: #cbd5e1; }
+            .sym-future-dash { color: var(--bs-secondary-color, #cbd5e1); }
             .cell-times {
                 display: flex;
                 flex-direction: column;
@@ -396,6 +404,8 @@
             }
             .cell-time-in { color: #15803d; font-weight: 600; }
             .cell-time-out { color: #1d4ed8; font-weight: 600; }
+            [data-bs-theme="dark"] .cell-time-in { color: #34d399; }
+            [data-bs-theme="dark"] .cell-time-out { color: #60a5fa; }
         </style>
 
         <div class="card border-0 shadow-sm">
@@ -808,8 +818,6 @@
         @include('hr::reports._pagination', ['records' => $attendances])
     </div>
     @endif
-
-</div>
 
 @section('page-script')
 <script>

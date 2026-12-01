@@ -19,7 +19,7 @@
         </nav>
     </div>
 
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
         <button type="button" class="btn btn-outline-primary d-flex align-items-center gap-1 shadow-xs" id="btnRefreshTable">
             <i class="icon-base bx bx-refresh font-18"></i>
             <span>{{ __('Refresh Log') }}</span>
@@ -31,9 +31,9 @@
     </div>
 </div>
 
-<!-- Filter Toolbar Card (3 columns per row) -->
-<div class="card shadow-sm border-0 mb-4">
-    <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between">
+<!-- Filter Toolbar Card -->
+<div class="card shadow-sm border-0 mb-4 overflow-hidden">
+    <div class="card-header bg-transparent border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
         <h6 class="fw-bold mb-0 text-heading d-flex align-items-center gap-2">
             <i class="icon-base bx bx-filter-alt text-primary font-20"></i>
             <span>{{ __('Filter & Search Options') }}</span>
@@ -45,9 +45,9 @@
     <div class="card-body pt-3 pb-3">
         <!-- Row 1: 3 columns -->
         <div class="row g-3 mb-3">
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-md-6 col-lg-4">
                 <label class="form-label small fw-semibold">{{ __('Executed By') }}</label>
-                <select id="filter_user_id" class="form-select select2" data-placeholder="{{ __('All Users') }}" data-allow-clear="true">
+                <select id="filter_user_id" class="form-select select2 w-100" data-width="100%" data-placeholder="{{ __('All Users') }}" data-allow-clear="true">
                     <option value="">{{ __('All Users') }}</option>
                     @foreach($lookups['users'] as $u)
                         <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->email }})</option>
@@ -55,9 +55,9 @@
                 </select>
             </div>
 
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-md-6 col-lg-4">
                 <label class="form-label small fw-semibold">{{ __('Operation / Event Type') }}</label>
-                <select id="filter_event" class="form-select select2" data-placeholder="{{ __('All Operations') }}" data-allow-clear="true">
+                <select id="filter_event" class="form-select select2 w-100" data-width="100%" data-placeholder="{{ __('All Operations') }}" data-allow-clear="true">
                     <option value="">{{ __('All Operations') }}</option>
                     @foreach($lookups['events'] as $eventKey => $eventLabel)
                         <option value="{{ $eventKey }}">{{ $eventLabel }}</option>
@@ -65,9 +65,9 @@
                 </select>
             </div>
 
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-md-12 col-lg-4">
                 <label class="form-label small fw-semibold">{{ __('Accounting Section / Entity') }}</label>
-                <select id="filter_subject_type" class="form-select select2" data-placeholder="{{ __('All Accounting Records') }}" data-allow-clear="true">
+                <select id="filter_subject_type" class="form-select select2 w-100" data-width="100%" data-placeholder="{{ __('All Accounting Records') }}" data-allow-clear="true">
                     <option value="">{{ __('All Accounting Records') }}</option>
                     @foreach($lookups['subjectTypes'] as $classKey => $typeLabel)
                         <option value="{{ $classKey }}">{{ $typeLabel }}</option>
@@ -76,24 +76,25 @@
             </div>
         </div>
 
-        <!-- Row 2: 3 columns -->
-        <div class="row g-3">
-            <div class="col-12 col-md-4">
+        <!-- Row 2: Dates & Quick Search -->
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <label class="form-label small fw-semibold">{{ __('From Date') }}</label>
                 <input type="date" id="filter_date_from" class="form-control">
             </div>
 
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-sm-6 col-lg-3">
                 <label class="form-label small fw-semibold">{{ __('To Date') }}</label>
                 <input type="date" id="filter_date_to" class="form-control">
             </div>
 
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-lg-6">
                 <label class="form-label small fw-semibold">{{ __('Quick Search in Description') }}</label>
-                <div class="input-group">
-                    <input type="text" id="filter_search" class="form-control" placeholder="{{ __('Entry #, account code, narration...') }}">
-                    <button class="btn btn-primary" type="button" id="btnApplyFilter">
-                        <i class="bx bx-search me-1"></i>{{ __('Search') }}
+                <div class="d-flex flex-column flex-sm-row align-items-stretch gap-2">
+                    <input type="text" id="filter_search" class="form-control flex-grow-1" placeholder="{{ __('Entry #, account code, narration...') }}">
+                    <button class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-1 px-4 text-nowrap flex-shrink-0" type="button" id="btnApplyFilter">
+                        <i class="bx bx-search"></i>
+                        <span>{{ __('Search') }}</span>
                     </button>
                 </div>
             </div>
@@ -102,9 +103,9 @@
 </div>
 
 <!-- Table Card -->
-<div class="card shadow-sm border-0">
+<div class="card shadow-sm border-0 overflow-hidden">
     <div class="card-datatable table-responsive">
-        <table class="table table-hover border-top" id="accountingAuditLogsTable">
+        <table class="table table-hover border-top w-100" id="accountingAuditLogsTable">
             <thead>
                 <tr>
                     <th class="text-center" style="width: 5%;">#</th>
@@ -139,7 +140,7 @@
             </div>
             <div class="modal-body p-4">
                 <!-- Info Summary Alert -->
-                <div class="alert alert-light border d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mb-3">
+                <div class="bg-body-tertiary border rounded-3 d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 mb-3">
                     <div>
                         <span class="small text-muted d-block">{{ __('Executed By:') }}</span>
                         <strong class="text-heading" id="modalCauser"></strong>

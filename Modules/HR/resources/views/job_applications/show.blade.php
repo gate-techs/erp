@@ -328,8 +328,8 @@
                     <span>{{ __('Interviews & Evaluations') }}</span>
                     <span class="badge bg-label-primary rounded-pill font-11">{{ $application->interviews->count() }}</span>
                 </h5>
-                <a href="{{ route('hr.interviews.create', ['application_id' => $application->id]) }}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 rounded-3">
-                    <i class="bx bx-calendar-plus font-16"></i>
+                <a href="{{ route('hr.interviews.create', ['application_id' => $application->id]) }}" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 rounded-3 shadow-sm">
+                    <i class="icon-base bx bx-calendar-plus font-18"></i>
                     <span>{{ __('Schedule Interview') }}</span>
                 </a>
             </div>
@@ -341,8 +341,9 @@
                         </div>
                         <h6 class="fw-semibold text-muted mb-1">{{ __('No Interviews Scheduled Yet') }}</h6>
                         <p class="text-muted small mb-3">{{ __('Schedule an interview with candidate to evaluate skills, culture fit, and track scorecards.') }}</p>
-                        <a href="{{ route('hr.interviews.create', ['application_id' => $application->id]) }}" class="btn btn-sm btn-outline-primary rounded-3">
-                            <i class="bx bx-calendar-plus me-1"></i>{{ __('Schedule First Interview') }}
+                        <a href="{{ route('hr.interviews.create', ['application_id' => $application->id]) }}" class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2 rounded-3">
+                            <i class="icon-base bx bx-calendar-plus font-18"></i>
+                            <span>{{ __('Schedule First Interview') }}</span>
                         </a>
                     </div>
                 @else

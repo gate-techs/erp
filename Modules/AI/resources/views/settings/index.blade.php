@@ -158,8 +158,9 @@
                             </div>
                             <h6 class="fw-bold mb-1">{{ __('No AI providers configured yet.') }}</h6>
                             <p class="text-muted small mb-3">{{ __('Add your first AI provider like Google Gemini or OpenAI to start using AI features.') }}</p>
-                            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#providerModal">
-                                <i class="bx bx-plus me-1"></i>{{ __('Add Provider') }}
+                            <button type="button" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#providerModal">
+                                <i class="icon-base bx bx-plus font-18"></i>
+                                <span>{{ __('Add Provider') }}</span>
                             </button>
                         </div>
                     @endif

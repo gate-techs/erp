@@ -248,8 +248,8 @@
                 <i class="icon-base bx bx-list-ul text-primary font-20"></i>
                 <h6 class="fw-bold mb-0">{{ __('Journal Entry Lines (Double Entry)') }}</h6>
             </div>
-            <button type="button" class="btn btn-sm btn-label-primary d-flex align-items-center gap-1 shadow-xs" id="btnAddLine">
-                <i class="icon-base bx bx-plus font-16"></i>
+            <button type="button" class="btn btn-label-primary d-flex align-items-center justify-content-center gap-2 shadow-xs" id="btnAddLine">
+                <i class="icon-base bx bx-plus font-18"></i>
                 <span class="fw-semibold">{{ __('Add Line') }}</span>
             </button>
         </div>

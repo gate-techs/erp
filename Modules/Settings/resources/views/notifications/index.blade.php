@@ -3,7 +3,7 @@
 @section('title', __('Notifications List'))
 
 @section('content')
-<div class="d-flex align-items-center justify-content-between mb-4">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     <div><h4 class="fw-bold mb-1"><i class="bx bx-bell text-primary me-2"></i>{{ __('Notifications List') }}</h4><p class="text-muted mb-0">{{ __('Your notifications and updates.') }}</p></div>
     <a href="{{ route('notifications.broadcasts') }}" class="btn btn-outline-primary btn-sm"><i class="bx bx-broadcast me-1"></i>{{ __('General Notifications') }}</a>
 </div>
@@ -15,7 +15,9 @@
             @php($locale = app()->getLocale())
             <div class="list-group-item px-4 py-3 {{ $notification->read_at ? '' : 'bg-light' }}">
                 <div class="d-flex gap-3 align-items-start">
-                    <span class="avatar avatar-sm bg-label-primary"><i class="bx {{ $data['icon'] ?? 'bx-bell' }}"></i></span>
+                    <span class="avatar avatar-sm bg-label-primary rounded d-inline-flex align-items-center justify-content-center flex-shrink-0">
+                        <i class="icon-base bx {{ $data['icon'] ?? 'bx-bell' }} font-18 lh-1"></i>
+                    </span>
                     <div class="flex-grow-1"><div class="fw-semibold">{{ $data[$locale === 'ar' ? 'title_ar' : 'title_en'] ?? ($data['title'] ?? class_basename($notification->type)) }}</div><div class="text-muted small mt-1">{{ $data[$locale === 'ar' ? 'message_ar' : 'message_en'] ?? ($data['message'] ?? ($data['body'] ?? '')) }}</div><small class="text-muted">{{ $notification->created_at?->diffForHumans() }}</small></div>
                     @if(!$notification->read_at)<span class="badge bg-primary">{{ __('New') }}</span>@endif
                 </div>

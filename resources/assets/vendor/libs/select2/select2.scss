@@ -256,23 +256,23 @@ body[dir="rtl"] .select2-container--bootstrap-5 {
    ========================================================================== */
 [data-bs-theme="dark"] .select2-container--bootstrap-5 {
     .select2-selection {
-        background-color: #2b2c40 !important;
-        border-color: #444564 !important;
-        color: #cfd3ec !important;
+        background-color: #1e222d !important;
+        border-color: #363d4f !important;
+        color: #e2e8f0 !important;
     }
 
     .select2-selection--single {
         .select2-selection__rendered {
-            color: #cfd3ec !important;
+            color: #e2e8f0 !important;
         }
 
         .select2-selection__arrow::after {
-            border-color: #a3a6c8 !important;
+            border-color: #94a3b8 !important;
         }
     }
 
     .select2-selection__clear {
-        background: transparent url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23a3a6c8'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") 50%/0.75rem auto no-repeat !important;
+        background: transparent url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%2394a3b8'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") 50%/0.75rem auto no-repeat !important;
 
         &:hover {
             background: transparent url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23ff5b5c'%3e%3cpath d='M.293.293a1 1 0 011.414 0L8 6.586 14.293.293a1 1 0 111.414 1.414L9.414 8l6.293 6.293a1 1 0 01-1.414 1.414L8 9.414l-6.293 6.293a1 1 0 01-1.414-1.414L6.586 8 .293 1.707a1 1 0 010-1.414z'/%3e%3c/svg%3e") 50%/0.75rem auto no-repeat !important;
@@ -280,19 +280,19 @@ body[dir="rtl"] .select2-container--bootstrap-5 {
     }
 
     .select2-dropdown {
-        background-color: #2b2c40 !important;
-        border-color: #444564 !important;
+        background-color: #1e222d !important;
+        border-color: #363d4f !important;
         box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.4) !important;
     }
 
     .select2-search--dropdown .select2-search__field {
-        background-color: #32344d !important;
-        border-color: #444564 !important;
-        color: #cfd3ec !important;
+        background-color: #252a37 !important;
+        border-color: #363d4f !important;
+        color: #e2e8f0 !important;
     }
 
     .select2-results__option {
-        color: #cfd3ec !important;
+        color: #e2e8f0 !important;
 
         &--highlighted[aria-selected] {
             background-color: var(--bs-primary) !important;

@@ -367,8 +367,8 @@
                                     <i class="bx bx-info-circle info-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ __('Define the progressive tiers of sick days and corresponding salary payment percentage.') }}"></i>
                                 </h6>
                             </div>
-                            <button type="button" id="btnAddSickTier" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1 shadow-sm">
-                                <i class="bx bx-plus font-16"></i>
+                            <button type="button" id="btnAddSickTier" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                                <i class="icon-base bx bx-plus font-18"></i>
                                 <span>{{ __('Add New Tier') }}</span>
                             </button>
                         </div>
@@ -692,8 +692,8 @@
                                     <i class="bx bx-info-circle info-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ __('Define the entitlement percentage according to resignation vs employer termination and years of service.') }}"></i>
                                 </h6>
                             </div>
-                            <button type="button" id="btnAddEosRule" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1 shadow-sm">
-                                <i class="bx bx-plus font-16"></i>
+                            <button type="button" id="btnAddEosRule" class="btn btn-outline-primary d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                                <i class="icon-base bx bx-plus font-18"></i>
                                 <span>{{ __('Add New Rule') }}</span>
                             </button>
                         </div>

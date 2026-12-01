@@ -135,8 +135,8 @@
                 <i class="icon-base bx bx-group font-20"></i>
                 <span>{{ __('Planned Positions & Headcount Details') }}</span>
             </h5>
-            <button type="button" id="btn-add-item" onclick="window.addPlanPositionRow && window.addPlanPositionRow()" class="btn btn-sm btn-primary d-flex align-items-center gap-1 shadow-sm">
-                <i class="icon-base bx bx-plus font-16"></i>
+            <button type="button" id="btn-add-item" onclick="window.addPlanPositionRow && window.addPlanPositionRow()" class="btn btn-primary d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                <i class="icon-base bx bx-plus font-18"></i>
                 <span>{{ __('Add Position to Plan') }}</span>
             </button>
         </div>

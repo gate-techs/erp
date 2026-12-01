@@ -9,7 +9,7 @@
     border-radius: 8px;
     padding: 12px 16px;
     background: #fff;
-    border: 1px solid #edf0f6;
+    border: 1px solid var(--erp-card-border, #edf0f6);
     margin-bottom: 8px;
 }
 .task-item:hover {
