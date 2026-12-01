@@ -85,6 +85,11 @@ Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('permissions/{id}', [EmployeePortalController::class, 'showPermission'])->name('permissions.show');
         Route::post('permissions/{id}/cancel', [EmployeePortalController::class, 'cancelPermission'])->name('permissions.cancel');
 
+        // Approvals Inbox (صندوق الاعتمادات)
+        Route::get('approvals', [EmployeePortalController::class, 'approvalsInbox'])->name('approvals.index');
+        Route::post('approvals/{type}/{id}/approve', [EmployeePortalController::class, 'approvePortalRequest'])->name('approvals.approve');
+        Route::post('approvals/{type}/{id}/reject', [EmployeePortalController::class, 'rejectPortalRequest'])->name('approvals.reject');
+
         // Loans & Salary Advances
         Route::get('loans', [EmployeePortalController::class, 'loansHistory'])->name('loans.index');
         Route::get('loans/create', [EmployeePortalController::class, 'createLoan'])->name('loans.create');

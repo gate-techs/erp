@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AuditLog\Traits\Auditable;
 use Modules\HR\Enums\LeaveRequestStatus;
@@ -70,6 +71,11 @@ class LeaveRequest extends Model
     public function employee(): BelongsTo
     {
         return $this->belongsTo(Employee::class, 'employee_id');
+    }
+
+    public function approvalSteps(): MorphMany
+    {
+        return $this->morphMany(HrApprovalStep::class, 'approvable')->orderBy('step_order');
     }
 
     public function replacementEmployee(): BelongsTo

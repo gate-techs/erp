@@ -439,6 +439,9 @@ class EmployeePortalController extends Controller
         $result = $this->permissionService->submitPermissionRequest($validated, Auth::user());
 
         if ($result['success']) {
+            if (!empty($result['data'])) {
+                app(\Modules\HR\Services\ApprovalChainService::class)->initializeChain($result['data'], 'permission');
+            }
             return redirect()->route('portal.requests')->with('success', $result['message']);
         }
 
@@ -454,6 +457,55 @@ class EmployeePortalController extends Controller
 
         if (!$context) {
             return redirect()->route('portal.permissions.index')->with('error', __('Permission request not found or unauthorized.'));
+        }
+
+        if (isset($context['permission'])) {
+            $permission = $context['permission']->loadMissing(['approvalSteps.approverUser', 'approvalSteps.actor']);
+            if ($permission->approvalSteps->isNotEmpty()) {
+                $dynamicSteps = [];
+                $foundPending = false;
+                $approvedCount = 0;
+                $totalSteps = $permission->approvalSteps->count();
+
+                foreach ($permission->approvalSteps as $step) {
+                    if ($step->status === 'approved') {
+                        $approvedCount++;
+                        $state = 'done';
+                        $icon = 'bx-check';
+                        $subtitle = __('Approved by :name', ['name' => $step->actor?->name ?? $step->approverUser?->name ?? '-']);
+                    } elseif ($step->status === 'rejected') {
+                        $state = 'rejected';
+                        $icon = 'bx-x';
+                        $subtitle = __('Rejected by :name', ['name' => $step->actor?->name ?? '-']);
+                    } elseif (! $foundPending) {
+                        $foundPending = true;
+                        $state = 'active';
+                        $icon = 'bx-time-five';
+                        $targetName = $step->approver_type === 'role'
+                            ? ($step->approver_role_name ?? '-')
+                            : ($step->approverUser?->name ?? '-');
+                        $subtitle = __('Pending approval from :name', ['name' => $targetName]);
+                    } else {
+                        $state = 'locked';
+                        $icon = 'bx-lock-alt';
+                        $targetName = $step->approver_type === 'role'
+                            ? ($step->approver_role_name ?? '-')
+                            : ($step->approverUser?->name ?? '-');
+                        $subtitle = __('Waiting for previous step (:name)', ['name' => $targetName]);
+                    }
+
+                    $dynamicSteps[] = [
+                        'title'       => $step->step_name ?: (__('Step') . ' ' . $step->step_order),
+                        'subtitle'    => $subtitle,
+                        'state'       => $state,
+                        'icon'        => $icon,
+                        'line_active' => $step->status === 'approved',
+                    ];
+                }
+
+                $context['steps'] = $dynamicSteps;
+                $context['stageText'] = "{$approvedCount} / {$totalSteps}";
+            }
         }
 
         return view('employeeportal::permissions.show', $context);
@@ -761,5 +813,120 @@ class EmployeePortalController extends Controller
         }
 
         return view('employeeportal::clearances.show', compact('clearance'));
+    }
+
+    protected function isPortalApprover($user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->can('portal.approvals.view') || $user->hasRole('Super Admin')) {
+            return true;
+        }
+
+        if (\Modules\HR\Models\HrApprovalStep::where('approver_user_id', $user->id)->exists()) {
+            return true;
+        }
+
+        $roles = $user->getRoleNames()->toArray();
+        return ! empty($roles) && \Modules\HR\Models\HrApprovalStep::whereIn('approver_role_name', $roles)->exists();
+    }
+
+    /**
+     * Display pending approval requests for the authorized approver (صندوق الاعتمادات).
+     */
+    public function approvalsInbox(): View
+    {
+        $user = Auth::user();
+        abort_if(! $this->isPortalApprover($user), 403);
+
+        $roleNames = $user->getRoleNames()->toArray();
+
+        $pendingSteps = \Modules\HR\Models\HrApprovalStep::with(['approvable.employee'])
+            ->where('status', 'pending')
+            ->where(function ($q) use ($user, $roleNames) {
+                $q->where(function ($q2) use ($user) {
+                    $q2->where('approver_type', 'user')
+                       ->where('approver_user_id', $user->id);
+                });
+                if (! empty($roleNames)) {
+                    $q->orWhere(function ($q2) use ($roleNames) {
+                        $q2->where('approver_type', 'role')
+                           ->whereIn('approver_role_name', $roleNames);
+                    });
+                }
+            })
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->filter(function ($step) {
+                if (! $step->approvable) {
+                    return false;
+                }
+                // Only show if this step is the current active step (lowest pending step_order)
+                $firstPendingOrder = \Modules\HR\Models\HrApprovalStep::where('approvable_type', $step->approvable_type)
+                    ->where('approvable_id', $step->approvable_id)
+                    ->where('status', 'pending')
+                    ->min('step_order');
+
+                return (int) $step->step_order === (int) $firstPendingOrder;
+            });
+
+        return view('employeeportal::approvals.index', compact('pendingSteps'));
+    }
+
+    /**
+     * Approve a pending request from the mobile portal.
+     */
+    public function approvePortalRequest(Request $request, string $type, int $id): RedirectResponse
+    {
+        $user = Auth::user();
+        abort_if(! $this->isPortalApprover($user), 403);
+
+        $model = $type === 'leave'
+            ? \Modules\HR\Models\LeaveRequest::findOrFail($id)
+            : \Modules\HR\Models\PermissionRequest::findOrFail($id);
+
+        try {
+            $result = app(\Modules\HR\Services\ApprovalChainService::class)->approveStep(
+                $model,
+                $user,
+                $request->input('notes')
+            );
+
+            return redirect()->route('portal.approvals.index')->with(
+                'success',
+                $result['completed'] ? __('Request fully approved.') : __('Approved and forwarded to the next level.')
+            );
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+    }
+
+    /**
+     * Reject a pending request from the mobile portal.
+     */
+    public function rejectPortalRequest(Request $request, string $type, int $id): RedirectResponse
+    {
+        $user = Auth::user();
+        abort_if(! $this->isPortalApprover($user), 403);
+
+        $request->validate(['rejection_reason' => 'required|string|max:500']);
+
+        $model = $type === 'leave'
+            ? \Modules\HR\Models\LeaveRequest::findOrFail($id)
+            : \Modules\HR\Models\PermissionRequest::findOrFail($id);
+
+        try {
+            app(\Modules\HR\Services\ApprovalChainService::class)->rejectStep(
+                $model,
+                $user,
+                $request->input('rejection_reason')
+            );
+
+            return redirect()->route('portal.approvals.index')->with('success', __('Request rejected.'));
+        } catch (\Exception $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
     }
 }

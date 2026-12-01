@@ -280,6 +280,10 @@ Route::middleware(['auth', 'verified'])->prefix('hr')->name('hr.')->group(functi
         Route::get('policies', [WorkPolicyController::class, 'index'])->name('policies.index');
         Route::post('policies', [WorkPolicyController::class, 'update'])->name('policies.update');
         Route::post('policies/reset', [WorkPolicyController::class, 'resetDefaults'])->name('policies.reset');
+
+        // Approval Chain Popups
+        Route::get('approval-popups/unread', [\Modules\HR\Http\Controllers\ApprovalPopupController::class, 'unread'])->name('approval-popups.unread');
+        Route::post('approval-popups/{id}/read', [\Modules\HR\Http\Controllers\ApprovalPopupController::class, 'markRead'])->name('approval-popups.read');
     });
 });
 

@@ -2,10 +2,12 @@
 
 namespace Modules\HR\Services;
 
+use App\Models\User;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\HR\Repositories\Contracts\WorkPolicyRepositoryInterface;
+use Spatie\Permission\Models\Role;
 
 class WorkPolicyService
 {
@@ -24,10 +26,22 @@ class WorkPolicyService
         $sickLeaveTiers  = $this->repository->getSickLeaveTiers();
         $eosRules        = $this->repository->getEosRules();
 
+        $decodeChain = function (string $key, string $fallback = '[]'): array {
+            $raw = $this->repository->getPolicyValue($key, $fallback);
+            return is_string($raw) ? (json_decode($raw, true) ?: []) : (is_array($raw) ? $raw : []);
+        };
+
         return [
-            'policies'       => $groupedPolicies,
-            'sickLeaveTiers' => $sickLeaveTiers,
-            'eosRules'       => $eosRules,
+            'policies'                   => $groupedPolicies,
+            'sickLeaveTiers'             => $sickLeaveTiers,
+            'eosRules'                   => $eosRules,
+            'customApprovalChains'       => [
+                'permissions' => $decodeChain('custom_approval_chain_permissions', $this->repository->getPolicyValue('custom_approval_chain', '[]')),
+                'leaves'      => $decodeChain('custom_approval_chain_leaves'),
+                'loans'       => $decodeChain('custom_approval_chain_loans'),
+            ],
+            'approvalUsers'              => User::select('id', 'name', 'email')->orderBy('name')->get(),
+            'approvalRoles'              => Role::select('id', 'name')->orderBy('name')->get(),
         ];
     }
 
@@ -38,6 +52,32 @@ class WorkPolicyService
     public function saveWorkPolicies(array $payload): bool
     {
         return DB::transaction(function () use ($payload) {
+            foreach (['permissions', 'leaves', 'loans'] as $chainType) {
+                $inputKey = "custom_approval_chain_{$chainType}";
+                if (isset($payload[$inputKey]) && is_array($payload[$inputKey])) {
+                    $steps = [];
+                    $order = 1;
+                    foreach ($payload[$inputKey] as $step) {
+                        $type = ($step['approver_type'] ?? 'user') === 'role' ? 'role' : 'user';
+                        $userId = $type === 'user' ? ($step['approver_user_id'] ?? null) : null;
+                        $roleName = $type === 'role' ? ($step['approver_role_name'] ?? null) : null;
+
+                        if (empty($userId) && empty($roleName)) {
+                            continue;
+                        }
+
+                        $steps[] = [
+                            'step_order'         => $order++,
+                            'step_name'          => trim((string) ($step['step_name'] ?? '')),
+                            'approver_type'      => $type,
+                            'approver_user_id'   => $userId ? (int) $userId : null,
+                            'approver_role_name' => $roleName ? (string) $roleName : null,
+                        ];
+                    }
+                    $payload['policies'][$inputKey] = json_encode($steps, JSON_UNESCAPED_UNICODE);
+                }
+            }
+
             // 1. Update general key-value policies
             if (isset($payload['policies']) && is_array($payload['policies'])) {
                 $this->repository->updatePoliciesBatch($payload['policies']);

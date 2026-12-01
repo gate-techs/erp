@@ -165,6 +165,12 @@
                         <span>{{ __('Exit Clearance Policies') }}</span>
                     </button>
                 </li>
+                <li class="nav-item text-nowrap" role="presentation">
+                    <button class="nav-link d-flex align-items-center gap-2" id="approvals-tab" data-bs-toggle="pill" data-bs-target="#tab-approvals" type="button" role="tab" aria-controls="tab-approvals" aria-selected="false">
+                        <i class="bx bx-git-branch font-18"></i>
+                        <span>{{ __('Approval Workflows') }}</span>
+                    </button>
+                </li>
             </ul>
 
             <!-- Tabs Content -->
@@ -565,23 +571,6 @@
                                         <input type="number" step="1" min="0" max="72" class="form-control input-with-unit" name="policies[min_advance_notice_hours]" value="{{ $policies['permissions']['min_advance_notice_hours'] ?? 24 }}">
                                         <span class="unit-badge">{{ __('Hours') }}</span>
                                     </div>
-                                </div>
-                                <div class="col-12 col-md-4">
-                                    <label class="form-label fw-semibold text-heading mb-1">{{ __('Approval Workflow') }}</label>
-                                    <select class="form-select" name="policies[approval_workflow]">
-                                        <option value="manager_and_hr" {{ ($policies['permissions']['approval_workflow'] ?? '') == 'manager_and_hr' ? 'selected' : '' }}>
-                                            {{ __('Direct Manager + HR Approval') }}
-                                        </option>
-                                        <option value="manager_only" {{ ($policies['permissions']['approval_workflow'] ?? '') == 'manager_only' ? 'selected' : '' }}>
-                                            {{ __('Direct Manager Only') }}
-                                        </option>
-                                        <option value="hr_only" {{ ($policies['permissions']['approval_workflow'] ?? '') == 'hr_only' ? 'selected' : '' }}>
-                                            {{ __('HR Administration Only') }}
-                                        </option>
-                                        <option value="auto_approve" {{ ($policies['permissions']['approval_workflow'] ?? '') == 'auto_approve' ? 'selected' : '' }}>
-                                            {{ __('Auto-Approve within balance') }}
-                                        </option>
-                                    </select>
                                 </div>
                                 <div class="col-12 col-md-4">
                                     <label class="form-label fw-semibold text-heading d-flex align-items-center justify-content-between mb-1">
@@ -1048,6 +1037,125 @@
                     </div>
                 </div>
 
+                <!-- TAB 8: Approval Workflows -->
+                <div class="tab-pane fade" id="tab-approvals" role="tabpanel" aria-labelledby="approvals-tab">
+                    @php
+                        $workflowCards = [
+                            [
+                                'key'         => 'permissions',
+                                'title'       => __('Permission Approval Workflow'),
+                                'icon'        => 'bx-time-five',
+                                'policy_name' => 'approval_workflow',
+                                'current'     => $policies['permissions']['approval_workflow'] ?? 'manager_and_hr',
+                                'options'     => [
+                                    'manager_and_hr' => __('Direct Manager + HR Approval'),
+                                    'manager_only'   => __('Direct Manager Only'),
+                                    'hr_only'        => __('HR Administration Only'),
+                                    'auto_approve'   => __('Auto-Approve within balance'),
+                                    'custom_chain'   => __('Custom Multi-Level Approval Chain'),
+                                ],
+                            ],
+                            [
+                                'key'         => 'leaves',
+                                'title'       => __('Leave Approval Workflow'),
+                                'icon'        => 'bx-calendar-check',
+                                'policy_name' => 'leave_approval_workflow',
+                                'current'     => $policies['general']['leave_approval_workflow'] ?? $policies['leaves']['leave_approval_workflow'] ?? 'manager_and_hr',
+                                'options'     => [
+                                    'manager_and_hr' => __('Direct Manager + HR Approval'),
+                                    'manager_only'   => __('Direct Manager Only'),
+                                    'hr_only'        => __('HR Administration Only'),
+                                    'custom_chain'   => __('Custom Multi-Level Approval Chain'),
+                                ],
+                            ],
+                            [
+                                'key'         => 'loans',
+                                'title'       => __('Loan Approval Workflow'),
+                                'icon'        => 'bx-money-withdraw',
+                                'policy_name' => 'loan_approval_workflow',
+                                'current'     => $policies['loans']['loan_approval_workflow'] ?? $policies['general']['loan_approval_workflow'] ?? 'manager_and_hr_and_finance',
+                                'options'     => [
+                                    'manager_and_hr_and_finance' => __('Direct Manager + HR + Finance'),
+                                    'hr_and_finance'             => __('HR + Finance'),
+                                    'manager_and_hr'             => __('Direct Manager + HR Approval'),
+                                    'hr_only'                    => __('HR Administration Only'),
+                                    'custom_chain'               => __('Custom Multi-Level Approval Chain'),
+                                ],
+                            ],
+                        ];
+                    @endphp
+
+                    @foreach($workflowCards as $wf)
+                        @php $steps = $customApprovalChains[$wf['key']] ?? []; @endphp
+                        <div class="card policy-card mb-4">
+                            <div class="card-header bg-transparent border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bx {{ $wf['icon'] }} text-primary font-22"></i>
+                                    <h5 class="mb-0 fw-bold">{{ $wf['title'] }}</h5>
+                                </div>
+                                <div style="min-width: 280px;">
+                                    <select class="form-select form-select-sm workflow-type-select" name="policies[{{ $wf['policy_name'] }}]" data-chain-type="{{ $wf['key'] }}">
+                                        @foreach($wf['options'] as $optVal => $optLabel)
+                                            <option value="{{ $optVal }}" {{ $wf['current'] === $optVal ? 'selected' : '' }}>{{ $optLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="card-body p-4 custom-chain-section {{ $wf['current'] === 'custom_chain' ? '' : 'd-none' }}" data-chain-type="{{ $wf['key'] }}">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                    <div>
+                                        <h6 class="mb-0 fw-bold text-heading">
+                                            <i class="bx bx-git-branch text-primary me-1"></i>
+                                            {{ __('Custom Approval Chain (Ordered Steps)') }}
+                                        </h6>
+                                        <small class="text-muted">{{ __('Define sequential approvers by specific user or role (e.g., Academic Supervisor -> Manager -> HR).') }}</small>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-primary add-approval-step-btn" data-chain-type="{{ $wf['key'] }}">
+                                        <i class="bx bx-plus me-1"></i>{{ __('Add Step') }}
+                                    </button>
+                                </div>
+
+                                <div class="d-flex flex-column gap-2 mt-3 approval-chain-steps-container" data-chain-type="{{ $wf['key'] }}">
+                                    @foreach($steps as $idx => $step)
+                                        <div class="d-flex flex-wrap align-items-center gap-2 p-2 rounded border approval-chain-step-row">
+                                            <div>
+                                                <span class="badge bg-primary rounded-pill step-order-badge">{{ $idx + 1 }}</span>
+                                            </div>
+                                            <div class="flex-grow-1" style="min-width: 180px;">
+                                                <input type="text" class="form-control form-control-sm" name="custom_approval_chain_{{ $wf['key'] }}[{{ $idx }}][step_name]" value="{{ $step['step_name'] ?? '' }}" placeholder="{{ __('Step Title (e.g. Academic Supervisor)') }}">
+                                            </div>
+                                            <div style="min-width: 140px;">
+                                                <select class="form-select form-select-sm step-approver-type" name="custom_approval_chain_{{ $wf['key'] }}[{{ $idx }}][approver_type]">
+                                                    <option value="user" {{ ($step['approver_type'] ?? 'user') === 'user' ? 'selected' : '' }}>{{ __('Specific User') }}</option>
+                                                    <option value="role" {{ ($step['approver_type'] ?? '') === 'role' ? 'selected' : '' }}>{{ __('Role') }}</option>
+                                                </select>
+                                            </div>
+                                            <div class="flex-grow-1" style="min-width: 220px;">
+                                                <select class="form-select form-select-sm step-user-select {{ ($step['approver_type'] ?? 'user') === 'user' ? '' : 'd-none' }}" name="custom_approval_chain_{{ $wf['key'] }}[{{ $idx }}][approver_user_id]">
+                                                    <option value="">{{ __('-- Select User --') }}</option>
+                                                    @foreach($approvalUsers ?? [] as $u)
+                                                        <option value="{{ $u->id }}" {{ (int)($step['approver_user_id'] ?? 0) === (int)$u->id ? 'selected' : '' }}>{{ $u->name }} ({{ $u->email }})</option>
+                                                    @endforeach
+                                                </select>
+                                                <select class="form-select form-select-sm step-role-select {{ ($step['approver_type'] ?? '') === 'role' ? '' : 'd-none' }}" name="custom_approval_chain_{{ $wf['key'] }}[{{ $idx }}][approver_role_name]">
+                                                    <option value="">{{ __('-- Select Role --') }}</option>
+                                                    @foreach($approvalRoles ?? [] as $r)
+                                                        <option value="{{ $r->name }}" {{ ($step['approver_role_name'] ?? '') === $r->name ? 'selected' : '' }}>{{ $r->name }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <button type="button" class="btn btn-sm btn-outline-danger remove-approval-step-btn" title="{{ __('Remove') }}">
+                                                    <i class="bx bx-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
             </div>
 
             <!-- Bottom Floating Save Bar for convenience -->
@@ -1238,6 +1346,91 @@ document.addEventListener('DOMContentLoaded', function() {
         document.body.appendChild(form);
         form.submit();
     }
+
+    // Custom Multi-Level Approval Chain Builder (per-type: permissions, leaves, loans)
+    const userOptionsHtml = `@foreach($approvalUsers ?? [] as $u)<option value="{{ $u->id }}">{{ e($u->name) }} ({{ e($u->email) }})</option>@endforeach`;
+    const roleOptionsHtml = `@foreach($approvalRoles ?? [] as $r)<option value="{{ $r->name }}">{{ e($r->name) }}</option>@endforeach`;
+
+    document.querySelectorAll('.workflow-type-select').forEach(select => {
+        select.addEventListener('change', function () {
+            const type = this.dataset.chainType;
+            const section = document.querySelector(`.custom-chain-section[data-chain-type="${type}"]`);
+            if (section) {
+                section.classList.toggle('d-none', this.value !== 'custom_chain');
+            }
+        });
+    });
+
+    function reindexApprovalSteps(container, type) {
+        container.querySelectorAll('.approval-chain-step-row').forEach((row, idx) => {
+            const badge = row.querySelector('.step-order-badge');
+            if (badge) badge.textContent = idx + 1;
+            row.querySelectorAll('[name]').forEach(el => {
+                el.name = el.name.replace(new RegExp(`custom_approval_chain_${type}\\[\\d+\\]`), `custom_approval_chain_${type}[${idx}]`);
+            });
+        });
+    }
+
+    document.querySelectorAll('.add-approval-step-btn').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const type = this.dataset.chainType;
+            const container = document.querySelector(`.approval-chain-steps-container[data-chain-type="${type}"]`);
+            if (!container) return;
+            const idx = container.querySelectorAll('.approval-chain-step-row').length;
+            const row = document.createElement('div');
+            row.className = 'd-flex flex-wrap align-items-center gap-2 p-2 rounded border approval-chain-step-row';
+            row.innerHTML = `
+                <div>
+                    <span class="badge bg-primary rounded-pill step-order-badge">${idx + 1}</span>
+                </div>
+                <div class="flex-grow-1" style="min-width: 180px;">
+                    <input type="text" class="form-control form-control-sm" name="custom_approval_chain_${type}[${idx}][step_name]" placeholder="{{ __('Step Title (e.g. Academic Supervisor)') }}">
+                </div>
+                <div style="min-width: 140px;">
+                    <select class="form-select form-select-sm step-approver-type" name="custom_approval_chain_${type}[${idx}][approver_type]">
+                        <option value="user" selected>{{ __('Specific User') }}</option>
+                        <option value="role">{{ __('Role') }}</option>
+                    </select>
+                </div>
+                <div class="flex-grow-1" style="min-width: 220px;">
+                    <select class="form-select form-select-sm step-user-select" name="custom_approval_chain_${type}[${idx}][approver_user_id]">
+                        <option value="">{{ __('-- Select User --') }}</option>
+                        ${userOptionsHtml}
+                    </select>
+                    <select class="form-select form-select-sm step-role-select d-none" name="custom_approval_chain_${type}[${idx}][approver_role_name]">
+                        <option value="">{{ __('-- Select Role --') }}</option>
+                        ${roleOptionsHtml}
+                    </select>
+                </div>
+                <div>
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-approval-step-btn" title="{{ __('Remove') }}">
+                        <i class="bx bx-trash"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+        });
+    });
+
+    document.querySelectorAll('.approval-chain-steps-container').forEach(container => {
+        const type = container.dataset.chainType;
+        container.addEventListener('change', function (e) {
+            if (e.target.classList.contains('step-approver-type')) {
+                const row = e.target.closest('.approval-chain-step-row');
+                const isRole = e.target.value === 'role';
+                row.querySelector('.step-user-select')?.classList.toggle('d-none', isRole);
+                row.querySelector('.step-role-select')?.classList.toggle('d-none', !isRole);
+            }
+        });
+
+        container.addEventListener('click', function (e) {
+            const btn = e.target.closest('.remove-approval-step-btn');
+            if (btn) {
+                btn.closest('.approval-chain-step-row')?.remove();
+                reindexApprovalSteps(container, type);
+            }
+        });
+    });
 });
 </script>
 @endsection

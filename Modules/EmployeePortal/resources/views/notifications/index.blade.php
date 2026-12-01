@@ -79,9 +79,7 @@ const CSRF_TOKEN = '{{ csrf_token() }}';
  * Handle notification card click: follow redirect if action URL exists
  */
 function handleNotificationClick(id, actionUrl) {
-    if (actionUrl && actionUrl.length > 0) {
-        window.location.href = actionUrl;
-    }
+    // Stay on notifications page without redirecting
 }
 
 /**

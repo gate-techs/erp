@@ -239,6 +239,7 @@ class PermissionRequestController extends Controller
 
         try {
             $permission = $this->permissionService->createPermissionRequest($request->validated(), Auth::id() ?? 1);
+            app(\Modules\HR\Services\ApprovalChainService::class)->initializeChain($permission, 'permission');
 
             return response()->json([
                 'success' => true,
@@ -332,6 +333,23 @@ class PermissionRequestController extends Controller
         abort_if(! auth()->user()->can('hr.permissions.approve'), 403);
 
         try {
+            $permissionModel = \Modules\HR\Models\PermissionRequest::findOrFail($id);
+            if ($permissionModel->approvalSteps()->where('status', 'pending')->exists()) {
+                $result = app(\Modules\HR\Services\ApprovalChainService::class)->approveStep(
+                    $permissionModel,
+                    auth()->user(),
+                    $request->input('notes')
+                );
+
+                return response()->json([
+                    'success' => true,
+                    'message' => $result['completed']
+                        ? __('Permission request fully approved.')
+                        : __('Approval step recorded and forwarded to the next approver.'),
+                    'data'    => $permissionModel->fresh('approvalSteps'),
+                ]);
+            }
+
             $role       = $request->get('role', 'hr');
             $permission = $this->permissionService->approvePermissionRequest($id, Auth::id() ?? 1, $role);
 
@@ -360,6 +378,21 @@ class PermissionRequestController extends Controller
             $reason = $request->input('rejection_reason');
             if (empty($reason)) {
                 return response()->json(['success' => false, 'message' => __('Rejection reason is required.')], 422);
+            }
+
+            $permissionModel = \Modules\HR\Models\PermissionRequest::findOrFail($id);
+            if ($permissionModel->approvalSteps()->where('status', 'pending')->exists()) {
+                app(\Modules\HR\Services\ApprovalChainService::class)->rejectStep(
+                    $permissionModel,
+                    auth()->user(),
+                    $reason
+                );
+
+                return response()->json([
+                    'success' => true,
+                    'message' => __('Permission request rejected.'),
+                    'data'    => $permissionModel->fresh('approvalSteps'),
+                ]);
             }
 
             $permission = $this->permissionService->rejectPermissionRequest($id, $reason, Auth::id() ?? 1);

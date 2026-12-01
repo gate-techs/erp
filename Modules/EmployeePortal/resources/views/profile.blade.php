@@ -97,6 +97,73 @@
             </div>
             <i class="bx {{ app()->getLocale() === 'ar' ? 'bx-chevron-left' : 'bx-chevron-right' }} portal-profile-item-chevron"></i>
         </a>
+
+        @php
+            $portalUser = auth()->user();
+            $roleNames = $portalUser ? $portalUser->getRoleNames()->toArray() : [];
+            $isApprover = $portalUser && (
+                $portalUser->can('portal.approvals.view') ||
+                $portalUser->hasRole('Super Admin') ||
+                \Modules\HR\Models\HrApprovalStep::where('approver_user_id', $portalUser->id)->exists() ||
+                (!empty($roleNames) && \Modules\HR\Models\HrApprovalStep::whereIn('approver_role_name', $roleNames)->exists())
+            );
+            $pendingApprovalsCount = 0;
+            if ($isApprover) {
+                $pendingApprovalsCount = \Modules\HR\Models\HrApprovalStep::where('status', 'pending')
+                    ->where(function ($q) use ($portalUser, $roleNames) {
+                        $q->where(function ($q2) use ($portalUser) {
+                            $q2->where('approver_type', 'user')->where('approver_user_id', $portalUser->id);
+                        });
+                        if (!empty($roleNames)) {
+                            $q->orWhere(function ($q2) use ($roleNames) {
+                                $q2->where('approver_type', 'role')->whereIn('approver_role_name', $roleNames);
+                            });
+                        }
+                    })
+                    ->get()
+                    ->filter(function ($step) {
+                        $minOrder = \Modules\HR\Models\HrApprovalStep::where('approvable_type', $step->approvable_type)
+                            ->where('approvable_id', $step->approvable_id)
+                            ->where('status', 'pending')
+                            ->min('step_order');
+                        return (int) $step->step_order === (int) $minOrder;
+                    })
+                    ->count();
+            }
+        @endphp
+        <!-- 3.4 Pending Approvals Inbox -->
+        @if($isApprover)
+        <a href="{{ route('portal.approvals.index') }}" class="portal-profile-item">
+            <div class="portal-profile-item-right">
+                <div class="portal-profile-item-icon icon-blue">
+                    <i class="bx bx-check-shield"></i>
+                </div>
+                <div>
+                    <h4 class="portal-profile-item-title">{{ __('Pending Approvals') }}</h4>
+                    <p class="portal-profile-item-subtitle">{{ __('Review and approve pending leave & permission requests') }}</p>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                @if($pendingApprovalsCount > 0)
+                    <span class="badge bg-danger rounded-pill">{{ $pendingApprovalsCount }}</span>
+                @endif
+                <i class="bx {{ app()->getLocale() === 'ar' ? 'bx-chevron-left' : 'bx-chevron-right' }} portal-profile-item-chevron"></i>
+            </div>
+        </a>
+        @else
+        <div class="portal-profile-item opacity-50" style="pointer-events: none; cursor: not-allowed;">
+            <div class="portal-profile-item-right">
+                <div class="portal-profile-item-icon icon-blue">
+                    <i class="bx bx-check-shield"></i>
+                </div>
+                <div>
+                    <h4 class="portal-profile-item-title">{{ __('Pending Approvals') }}</h4>
+                    <p class="portal-profile-item-subtitle">{{ __('Review and approve pending leave & permission requests') }}</p>
+                </div>
+            </div>
+            <i class="bx bx-lock-alt portal-profile-item-chevron text-muted"></i>
+        </div>
+        @endif
     </div>
 
     <!-- 4. Section: Documents, Certificates & Training -->
@@ -129,6 +196,73 @@
             </div>
             <i class="bx {{ app()->getLocale() === 'ar' ? 'bx-chevron-left' : 'bx-chevron-right' }} portal-profile-item-chevron"></i>
         </a>
+
+        @php
+            $portalUser = auth()->user();
+            $roleNames = $portalUser ? $portalUser->getRoleNames()->toArray() : [];
+            $isApprover = $portalUser && (
+                $portalUser->can('portal.approvals.view') ||
+                $portalUser->hasRole('Super Admin') ||
+                \Modules\HR\Models\HrApprovalStep::where('approver_user_id', $portalUser->id)->exists() ||
+                (!empty($roleNames) && \Modules\HR\Models\HrApprovalStep::whereIn('approver_role_name', $roleNames)->exists())
+            );
+            $pendingApprovalsCount = 0;
+            if ($isApprover) {
+                $pendingApprovalsCount = \Modules\HR\Models\HrApprovalStep::where('status', 'pending')
+                    ->where(function ($q) use ($portalUser, $roleNames) {
+                        $q->where(function ($q2) use ($portalUser) {
+                            $q2->where('approver_type', 'user')->where('approver_user_id', $portalUser->id);
+                        });
+                        if (!empty($roleNames)) {
+                            $q->orWhere(function ($q2) use ($roleNames) {
+                                $q2->where('approver_type', 'role')->whereIn('approver_role_name', $roleNames);
+                            });
+                        }
+                    })
+                    ->get()
+                    ->filter(function ($step) {
+                        $minOrder = \Modules\HR\Models\HrApprovalStep::where('approvable_type', $step->approvable_type)
+                            ->where('approvable_id', $step->approvable_id)
+                            ->where('status', 'pending')
+                            ->min('step_order');
+                        return (int) $step->step_order === (int) $minOrder;
+                    })
+                    ->count();
+            }
+        @endphp
+        <!-- 3.4 Pending Approvals Inbox -->
+        @if($isApprover)
+        <a href="{{ route('portal.approvals.index') }}" class="portal-profile-item">
+            <div class="portal-profile-item-right">
+                <div class="portal-profile-item-icon icon-blue">
+                    <i class="bx bx-check-shield"></i>
+                </div>
+                <div>
+                    <h4 class="portal-profile-item-title">{{ __('Pending Approvals') }}</h4>
+                    <p class="portal-profile-item-subtitle">{{ __('Review and approve pending leave & permission requests') }}</p>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                @if($pendingApprovalsCount > 0)
+                    <span class="badge bg-danger rounded-pill">{{ $pendingApprovalsCount }}</span>
+                @endif
+                <i class="bx {{ app()->getLocale() === 'ar' ? 'bx-chevron-left' : 'bx-chevron-right' }} portal-profile-item-chevron"></i>
+            </div>
+        </a>
+        @else
+        <div class="portal-profile-item opacity-50" style="pointer-events: none; cursor: not-allowed;">
+            <div class="portal-profile-item-right">
+                <div class="portal-profile-item-icon icon-blue">
+                    <i class="bx bx-check-shield"></i>
+                </div>
+                <div>
+                    <h4 class="portal-profile-item-title">{{ __('Pending Approvals') }}</h4>
+                    <p class="portal-profile-item-subtitle">{{ __('Review and approve pending leave & permission requests') }}</p>
+                </div>
+            </div>
+            <i class="bx bx-lock-alt portal-profile-item-chevron text-muted"></i>
+        </div>
+        @endif
     </div>
 
     <!-- 5. Section: Policies & Account Settings -->

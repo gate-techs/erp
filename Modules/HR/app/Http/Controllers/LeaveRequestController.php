@@ -227,6 +227,7 @@ class LeaveRequestController extends Controller
             }
 
             $leave = $this->leaveService->createLeaveRequest($data, Auth::id());
+            app(\Modules\HR\Services\ApprovalChainService::class)->initializeChain($leave, 'leave');
 
             return response()->json([
                 'success' => true,
@@ -324,6 +325,23 @@ class LeaveRequestController extends Controller
         abort_if(! auth()->user()->can('hr.leaves.approve'), 403);
 
         try {
+            $leaveModel = \Modules\HR\Models\LeaveRequest::findOrFail($id);
+            if ($leaveModel->approvalSteps()->where('status', 'pending')->exists()) {
+                $result = app(\Modules\HR\Services\ApprovalChainService::class)->approveStep(
+                    $leaveModel,
+                    auth()->user(),
+                    $request->input('notes')
+                );
+
+                return response()->json([
+                    'success' => true,
+                    'message' => $result['completed']
+                        ? __('Leave request fully approved.')
+                        : __('Approval step recorded and forwarded to the next approver.'),
+                    'data'    => $leaveModel->fresh('approvalSteps'),
+                ]);
+            }
+
             $role  = $request->get('role', 'hr');
             $leave = $this->leaveService->approveLeaveRequest($id, Auth::id() ?? 1, $role);
 
@@ -352,6 +370,21 @@ class LeaveRequestController extends Controller
             $request->validate([
                 'rejection_reason' => ['required', 'string', 'max:500'],
             ]);
+
+            $leaveModel = \Modules\HR\Models\LeaveRequest::findOrFail($id);
+            if ($leaveModel->approvalSteps()->where('status', 'pending')->exists()) {
+                app(\Modules\HR\Services\ApprovalChainService::class)->rejectStep(
+                    $leaveModel,
+                    auth()->user(),
+                    $request->input('rejection_reason')
+                );
+
+                return response()->json([
+                    'success' => true,
+                    'message' => __('Leave request rejected successfully.'),
+                    'data'    => $leaveModel->fresh('approvalSteps'),
+                ]);
+            }
 
             $leave = $this->leaveService->rejectLeaveRequest($id, Auth::id() ?? 1, $request->input('rejection_reason'));
 
