@@ -21,7 +21,7 @@
 
     @can('academic.withdrawal-requests.create')
     <div class="mt-3 mt-md-0 d-flex align-items-center gap-2">
-        <a href="{{ route('academic.withdrawal-requests.create') }}" class="btn btn-primary btn-sm d-flex align-items-center gap-2 shadow-sm">
+        <a href="{{ route('academic.withdrawal-requests.create') }}" class="btn btn-primary d-flex align-items-center justify-content-center gap-2 shadow-sm">
             <i class="icon-base bx bx-plus font-18"></i>
             <span>{{ __('Add Withdrawal Request') }}</span>
         </a>

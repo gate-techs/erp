@@ -162,9 +162,9 @@
     <!-- Fee Types Financial Distribution Bar Chart -->
     <div class="col-12 col-lg-7">
         <div class="card h-100 border-0 shadow-sm">
-            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+            <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
                 <h5 class="mb-0 fw-bold text-heading">{{ __('Fee Types Financial Distribution') }}</h5>
-                <span class="badge bg-label-primary rounded-pill">{{ count($feeTypesBreakdown) }} {{ __('Fee Types') }}</span>
+                <span class="badge bg-label-primary rounded-pill flex-shrink-0">{{ count($feeTypesBreakdown) }} {{ __('Fee Types') }}</span>
             </div>
             <div class="card-body">
                 <div id="feeTypesBarChart" style="min-height: 290px;"></div>
@@ -175,9 +175,9 @@
     <!-- Financial Collection Status Donut Chart -->
     <div class="col-12 col-lg-5">
         <div class="card h-100 border-0 shadow-sm">
-            <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+            <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
                 <h5 class="mb-0 fw-bold text-heading">{{ __('Financial Collection Status') }}</h5>
-                <span class="badge bg-label-success rounded-pill">{{ number_format($stats['collection_rate'], 1) }}%</span>
+                <span class="badge bg-label-success rounded-pill flex-shrink-0">{{ number_format($stats['collection_rate'], 1) }}%</span>
             </div>
             <div class="card-body d-flex flex-column justify-content-center">
                 <div id="collectionDonutChart" style="min-height: 240px;"></div>
@@ -204,9 +204,9 @@
      PERFORMANCE BY FEE TYPE TABLE
      ======================================================== -->
 <div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+    <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
         <h5 class="mb-0 fw-bold text-heading">{{ __('Performance by Fee Type') }}</h5>
-        <a href="{{ route('academic.fee-types.index') }}" class="btn btn-sm btn-label-primary">
+        <a href="{{ route('academic.fee-types.index') }}" class="btn btn-sm btn-label-primary text-nowrap flex-shrink-0">
             <i class="bx bx-cog me-1"></i>{{ __('Manage Fee Types') }}
         </a>
     </div>
@@ -263,12 +263,12 @@
      ======================================================== -->
 @if(!empty($overdueList) && count($overdueList) > 0)
 <div class="card border-0 shadow-sm">
-    <div class="card-header bg-transparent d-flex justify-content-between align-items-center py-3">
+    <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
         <div class="d-flex align-items-center gap-2">
             <i class="bx bx-alarm-exclamation text-danger fs-5"></i>
             <h5 class="mb-0 fw-bold text-heading">{{ __('Overdue & Due Installments') }}</h5>
         </div>
-        <span class="badge bg-label-danger">{{ count($overdueList) }}</span>
+        <span class="badge bg-label-danger flex-shrink-0">{{ count($overdueList) }}</span>
     </div>
     <div class="table-responsive text-nowrap">
         <table class="table table-hover">

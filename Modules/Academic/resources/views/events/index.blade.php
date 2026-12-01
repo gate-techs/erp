@@ -26,12 +26,12 @@
     </div>
 
     <div class="mt-3 mt-md-0 d-flex align-items-center gap-2">
-        <a href="{{ route('settings.general.event-types.index') }}" class="btn btn-label-secondary btn-sm d-flex align-items-center gap-2 shadow-sm">
+        <a href="{{ route('settings.general.event-types.index') }}" class="btn btn-label-secondary d-flex align-items-center justify-content-center gap-2 shadow-sm">
             <i class="icon-base bx bx-category font-18"></i>
             <span>{{ __('Event Types Settings') }}</span>
         </a>
         @can('academic.events.create')
-        <button type="button" id="btn_open_add_event" class="btn btn-primary btn-sm d-flex align-items-center gap-2 shadow-sm">
+        <button type="button" id="btn_open_add_event" class="btn btn-primary d-flex align-items-center justify-content-center gap-2 shadow-sm">
             <i class="icon-base bx bx-plus font-18"></i>
             <span>{{ __('Add New Event') }}</span>
         </button>

@@ -3,7 +3,6 @@
 @section('title', __('تقارير بيانات وملفات الموظفين'))
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
 
     <!-- Page Header & Action Buttons -->
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
@@ -677,6 +676,4 @@
             @include('hr::reports._pagination', ['records' => $records])
         </div>
     @endif
-
-</div>
 @endsection

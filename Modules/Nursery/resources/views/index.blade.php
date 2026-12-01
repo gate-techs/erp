@@ -23,7 +23,7 @@
     @can('nursery.create')
     <div class="mt-3 mt-md-0">
         <!-- Button that opens the Side Offcanvas matching the user's design -->
-        <button type="button" class="btn btn-primary btn-sm nursery-page-btn d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddNursery" aria-controls="offcanvasAddNursery">
+        <button type="button" class="btn btn-primary nursery-page-btn d-flex align-items-center justify-content-center gap-2 shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddNursery" aria-controls="offcanvasAddNursery">
             <i class="icon-base bx bx-plus font-18"></i>
             <span>{{ __('Add New') }}</span>
         </button>

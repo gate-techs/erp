@@ -517,6 +517,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const iti = intlTelInput(phoneInput, {
             initialCountry: initialCountry,
+            excludeCountries: ["il"],
             countrySearch: true,
             countrySelectorMode: "DROPDOWN",
             separateDialCode: false,

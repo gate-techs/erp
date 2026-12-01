@@ -23,7 +23,7 @@
 
     @can('academic.stages.create')
     <div class="mt-3 mt-md-0">
-        <button type="button" class="btn btn-primary btn-sm d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddAcademicStage" aria-controls="offcanvasAddAcademicStage">
+        <button type="button" class="btn btn-primary d-flex align-items-center justify-content-center gap-2 shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddAcademicStage" aria-controls="offcanvasAddAcademicStage">
             <i class="icon-base bx bx-plus font-18"></i>
             <span>{{ __('Add Academic Stage') }}</span>
         </button>

@@ -79,6 +79,7 @@
                     },
                     tooltip: {
                         theme: dark ? 'dark' : 'light',
+                        fillSeriesColor: false,
                         fixed: { enabled: false },
                         x: { show: false },
                         marker: { show: false }
@@ -107,6 +108,7 @@
                 },
                 tooltip: {
                     theme: dark ? 'dark' : 'light',
+                    fillSeriesColor: false,
                     style: { fontSize: '12.5px', fontFamily: 'inherit' }
                 },
                 legend: {
@@ -231,11 +233,15 @@
 
             if (!isPieOrDonut && !isRadial) {
                 const labelColor = dark ? '#94a3b8' : '#64748b';
-                if (merged.xaxis?.labels?.style && !options.xaxis?.labels?.style?.colors) {
-                    merged.xaxis.labels.style.colors = labelColor;
+                if (!options.xaxis?.labels?.style?.colors) {
+                    merged.xaxis = merged.xaxis || {};
+                    merged.xaxis.labels = merged.xaxis.labels || {};
+                    merged.xaxis.labels.style = Object.assign({}, merged.xaxis.labels.style || {}, { colors: labelColor });
                 }
-                if (merged.yaxis?.labels?.style && !options.yaxis?.labels?.style?.colors) {
-                    merged.yaxis.labels.style.colors = labelColor;
+                if (!options.yaxis?.labels?.style?.colors) {
+                    merged.yaxis = merged.yaxis || {};
+                    merged.yaxis.labels = merged.yaxis.labels || {};
+                    merged.yaxis.labels.style = Object.assign({}, merged.yaxis.labels.style || {}, { colors: labelColor });
                 }
             }
 

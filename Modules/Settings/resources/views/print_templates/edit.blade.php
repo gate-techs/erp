@@ -350,8 +350,9 @@
                         <div class="tab-pane fade" id="tab-signatures" role="tabpanel">
                             <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                                 <h6 class="fw-semibold text-heading mb-0">{{ __('Signature Boxes (خانات التوقيع والاعتماد)') }}</h6>
-                                <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddSignature">
-                                    <i class="icon-base bx bx-plus font-16"></i> {{ __('Add Signature') }}
+                                <button type="button" class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center gap-2" id="btnAddSignature">
+                                    <i class="icon-base bx bx-plus font-18"></i>
+                                    <span>{{ __('Add Signature') }}</span>
                                 </button>
                             </div>
 

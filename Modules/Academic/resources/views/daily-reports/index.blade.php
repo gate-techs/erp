@@ -21,7 +21,7 @@
 
     @can('academic.daily-reports.create')
     <div class="mt-3 mt-md-0 d-flex align-items-center gap-2">
-        <a class="btn btn-primary btn-sm d-flex align-items-center gap-2 shadow-sm" href="{{ route('academic.daily-reports.create') }}">
+        <a class="btn btn-primary d-flex align-items-center justify-content-center gap-2 shadow-sm" href="{{ route('academic.daily-reports.create') }}">
             <i class="icon-base bx bx-plus font-18"></i>
             <span>{{ __('Add Daily Report') }}</span>
         </a>

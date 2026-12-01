@@ -888,23 +888,44 @@
                 },
                 series: hasSysData ? sysSeries : [1],
                 labels: hasSysData ? sysLabels : ["{{ __('No data found') }}"],
-                colors: hasSysData ? ['#10b981', primaryColor, '#06b6d4', '#f59e0b', '#14b8a6', '#8b5cf6'] : ['#e2e8f0'],
+                colors: hasSysData ? ['#10b981', '#6366f1', '#06b6d4', '#f59e0b', '#14b8a6', '#8b5cf6'] : ['#e2e8f0'],
                 plotOptions: {
                     pie: {
                         donut: {
                             size: '72%',
                             labels: {
                                 show: true,
+                                name: {
+                                    show: true,
+                                    fontSize: '12px',
+                                    fontWeight: 600,
+                                    offsetY: -4
+                                },
+                                value: {
+                                    show: true,
+                                    fontSize: '20px',
+                                    fontWeight: 700,
+                                    offsetY: 4,
+                                    formatter: val => Number(val).toLocaleString()
+                                },
                                 total: {
                                     show: true,
                                     label: "{{ __('Records') }}",
+                                    fontSize: '12px',
+                                    fontWeight: 600,
                                     formatter: function (w) {
                                         if (!hasSysData) return '0';
-                                        return w.globals.seriesTotals.reduce((a, b) => a + b, 0);
+                                        return w.globals.seriesTotals.reduce((a, b) => a + b, 0).toLocaleString();
                                     }
                                 }
                             }
                         }
+                    }
+                },
+                tooltip: {
+                    fillSeriesColor: false,
+                    y: {
+                        formatter: val => Number(val).toLocaleString()
                     }
                 },
                 dataLabels: { enabled: false },

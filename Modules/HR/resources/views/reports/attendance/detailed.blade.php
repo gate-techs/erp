@@ -3,7 +3,6 @@
 @section('title', __('Detailed Attendance Report'))
 
 @section('content')
-<div class="container-xxl flex-grow-1 container-p-y">
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
         <div>
             <h4 class="report-page-title fw-bold py-1 mb-0">
@@ -92,9 +91,9 @@
     <style>
         .attendance-matrix-scroll-box {
             overflow-x: auto;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--bs-border-color, #e2e8f0);
             border-radius: 0.5rem;
-            background: #fff;
+            background: var(--bs-paper-bg, #fff);
         }
         table.matrix-attendance-table {
             width: 100%;
@@ -104,19 +103,19 @@
         }
         table.matrix-attendance-table th,
         table.matrix-attendance-table td {
-            border-bottom: 1px solid #edf2f7;
-            border-inline-end: 1px solid #f1f5f9;
+            border-bottom: 1px solid var(--bs-border-color, #edf2f7);
+            border-inline-end: 1px solid var(--bs-border-color, #f1f5f9);
             padding: 8px 6px;
             text-align: center;
             vertical-align: middle;
         }
         table.matrix-attendance-table tbody tr:hover td {
-            background-color: #f8fafc;
+            background-color: rgba(var(--bs-primary-rgb), 0.04);
         }
         table.matrix-attendance-table thead th {
-            background: #f8fafc;
+            background: var(--bs-tertiary-bg, #f8fafc);
             font-weight: 700;
-            color: #334155;
+            color: var(--bs-heading-color, #334155);
             padding: 8px 6px;
         }
         table.matrix-attendance-table th.col-sticky-emp,
@@ -124,16 +123,16 @@
             position: sticky;
             inset-inline-start: 0;
             z-index: 2;
-            background: #fff;
+            background: var(--bs-paper-bg, #fff);
             min-width: 260px;
             max-width: 280px;
             text-align: start;
             padding: 10px 14px;
-            border-inline-end: 2px solid #e2e8f0;
+            border-inline-end: 2px solid var(--bs-border-color, #e2e8f0);
         }
         table.matrix-attendance-table thead th.col-sticky-emp {
             z-index: 3;
-            background: #f8fafc;
+            background: var(--bs-tertiary-bg, #f8fafc);
         }
         table.matrix-attendance-table th.col-matrix-day,
         table.matrix-attendance-table td.col-matrix-day {
@@ -155,6 +154,29 @@
         table.matrix-attendance-table td.cell-leave {
             background-color: #eff6ff;
         }
+        [data-bs-theme="dark"] table.matrix-attendance-table tbody tr:hover td {
+            background-color: rgba(255, 255, 255, 0.04) !important;
+        }
+        [data-bs-theme="dark"] table.matrix-attendance-table thead th,
+        [data-bs-theme="dark"] table.matrix-attendance-table thead th.col-sticky-emp {
+            background: #232836 !important;
+            color: #e2e8f0 !important;
+        }
+        [data-bs-theme="dark"] table.matrix-attendance-table td.cell-rest-day {
+            background-color: rgba(148, 163, 184, 0.06);
+        }
+        [data-bs-theme="dark"] table.matrix-attendance-table td.cell-absent {
+            background-color: rgba(239, 68, 68, 0.12);
+        }
+        [data-bs-theme="dark"] table.matrix-attendance-table td.cell-present {
+            background-color: rgba(16, 185, 129, 0.12);
+        }
+        [data-bs-theme="dark"] table.matrix-attendance-table td.cell-late {
+            background-color: rgba(245, 158, 11, 0.12);
+        }
+        [data-bs-theme="dark"] table.matrix-attendance-table td.cell-leave {
+            background-color: rgba(59, 130, 246, 0.14);
+        }
         .time-pill {
             display: inline-flex;
             flex-direction: column;
@@ -170,12 +192,16 @@
             font-weight: 700;
         }
         .time-pill .t-out {
-            color: #475569;
+            color: var(--bs-secondary-color, #475569);
             font-weight: 500;
         }
         table.matrix-attendance-table th.today-highlight {
             background: #fef3c7 !important;
             color: #92400e !important;
+        }
+        [data-bs-theme="dark"] table.matrix-attendance-table th.today-highlight {
+            background: rgba(245, 158, 11, 0.2) !important;
+            color: #fbbf24 !important;
         }
         .emp-card-layout {
             display: flex;
@@ -186,8 +212,8 @@
             width: 32px;
             height: 32px;
             border-radius: 50%;
-            background: #e2e8f0;
-            color: #334155;
+            background: var(--bs-secondary-bg, #e2e8f0);
+            color: var(--bs-heading-color, #334155);
             font-weight: 700;
             display: flex;
             align-items: center;
@@ -197,19 +223,19 @@
         }
         .emp-card-name {
             font-weight: 600;
-            color: #1e293b;
+            color: var(--bs-heading-color, #1e293b);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
         .emp-card-sub {
             font-size: 11px;
-            color: #64748b;
+            color: var(--bs-secondary-color, #64748b);
         }
         .sym-present-check { color: #16a34a; font-weight: 700; font-size: 14px; }
         .sym-absent-cross { color: #dc2626; font-weight: 700; font-size: 13px; }
         .sym-restday-box { color: #94a3b8; font-size: 10px; line-height: 1.1; }
-        .sym-future-dash { color: #cbd5e1; }
+        .sym-future-dash { color: var(--bs-secondary-color, #cbd5e1); }
         .cell-times {
             display: flex;
             flex-direction: column;
@@ -221,6 +247,9 @@
         }
         .cell-time-in { color: #15803d; font-weight: 600; }
         .cell-time-out { color: #1d4ed8; font-weight: 600; }
+        [data-bs-theme="dark"] .cell-time-in,
+        [data-bs-theme="dark"] .time-pill .t-in { color: #34d399; }
+        [data-bs-theme="dark"] .cell-time-out { color: #60a5fa; }
     </style>
 
     <div class="card border-0 shadow-sm">
@@ -361,5 +390,4 @@
             </div>
         </div>
     </div>
-</div>
 @endsection

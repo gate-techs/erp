@@ -94,18 +94,25 @@
             padding: 1rem !important;
         }
 
-        /* Card headers: title block + badges/actions wrap instead of overflowing */
+        /* Card headers: title block + badges/actions wrap cleanly without inflating height */
         .hr-odoo-card > .card-header {
-            flex-wrap: wrap;
-            gap: 0.75rem;
+            flex-wrap: wrap !important;
+            gap: 0.75rem !important;
             padding: 0.875rem 1rem !important;
         }
         .hr-odoo-card > .card-header > :first-child {
-            flex: 1 1 14rem;
+            flex: 1 1 auto !important;
             min-width: 0;
+        }
+        .hr-odoo-card > .card-header.flex-column > :first-child {
+            flex: 0 0 auto !important;
+            width: 100%;
         }
         .hr-odoo-card > .card-header > :not(:first-child) {
             flex-wrap: wrap;
+        }
+        .hr-odoo-card > .card-header.flex-column > :not(:first-child) {
+            width: 100%;
         }
         .hr-odoo-card > .card-header .stat-icon-wrapper {
             width: 38px;
@@ -154,11 +161,64 @@
         }
     }
 
+    /* Pastel & Semantic Helpers (Light + Dark Mode) */
+    .hr-text-amber { color: #b45309; }
+    .hr-text-teal  { color: #008784; }
+    .hr-icon-amber { background-color: #fef8ee; color: #f59e0b; }
+    .hr-icon-teal  { background-color: #e6f6f6; color: #00A09D; }
+    .hr-icon-green { background-color: #ecfdf5; color: #10b981; }
+    .hr-icon-rose  { background-color: #fef2f2; color: #ef4444; }
+    .hr-badge-amber { background-color: #fef8ee; color: #b45309; border: 1px solid #fde68a; }
+    .hr-badge-teal  { background-color: #e6f6f6; color: #008784; border: 1px solid #bfe8e7; }
+    .hr-badge-green { background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .hr-tile-green { background-color: #ecfdf5; border: 1px solid #d1fae5; }
+    .hr-tile-amber { background-color: #fef8ee; border: 1px solid #fde68a; }
+    .hr-tile-rose  { background-color: #fef2f2; border: 1px solid #fecaca; }
+    .hr-tile-teal  { background-color: #e6f6f6; border: 1px solid #bfe8e7; }
+
     /* Dark Mode Overrides for HR Dashboard */
     [data-bs-theme="dark"] {
         --odoo-purple: var(--erp-dark-accent, #93c5fd);
         --odoo-dark: #f1f5f9;
         --odoo-border: rgba(255, 255, 255, 0.08);
+    }
+    [data-bs-theme="dark"] .hr-text-amber { color: #fbbf24 !important; }
+    [data-bs-theme="dark"] .hr-text-teal  { color: #2dd4bf !important; }
+    [data-bs-theme="dark"] .hr-icon-amber,
+    [data-bs-theme="dark"] .hr-badge-amber,
+    [data-bs-theme="dark"] .hr-tile-amber {
+        background-color: rgba(245, 158, 11, 0.14) !important;
+        color: #fbbf24 !important;
+        border-color: rgba(245, 158, 11, 0.28) !important;
+    }
+    [data-bs-theme="dark"] .hr-icon-teal,
+    [data-bs-theme="dark"] .hr-badge-teal,
+    [data-bs-theme="dark"] .hr-tile-teal {
+        background-color: rgba(20, 184, 166, 0.14) !important;
+        color: #2dd4bf !important;
+        border-color: rgba(20, 184, 166, 0.28) !important;
+    }
+    [data-bs-theme="dark"] .hr-icon-green,
+    [data-bs-theme="dark"] .hr-badge-green,
+    [data-bs-theme="dark"] .hr-tile-green {
+        background-color: rgba(16, 185, 129, 0.14) !important;
+        color: #34d399 !important;
+        border-color: rgba(16, 185, 129, 0.28) !important;
+    }
+    [data-bs-theme="dark"] .hr-icon-rose,
+    [data-bs-theme="dark"] .hr-tile-rose {
+        background-color: rgba(239, 68, 68, 0.14) !important;
+        color: #f87171 !important;
+        border-color: rgba(239, 68, 68, 0.28) !important;
+    }
+    [data-bs-theme="dark"] .border-top-accent-purple {
+        border-top-color: var(--erp-dark-accent, #7dd3fc) !important;
+    }
+    [data-bs-theme="dark"] .hr-odoo-card .progress-bar.bg-primary {
+        background-color: var(--erp-dark-accent, #7dd3fc) !important;
+    }
+    [data-bs-theme="dark"] .btn-odoo-primary {
+        border-color: rgba(255, 255, 255, 0.16) !important;
     }
     [data-bs-theme="dark"] .hr-header-box,
     [data-bs-theme="dark"] .hr-stat-card,
@@ -202,7 +262,7 @@
     <div class="d-flex align-items-center justify-content-between flex-wrap flex-lg-nowrap gap-3">
         <!-- Title & Subtitle on One Line -->
         <div class="d-flex align-items-center gap-3">
-            <div class="avatar avatar-sm rounded-circle d-flex align-items-center justify-content-center" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary);">
+            <div class="avatar avatar-sm rounded-circle d-flex align-items-center justify-content-center bg-label-primary">
                 <i class="bx bx-home-circle font-22"></i>
             </div>
             <div>
@@ -220,21 +280,21 @@
 
         <!-- 4 Action Buttons: one line on large screens, wrap evenly on smaller ones -->
         <div class="d-flex align-items-center flex-wrap flex-lg-nowrap gap-2 hr-header-actions">
-            <a href="{{ route('hr.attendances.index') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 px-3 py-2 rounded-2">
-                <i class="bx bx-time-five font-16"></i>
-                <span class="font-13">{{ __('Record Attendance') }}</span>
+            <a href="{{ route('hr.attendances.index') }}" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2 rounded-2">
+                <i class="icon-base bx bx-time-five font-18"></i>
+                <span>{{ __('Record Attendance') }}</span>
             </a>
-            <a href="{{ route('hr.leaves.index') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 px-3 py-2 rounded-2">
-                <i class="bx bx-calendar-event font-16"></i>
-                <span class="font-13">{{ __('Leave Requests') }}</span>
+            <a href="{{ route('hr.leaves.index') }}" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2 rounded-2">
+                <i class="icon-base bx bx-calendar-event font-18"></i>
+                <span>{{ __('Leave Requests') }}</span>
             </a>
-            <a href="{{ route('hr.job-requisitions.create') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 px-3 py-2 rounded-2">
-                <i class="bx bx-briefcase font-16"></i>
-                <span class="font-13">{{ __('New Requisition') }}</span>
+            <a href="{{ route('hr.job-requisitions.create') }}" class="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2 rounded-2">
+                <i class="icon-base bx bx-briefcase font-18"></i>
+                <span>{{ __('New Requisition') }}</span>
             </a>
-            <a href="{{ route('hr.employees.create') }}" class="btn btn-sm btn-odoo-primary d-inline-flex align-items-center gap-1 px-3 py-2 rounded-2 shadow-sm">
-                <i class="bx bx-user-plus font-16"></i>
-                <span class="font-13 fw-semibold">{{ __('Add Employee') }}</span>
+            <a href="{{ route('hr.employees.create') }}" class="btn btn-odoo-primary d-inline-flex align-items-center justify-content-center gap-2 rounded-2 shadow-sm">
+                <i class="icon-base bx bx-user-plus font-18"></i>
+                <span class="fw-semibold">{{ __('Add Employee') }}</span>
             </a>
         </div>
     </div>
@@ -248,9 +308,9 @@
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
                     <span class="text-muted small fw-semibold d-block mb-1">{{ __('Today Attendance') }}</span>
-                    <h3 class="fw-bold mb-0" style="color: #b45309;">{{ $attendanceRate }}%</h3>
+                    <h3 class="fw-bold mb-0 hr-text-amber">{{ $attendanceRate }}%</h3>
                 </div>
-                <div class="stat-icon-wrapper" style="background-color: #fef8ee; color: #f59e0b;">
+                <div class="stat-icon-wrapper hr-icon-amber">
                     <i class="bx bx-time font-22"></i>
                 </div>
             </div>
@@ -268,15 +328,15 @@
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
                     <span class="text-muted small fw-semibold d-block mb-1">{{ __('Leaves & Absences') }}</span>
-                    <h3 class="fw-bold mb-0" style="color: #008784;">{{ $attendance['on_leave_today_count'] }}</h3>
+                    <h3 class="fw-bold mb-0 hr-text-teal">{{ $attendance['on_leave_today_count'] }}</h3>
                 </div>
-                <div class="stat-icon-wrapper" style="background-color: #e6f6f6; color: #00A09D;">
+                <div class="stat-icon-wrapper hr-icon-teal">
                     <i class="bx bx-calendar-minus font-22"></i>
                 </div>
             </div>
             <div class="pt-2 border-top d-flex align-items-center justify-content-between small text-muted">
                 <span>{{ __('On Leave Today') }}: <strong class="text-heading">{{ $attendance['on_leave_today_count'] }}</strong></span>
-                <span>{{ __('Pending Requests') }}: <strong style="color: #00A09D;">{{ $pendingActions['leaves']['count'] }}</strong></span>
+                <span>{{ __('Pending Requests') }}: <strong class="hr-text-teal">{{ $pendingActions['leaves']['count'] }}</strong></span>
             </div>
         </div>
     </div>
@@ -287,9 +347,9 @@
             <div class="d-flex align-items-start justify-content-between mb-2">
                 <div>
                     <span class="text-muted small fw-semibold d-block mb-1">{{ __('Job Requisitions') }}</span>
-                    <h3 class="fw-bold mb-0" style="color: var(--bs-primary);">{{ $requisitionMetrics['total'] }}</h3>
+                    <h3 class="fw-bold mb-0 text-primary">{{ $requisitionMetrics['total'] }}</h3>
                 </div>
-                <div class="stat-icon-wrapper" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary);">
+                <div class="stat-icon-wrapper bg-label-primary">
                     <i class="bx bx-briefcase font-22"></i>
                 </div>
             </div>
@@ -308,7 +368,7 @@
                     <span class="text-muted small fw-semibold d-block mb-1">{{ __('Total Workforce') }}</span>
                     <h3 class="fw-bold mb-0 text-success">{{ $workforce['total_employees'] }}</h3>
                 </div>
-                <div class="stat-icon-wrapper" style="background-color: #ecfdf5; color: #10b981;">
+                <div class="stat-icon-wrapper hr-icon-green">
                     <i class="bx bx-group font-22"></i>
                 </div>
             </div>
@@ -331,7 +391,7 @@
                         <small class="font-12 text-muted fw-normal">{{ $settingCurrency }}</small>
                     </h4>
                 </div>
-                <div class="stat-icon-wrapper" style="background-color: #fef2f2; color: #ef4444;">
+                <div class="stat-icon-wrapper hr-icon-rose">
                     <i class="bx bx-wallet font-22"></i>
                 </div>
             </div>
@@ -347,7 +407,7 @@
 <div class="card hr-odoo-card border-0 shadow-sm mb-4 rounded-3">
     <div class="card-header bg-transparent border-bottom py-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-2">
-            <div class="stat-icon-wrapper" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary);">
+            <div class="stat-icon-wrapper bg-label-primary">
                 <i class="bx bx-briefcase font-20"></i>
             </div>
             <div>
@@ -359,31 +419,30 @@
         <div class="d-flex flex-wrap align-items-center gap-2">
             <div class="d-flex align-items-center gap-1 border rounded-3 px-3 py-1 bg-light small">
                 <span class="text-muted">{{ __('Needed Headcount') }}:</span>
-                <strong style="color: var(--bs-primary);">{{ $requisitionMetrics['total_headcount'] }}</strong>
+                <strong class="text-primary">{{ $requisitionMetrics['total_headcount'] }}</strong>
                 <span class="text-muted mx-1">|</span>
                 <span class="text-muted">{{ __('Hired') }}:</span>
                 <strong class="text-success">{{ $requisitionMetrics['total_hired'] }}</strong>
             </div>
 
-            <a href="{{ route('hr.job-requisitions.create') }}" class="btn btn-sm btn-odoo-primary rounded-2 d-flex align-items-center gap-1 shadow-sm">
-                <i class="bx bx-plus font-16"></i>
+            <a href="{{ route('hr.job-requisitions.create') }}" class="btn btn-odoo-primary rounded-2 d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                <i class="icon-base bx bx-plus font-18"></i>
                 <span>{{ __('New Requisition') }}</span>
             </a>
 
-            <a href="{{ route('hr.job-requisitions.index') }}" class="btn btn-sm btn-outline-secondary rounded-2">
+            <a href="{{ route('hr.job-requisitions.index') }}" class="btn btn-outline-secondary rounded-2">
                 {{ __('View All') }} &rarr;
             </a>
         </div>
     </div>
 
-    <!-- Status Badges Bar -->
     <div class="p-3 bg-light border-bottom d-flex flex-wrap align-items-center gap-2 font-13">
         <span class="text-muted fw-semibold me-2">{{ __('Requisition Status') }}:</span>
-        <span class="badge px-3 py-2 rounded-pill d-flex align-items-center gap-1" style="background-color: #fef8ee; color: #b45309; border: 1px solid #fde68a;">
+        <span class="badge hr-badge-amber px-3 py-2 rounded-pill d-flex align-items-center gap-1">
             <i class="bx bx-time-five font-14"></i>
             <span>{{ __('Pending Approval') }}: {{ $requisitionMetrics['pending_approval'] }}</span>
         </span>
-        <span class="badge px-3 py-2 rounded-pill d-flex align-items-center gap-1" style="background-color: #e6f6f6; color: #008784; border: 1px solid #bfe8e7;">
+        <span class="badge hr-badge-teal px-3 py-2 rounded-pill d-flex align-items-center gap-1">
             <i class="bx bx-check font-14"></i>
             <span>{{ __('Approved') }}: {{ $requisitionMetrics['approved'] }}</span>
         </span>
@@ -391,7 +450,7 @@
             <i class="bx bx-user-voice font-14"></i>
             <span>{{ __('In Recruitment') }}: {{ $requisitionMetrics['in_recruitment'] }}</span>
         </span>
-        <span class="badge px-3 py-2 rounded-pill d-flex align-items-center gap-1" style="background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
+        <span class="badge hr-badge-green px-3 py-2 rounded-pill d-flex align-items-center gap-1">
             <i class="bx bx-check-double font-14"></i>
             <span>{{ __('Fulfilled') }}: {{ $requisitionMetrics['fulfilled'] }}</span>
         </span>
@@ -470,7 +529,7 @@
 <div class="card hr-odoo-card border-0 shadow-sm mb-4 rounded-3">
     <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between">
         <div class="d-flex align-items-center gap-2">
-            <div class="stat-icon-wrapper" style="background-color: #fef8ee; color: #f59e0b;">
+            <div class="stat-icon-wrapper hr-icon-amber">
                 <i class="bx bx-time font-22"></i>
             </div>
             <div>
@@ -479,7 +538,7 @@
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
-            <span class="badge px-3 py-2 rounded-pill font-13" style="background-color: #fef8ee; color: #b45309; border: 1px solid #fde68a;">
+            <span class="badge hr-badge-amber px-3 py-2 rounded-pill font-13">
                 {{ __('Attendance Rate') }}: <strong>{{ $attendanceRate }}%</strong>
             </span>
             <a href="{{ route('hr.attendances.index') }}" class="btn btn-sm btn-outline-secondary rounded-2">
@@ -500,29 +559,29 @@
             <div class="col-12 col-md-4 border-end">
                 <div class="d-flex flex-column gap-2">
                     <!-- Present on time -->
-                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3" style="background-color: #ecfdf5; border: 1px solid #d1fae5;">
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 hr-tile-green">
                         <span class="d-flex align-items-center gap-2 font-13 fw-semibold text-success">
                             <i class="bx bx-check-circle font-18"></i> {{ __('Present on Time') }}
                         </span>
                         <span class="badge bg-success font-13 px-2 py-1 rounded-pill">{{ max(0, $attendance['today_present'] - $attendance['today_late']) }}</span>
                     </div>
                     <!-- Late -->
-                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3" style="background-color: #fef8ee; border: 1px solid #fde68a;">
-                        <span class="d-flex align-items-center gap-2 font-13 fw-semibold" style="color: #b45309;">
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 hr-tile-amber">
+                        <span class="d-flex align-items-center gap-2 font-13 fw-semibold hr-text-amber">
                             <i class="bx bx-alarm font-18"></i> {{ __('Late Check-in') }}
                         </span>
                         <span class="badge bg-warning font-13 px-2 py-1 rounded-pill">{{ $attendance['today_late'] }}</span>
                     </div>
                     <!-- Absent -->
-                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3" style="background-color: #fef2f2; border: 1px solid #fecaca;">
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 hr-tile-rose">
                         <span class="d-flex align-items-center gap-2 font-13 fw-semibold text-danger">
                             <i class="bx bx-x-circle font-18"></i> {{ __('Absent without Leave') }}
                         </span>
                         <span class="badge bg-danger font-13 px-2 py-1 rounded-pill">{{ $attendance['today_absent'] }}</span>
                     </div>
                     <!-- On Leave -->
-                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3" style="background-color: #e6f6f6; border: 1px solid #bfe8e7;">
-                        <span class="d-flex align-items-center gap-2 font-13 fw-semibold" style="color: #008784;">
+                    <div class="d-flex align-items-center justify-content-between p-2 rounded-3 hr-tile-teal">
+                        <span class="d-flex align-items-center gap-2 font-13 fw-semibold hr-text-teal">
                             <i class="bx bx-calendar-minus font-18"></i> {{ __('On Approved Leave') }}
                         </span>
                         <span class="badge font-13 px-2 py-1 rounded-pill text-white" style="background-color: #00A09D;">{{ $attendance['on_leave_today_count'] }}</span>
@@ -580,7 +639,7 @@
 <div class="card hr-odoo-card border-0 shadow-sm mb-4 rounded-3">
     <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between">
         <div class="d-flex align-items-center gap-2">
-            <div class="stat-icon-wrapper" style="background-color: #e6f6f6; color: #00A09D;">
+            <div class="stat-icon-wrapper hr-icon-teal">
                 <i class="bx bx-calendar-check font-22"></i>
             </div>
             <div>
@@ -589,7 +648,7 @@
             </div>
         </div>
         <div class="d-flex align-items-center gap-2">
-            <span class="badge px-3 py-2 rounded-pill font-12" style="background-color: #e6f6f6; color: #008784; border: 1px solid #bfe8e7;">
+            <span class="badge hr-badge-teal px-3 py-2 rounded-pill font-12">
                 {{ $attendance['on_leave_today_count'] }} {{ __('Staff on Leave') }}
             </span>
             <a href="{{ route('hr.leaves.index') }}" class="btn btn-sm btn-outline-secondary rounded-2">
@@ -616,7 +675,7 @@
                         <tr>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    <div class="avatar avatar-xs rounded-circle d-flex align-items-center justify-content-center" style="background-color: #e6f6f6; color: #008784;">
+                                    <div class="avatar avatar-xs rounded-circle d-flex align-items-center justify-content-center hr-icon-teal">
                                         <span class="font-10 fw-bold">{{ substr($leave->employee?->name ?? 'E', 0, 2) }}</span>
                                     </div>
                                     <div>
@@ -630,7 +689,7 @@
                                 <small class="text-muted font-11">{{ $leave->employee?->department?->name ?? '-' }}</small>
                             </td>
                             <td>
-                                <span class="badge font-11" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary); border: 1px solid #ebdbe5;">
+                                <span class="badge bg-label-primary font-11 border border-primary border-opacity-25">
                                     {{ $leave->leave_type?->label() ?? __('Leave') }}
                                 </span>
                             </td>
@@ -638,12 +697,12 @@
                                 <span class="font-12">{{ $leave->start_date?->format('Y-m-d') }} &rarr; {{ $leave->end_date?->format('Y-m-d') }}</span>
                             </td>
                             <td>
-                                <span class="badge bg-light text-dark font-12 fw-bold border">
+                                <span class="badge bg-label-secondary font-12 fw-bold">
                                     {{ $leave->days_count }} {{ __('Days') }}
                                 </span>
                             </td>
                             <td>
-                                <span class="badge font-12 fw-semibold" style="background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
+                                <span class="badge hr-badge-green font-12 fw-semibold">
                                     <i class="bx bx-calendar-check me-1"></i>{{ $leave->end_date?->addDay()->format('Y-m-d') }}
                                 </span>
                             </td>
@@ -671,7 +730,7 @@
 <div class="card hr-odoo-card border-0 shadow-sm mb-4 rounded-3">
     <div class="card-header bg-transparent border-bottom py-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
         <div class="d-flex align-items-center gap-2">
-            <div class="stat-icon-wrapper" style="background-color: #fef2f2; color: #ef4444;">
+            <div class="stat-icon-wrapper hr-icon-rose">
                 <i class="bx bx-bell font-20"></i>
             </div>
             <div>
@@ -729,13 +788,13 @@
                                     <small class="text-muted font-11">{{ $pl->employee?->department?->name ?? '-' }}</small>
                                 </td>
                                 <td>
-                                    <span class="badge font-11" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary); border: 1px solid #ebdbe5;">{{ $pl->leave_type?->label() ?? 'Leave' }}</span>
+                                    <span class="badge bg-label-primary font-11 border border-primary border-opacity-25">{{ $pl->leave_type?->label() ?? 'Leave' }}</span>
                                 </td>
                                 <td>
                                     <span class="font-12">{{ $pl->start_date?->format('Y-m-d') }} &rarr; {{ $pl->end_date?->format('Y-m-d') }}</span>
                                 </td>
                                 <td>
-                                    <span class="badge bg-light text-dark font-12 fw-bold border">{{ $pl->days_count }} {{ __('Days') }}</span>
+                                    <span class="badge bg-label-secondary font-12 fw-bold">{{ $pl->days_count }} {{ __('Days') }}</span>
                                 </td>
                                 <td>
                                     <span class="font-12 text-muted text-truncate d-inline-block" style="max-width: 220px;">{{ $pl->reason ?? '-' }}</span>
@@ -869,7 +928,7 @@
         <div class="card hr-odoo-card border-0 shadow-sm h-100 rounded-3">
             <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between py-3">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="stat-icon-wrapper" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary);">
+                    <div class="stat-icon-wrapper bg-label-primary">
                         <i class="bx bx-filter font-20"></i>
                     </div>
                     <div>
@@ -892,7 +951,7 @@
         <div class="card hr-odoo-card border-0 shadow-sm h-100 rounded-3">
             <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between py-3">
                 <div class="d-flex align-items-center gap-2">
-                    <div class="stat-icon-wrapper" style="background-color: #e6f6f6; color: #00A09D;">
+                    <div class="stat-icon-wrapper hr-icon-teal">
                         <i class="bx bx-pie-chart-alt font-20"></i>
                     </div>
                     <div>
@@ -900,18 +959,18 @@
                         <small class="text-muted">{{ __('Staff allocation by department') }}</small>
                     </div>
                 </div>
-                <span class="badge font-11 rounded-pill" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary); border: 1px solid #ebdbe5;">{{ $workforce['departments_count'] }} {{ __('Departments') }}</span>
+                <span class="badge bg-label-primary font-11 rounded-pill border border-primary border-opacity-25">{{ $workforce['departments_count'] }} {{ __('Departments') }}</span>
             </div>
             <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center">
                 <div id="departmentDonutChart" style="width: 100%; min-height: 240px;"></div>
                 
                 <div class="w-100 mt-3 pt-3 border-top">
                     <div class="d-flex justify-content-between small mb-1">
-                        <span><i class="bx bx-male" style="color: var(--bs-primary);"></i> {{ __('Male') }}: <strong>{{ $workforce['male_employees'] }}</strong> ({{ $maleRatio }}%)</span>
-                        <span><i class="bx bx-female" style="color: #00A09D;"></i> {{ __('Female') }}: <strong>{{ $workforce['female_employees'] }}</strong> ({{ $femaleRatio }}%)</span>
+                        <span><i class="bx bx-male text-primary"></i> {{ __('Male') }}: <strong>{{ $workforce['male_employees'] }}</strong> ({{ $maleRatio }}%)</span>
+                        <span><i class="bx bx-female hr-text-teal"></i> {{ __('Female') }}: <strong>{{ $workforce['female_employees'] }}</strong> ({{ $femaleRatio }}%)</span>
                     </div>
                     <div class="progress" style="height: 6px;">
-                        <div class="progress-bar" role="progressbar" style="width: {{ $maleRatio }}%; background-color: var(--bs-primary);"></div>
+                        <div class="progress-bar bg-primary" role="progressbar" style="width: {{ $maleRatio }}%;"></div>
                         <div class="progress-bar" role="progressbar" style="width: {{ $femaleRatio }}%; background-color: #00A09D;"></div>
                     </div>
                 </div>
@@ -927,10 +986,10 @@
         <div class="card hr-odoo-card border-0 shadow-sm h-100 rounded-3">
             <div class="card-header bg-transparent border-bottom d-flex align-items-center justify-content-between py-3">
                 <div class="d-flex align-items-center gap-2">
-                    <i class="bx bx-calendar-check font-20" style="color: var(--bs-primary);"></i>
+                    <i class="bx bx-calendar-check font-20 text-primary"></i>
                     <h6 class="mb-0 fw-bold">{{ __('Upcoming Scheduled Interviews') }}</h6>
                 </div>
-                <a href="{{ route('hr.interviews.index') }}" class="font-12 fw-semibold text-decoration-none" style="color: var(--bs-primary);">
+                <a href="{{ route('hr.interviews.index') }}" class="font-12 fw-semibold text-decoration-none text-primary">
                     {{ __('View All') }} &rarr;
                 </a>
             </div>
@@ -949,7 +1008,7 @@
                             <tr>
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
-                                        <div class="avatar avatar-xs rounded-circle d-flex align-items-center justify-content-center" style="background-color: rgba(var(--bs-primary-rgb), 0.1); color: var(--bs-primary);">
+                                        <div class="avatar avatar-xs rounded-circle d-flex align-items-center justify-content-center bg-label-primary">
                                             <span class="font-10 fw-bold">{{ $interview->candidate?->initials ?? 'C' }}</span>
                                         </div>
                                         <div>
@@ -1011,7 +1070,7 @@
                             <tr>
                                 <td>
                                     <div class="d-flex align-items-center gap-2">
-                                        <div class="avatar avatar-xs rounded-circle d-flex align-items-center justify-content-center" style="background-color: #e6f6f6; color: #00A09D;">
+                                        <div class="avatar avatar-xs rounded-circle d-flex align-items-center justify-content-center hr-icon-teal">
                                             <span class="font-10 fw-bold">{{ $onb->candidate?->initials ?? 'C' }}</span>
                                         </div>
                                         <div>
@@ -1171,8 +1230,10 @@ document.addEventListener('DOMContentLoaded', function () {
             dataLabels: { enabled: false },
             legend: {
                 position: 'bottom',
-                fontSize: '11px',
-                markers: { radius: 12 }
+                height: 52,
+                fontSize: '12px',
+                markers: { radius: 12 },
+                itemMargin: { horizontal: 8, vertical: 4 }
             },
             plotOptions: {
                 pie: {

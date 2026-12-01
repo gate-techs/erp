@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Route;
     <div class="app-brand demo">
         <a href="{{url('/')}}" class="app-brand-link">
             <span class="app-brand-logo demo">
-                <img src="{{ $globalSetting?->logo_url ?? $globalSetting?->favicon_url ?? asset('assets/img/logo.svg') }}" alt="{{ $globalSetting?->site_name ?? config('variables.templateName') }}" style="max-height: 48px; max-width: 48px; object-fit: contain;">
+                <img src="{{ $globalSetting?->favicon_url ?? asset('assets/img/favicon/favicon.ico') }}" alt="{{ $globalSetting?->site_name ?? config('variables.templateName') }}" style="max-height: 40px; max-width: 40px; object-fit: contain;">
             </span>
             <span class="app-brand-text demo menu-text fw-bold ms-2">{{ $globalSetting?->site_name ?? config('variables.templateName') }}</span>
         </a>
@@ -19,6 +19,11 @@ use Illuminate\Support\Facades\Route;
 
     <div class="menu-divider mt-0"></div>
     <div class="menu-inner-shadow"></div>
+
+    @php
+    $currentRouteName = Route::currentRouteName() ?? '';
+    $activePath = \App\Helpers\MenuHelper::getActiveIndexPath($menuData[0]->menu ?? [], $currentRouteName);
+    @endphp
 
     <ul class="menu-inner py-1">
         @foreach ($menuData[0]->menu as $menu)
@@ -35,32 +40,9 @@ use Illuminate\Support\Facades\Route;
 
         {{-- active menu method --}}
         @php
-        $activeClass = null;
-        $currentRouteName = Route::currentRouteName() ?? '';
-
-        if ($currentRouteName === $menu->slug) {
-            $activeClass = 'active';
-        }
-        elseif (isset($menu->submenu)) {
-            $slugs = is_array($menu->slug) ? $menu->slug : [$menu->slug];
-            foreach ($slugs as $slug) {
-                if ($currentRouteName === $slug || str_starts_with($currentRouteName, $slug . '.')) {
-                    $activeClass = 'active open';
-                    break;
-                }
-            }
-        }
-        elseif (is_array($menu->slug)) {
-            foreach ($menu->slug as $slug) {
-                if ($currentRouteName === $slug || str_starts_with($currentRouteName, $slug . '.')) {
-                    $activeClass = 'active';
-                    break;
-                }
-            }
-        }
-        elseif ($menu->slug && ($currentRouteName === $menu->slug || str_starts_with($currentRouteName, $menu->slug . '.'))) {
-            $activeClass = 'active';
-        }
+        $isCurrentActive = !empty($activePath) && $activePath[0] === $loop->index;
+        $activeClass = $isCurrentActive ? (isset($menu->submenu) ? 'active open' : 'active') : null;
+        $activeSubPath = $isCurrentActive ? array_slice($activePath, 1) : [];
         @endphp
 
         {{-- main menu --}}
@@ -77,7 +59,7 @@ use Illuminate\Support\Facades\Route;
 
             {{-- submenu --}}
             @isset($menu->submenu)
-            @include('layouts.sections.menu.submenu',['menu' => $menu->submenu])
+            @include('layouts.sections.menu.submenu',['menu' => $menu->submenu, 'activeSubPath' => $activeSubPath])
             @endisset
         </li>
         @endif

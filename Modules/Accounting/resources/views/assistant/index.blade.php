@@ -66,8 +66,8 @@
 
                 <!-- Right / End: Fast Actions -->
                 <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                    <button type="button" class="btn btn-sm btn-primary rounded-pill d-flex align-items-center gap-1 py-1 px-3 ai-btn-new-chat" id="btn-new-chat">
-                        <i class="bx bx-plus-circle font-16"></i>
+                    <button type="button" class="btn btn-primary rounded-pill d-flex align-items-center justify-content-center gap-2 px-3 ai-btn-new-chat" id="btn-new-chat">
+                        <i class="icon-base bx bx-plus-circle font-18"></i>
                         <span class="d-none d-sm-inline">{{ __('محادثة جديدة') }}</span>
                     </button>
                     <button type="button" class="btn btn-sm btn-icon btn-outline-secondary rounded-circle" id="btn-export-chat" title="{{ __('تصدير المحادثة') }}">

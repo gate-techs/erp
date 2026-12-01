@@ -231,8 +231,8 @@
                                 <line x1="3" y1="3" x2="21" y2="21"></line>
                             </svg>
                         </div>
-                        <h6 class="fw-bold mb-1 text-secondary">No Interviews this month</h6>
-                        <p class="text-muted small mb-0">Interviews will appear here</p>
+                        <h6 class="fw-bold mb-1 text-secondary">{{ __('No Interviews this month') }}</h6>
+                        <p class="text-muted small mb-0">{{ __('Interviews will appear here') }}</p>
                     </div>
                 </div>
 
@@ -1069,7 +1069,7 @@
                     <!-- Right in RTL: Time with Clock Icon -->
                     <div class="d-flex align-items-center gap-1" style="min-width: 130px;">
                         <i class="icon-base bx bx-time fs-5 text-primary"></i>
-                        <span class="fw-bold font-13" style="color: #1e3a58;">
+                        <span class="fw-bold font-13 text-primary">
                             ${interview.time_range || interview.start_time}
                         </span>
                     </div>

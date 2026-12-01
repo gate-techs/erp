@@ -58,41 +58,45 @@
                     .toggleClass('text-success', stats.growth >= 0).toggleClass('text-danger', stats.growth < 0);
 
                 new ApexCharts(document.querySelector('#requestsGrowthChart'), {
-                    chart: { type: 'area', height: 300, toolbar: { show: false }, fontFamily: 'inherit' },
+                    chart: { type: 'area', height: 320, toolbar: { show: false }, fontFamily: 'inherit' },
                     series: [{ name: '{{ __('Requests') }}', data: stats.monthly.map(item => item.value) }],
-                    xaxis: { categories: stats.monthly.map(item => item.label), labels: { rotate: -35 } },
+                    xaxis: { categories: stats.monthly.map(item => item.label), labels: { rotate: -35, trim: false } },
                     yaxis: { min: 0, forceNiceScale: true }, colors: ['#696cff'], stroke: { curve: 'smooth', width: 3 },
                     fill: { type: 'gradient', gradient: { opacityFrom: 0.35, opacityTo: 0.05 } }, dataLabels: { enabled: false },
-                    grid: { borderColor: 'rgba(67, 89, 113, .12)' }, tooltip: { y: { formatter: value => numberFormat.format(value) } }
+                    grid: { padding: { bottom: 10 } }, tooltip: { y: { formatter: value => numberFormat.format(value) } }
                 }).render();
 
                 new ApexCharts(document.querySelector('#requestsStatusChart'), {
-                    chart: { type: 'donut', height: 300, fontFamily: 'inherit' },
+                    chart: { type: 'donut', height: 320, fontFamily: 'inherit' },
                     series: stats.status_counts.map(item => item.value), labels: stats.status_counts.map(item => item.label),
-                    colors: ['#ffab00', '#03c3ec', '#71dd37'], legend: { position: 'bottom' }, dataLabels: { enabled: false },
+                    colors: ['#ffab00', '#03c3ec', '#71dd37'],
+                    legend: { position: 'bottom', height: 52, fontSize: '12.5px', itemMargin: { horizontal: 10, vertical: 4 } },
+                    dataLabels: { enabled: false },
                     plotOptions: { pie: { donut: { size: '68%', labels: { show: true, total: { show: true, label: '{{ __('Requests') }}' } } } } }
                 }).render();
 
                 const types = stats.type_counts.length ? stats.type_counts : [{ label: '{{ __('No data') }}', value: 0 }];
                 new ApexCharts(document.querySelector('#requestsTypeChart'), {
-                    chart: { type: 'donut', height: 280, fontFamily: 'inherit' }, series: types.map(item => item.value), labels: types.map(item => item.label),
-                    colors: ['#696cff', '#ea5455'], legend: { position: 'bottom' }, dataLabels: { enabled: true }
+                    chart: { type: 'donut', height: 300, fontFamily: 'inherit' }, series: types.map(item => item.value), labels: types.map(item => item.label),
+                    colors: ['#696cff', '#ea5455'],
+                    legend: { position: 'bottom', height: 52, fontSize: '12.5px', itemMargin: { horizontal: 10, vertical: 4 } },
+                    dataLabels: { enabled: true }
                 }).render();
 
                 const branches = stats.branch_counts.length ? stats.branch_counts : [{ label: '{{ __('No data') }}', value: 0 }];
                 new ApexCharts(document.querySelector('#requestsBranchChart'), {
-                    chart: { type: 'bar', height: 280, toolbar: { show: false }, fontFamily: 'inherit' },
+                    chart: { type: 'bar', height: 300, toolbar: { show: false }, fontFamily: 'inherit' },
                     series: [{ name: '{{ __('Requests') }}', data: branches.map(item => item.value) }], xaxis: { categories: branches.map(item => item.label) }, colors: ['#03c3ec'],
                     plotOptions: { bar: { borderRadius: 5, horizontal: true, barHeight: '55%' } }, dataLabels: { enabled: true },
-                    grid: { borderColor: 'rgba(67, 89, 113, .12)' }, tooltip: { y: { formatter: value => numberFormat.format(value) } }
+                    tooltip: { y: { formatter: value => numberFormat.format(value) } }
                 }).render();
 
                 const departments = stats.department_counts.length ? stats.department_counts : [{ label: '{{ __('No data') }}', value: 0 }];
                 new ApexCharts(document.querySelector('#requestsDepartmentChart'), {
-                    chart: { type: 'bar', height: 280, toolbar: { show: false }, fontFamily: 'inherit' },
+                    chart: { type: 'bar', height: 300, toolbar: { show: false }, fontFamily: 'inherit' },
                     series: [{ name: '{{ __('Requests') }}', data: departments.map(item => item.value) }], xaxis: { categories: departments.map(item => item.label) }, colors: ['#71dd37'],
                     plotOptions: { bar: { borderRadius: 5, horizontal: true, barHeight: '55%' } }, dataLabels: { enabled: true },
-                    grid: { borderColor: 'rgba(67, 89, 113, .12)' }, tooltip: { y: { formatter: value => numberFormat.format(value) } }
+                    tooltip: { y: { formatter: value => numberFormat.format(value) } }
                 }).render();
             });
         });

@@ -344,6 +344,7 @@
             const itiInstance = window.intlTelInput(phoneInputField, {
                 initialCountry: "kw",
                 preferredCountries: ["kw", "sa", "ae", "qa", "bh", "om", "eg"],
+                excludeCountries: ["il"],
                 utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@18.2.1/build/js/utils.js",
                 separateDialCode: true,
                 autoPlaceholder: "polite"

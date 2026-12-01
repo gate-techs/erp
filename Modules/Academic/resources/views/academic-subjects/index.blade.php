@@ -23,13 +23,13 @@
 
     <div class="mt-3 mt-md-0 d-flex align-items-center gap-2">
         @can('academic.subjects.board')
-        <a href="{{ route('academic.subjects.board') }}" class="btn btn-label-info btn-sm d-flex align-items-center gap-2 shadow-sm" title="{{ __('Drag & Drop Board View') }}">
+        <a href="{{ route('academic.subjects.board') }}" class="btn btn-label-info d-flex align-items-center justify-content-center gap-2 shadow-sm" title="{{ __('Drag & Drop Board View') }}">
             <i class="icon-base bx bx-grid-alt font-18"></i>
             <span>{{ __('Stages Board (Drag & Drop)') }}</span>
         </a>
         @endcan
         @can('academic.subjects.create')
-        <button type="button" class="btn btn-primary btn-sm d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddAcademicSubject" aria-controls="offcanvasAddAcademicSubject">
+        <button type="button" class="btn btn-primary d-flex align-items-center justify-content-center gap-2 shadow-sm" data-bs-toggle="offcanvas" data-bs-target="#offcanvasAddAcademicSubject" aria-controls="offcanvasAddAcademicSubject">
             <i class="icon-base bx bx-plus font-18"></i>
             <span>{{ __('Add Academic Subject') }}</span>
         </button>

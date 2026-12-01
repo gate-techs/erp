@@ -65,4 +65,92 @@ class MenuHelper
         // If no permission is defined (e.g. default Dashboard), it is visible to all authenticated users
         return true;
     }
+
+    /**
+     * Resolve the single highest-specificity active menu path for the current route.
+     *
+     * @param array $menu
+     * @param string $currentRouteName
+     * @return array<int>
+     */
+    public static function getActiveIndexPath(array $menu, string $currentRouteName): array
+    {
+        if ($currentRouteName === '') {
+            return [];
+        }
+
+        $bestLeaf = ['score' => 0, 'path' => []];
+        $bestParent = ['score' => 0, 'path' => []];
+
+        self::findBestActivePath($menu, $currentRouteName, [], $bestLeaf, $bestParent);
+
+        if ($bestLeaf['score'] > 0) {
+            return $bestLeaf['path'];
+        }
+
+        return $bestParent['score'] > 0 ? $bestParent['path'] : [];
+    }
+
+    /**
+     * Recursively find the best matching leaf and parent menu paths.
+     */
+    private static function findBestActivePath(
+        array $items,
+        string $currentRouteName,
+        array $prefixPath,
+        array &$bestLeaf,
+        array &$bestParent
+    ): void {
+        foreach (array_values($items) as $index => $item) {
+            $itemObj = (object) $item;
+
+            if (isset($itemObj->menuHeader) || ! self::isItemVisible($itemObj)) {
+                continue;
+            }
+
+            $currentPath = [...$prefixPath, $index];
+            $hasSubmenu = isset($itemObj->submenu) && is_array($itemObj->submenu);
+            $score = isset($itemObj->slug) ? self::scoreSlugMatch($currentRouteName, $itemObj->slug) : 0;
+
+            if ($hasSubmenu) {
+                if ($score > $bestParent['score']) {
+                    $bestParent = ['score' => $score, 'path' => $currentPath];
+                }
+
+                self::findBestActivePath($itemObj->submenu, $currentRouteName, $currentPath, $bestLeaf, $bestParent);
+            } elseif ($score > $bestLeaf['score']) {
+                $bestLeaf = ['score' => $score, 'path' => $currentPath];
+            }
+        }
+    }
+
+    /**
+     * Score how specifically a menu item's slug(s) match the current route name.
+     */
+    private static function scoreSlugMatch(string $currentRouteName, string|array $slugs): int
+    {
+        $bestScore = 0;
+
+        foreach ((array) $slugs as $slug) {
+            if (! is_string($slug) || $slug === '') {
+                continue;
+            }
+
+            $score = 0;
+            if ($currentRouteName === $slug) {
+                $score = 10000 + strlen($slug);
+            } else {
+                $prefix = str_ends_with($slug, '.index') ? substr($slug, 0, -6) : $slug;
+                if ($prefix !== '' && ($currentRouteName === $prefix || str_starts_with($currentRouteName, $prefix . '.'))) {
+                    $score = 1000 + strlen($prefix);
+                }
+            }
+
+            if ($score > $bestScore) {
+                $bestScore = $score;
+            }
+        }
+
+        return $bestScore;
+    }
 }

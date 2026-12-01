@@ -93,8 +93,9 @@
             </div>
             <h6 class="fw-bold mb-1">{{ __('No clearance records found') }}</h6>
             <p class="text-muted small mb-3">{{ __('You have not submitted any exit clearance requests yet.') }}</p>
-            <a href="{{ route('portal.clearances.create') }}" class="btn btn-sm btn-primary">
-                <i class="bx bx-plus me-1"></i> {{ __('New Clearance Request') }}
+            <a href="{{ route('portal.clearances.create') }}" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 shadow-sm">
+                <i class="icon-base bx bx-plus font-18"></i>
+                <span>{{ __('New Clearance Request') }}</span>
             </a>
         </div>
     @endforelse
