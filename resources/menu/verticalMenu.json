@@ -684,6 +684,13 @@
                     ]
                 },
                 {
+                    "name": "Receive Astro Listens Messages",
+                    "icon": "menu-icon icon-base bx bx-message-rounded-dots",
+                    "slug": "hr.astro-listens.index",
+                    "url": "/hr/astro-listens",
+                    "permission": "hr.astro-listens.view"
+                },
+                {
                     "name": "Settings",
                     "icon": "menu-icon icon-base bx bx-slider-alt",
                     "slug": "hr.settings",

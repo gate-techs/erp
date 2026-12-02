@@ -281,6 +281,10 @@ class PermissionSeeder extends Seeder
                 'hr.reports.employees.export',
                 'hr.reports.employees.print',
             ],
+            'hr_astro_listens' => [
+                'hr.astro-listens.view',
+                'hr.astro-listens.reply',
+            ],
 
             // ==========================================
             // 3. HR Settings (إعدادات الموارد البشرية)

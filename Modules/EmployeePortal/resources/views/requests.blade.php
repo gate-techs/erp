@@ -111,6 +111,28 @@
                 </div>
             </div>
         </a>
+
+        <!-- 6. استرو يسمع (Astro Listens) -->
+        <a href="{{ route('portal.astro-listens.index') }}" class="request-item-card" style="grid-column: 1 / -1;">
+            <div class="d-flex align-items-start gap-3">
+                <div class="request-card-icon-box" style="background: #EEF2FF; color: #4F46E5; border: 1px solid #E0E7FF; margin-bottom: 0;">
+                    <i class="bx bx-message-rounded-dots"></i>
+                </div>
+                <div class="flex-grow-1">
+                    <h3 class="request-card-title text-primary">{{ __('Astro Listens') }}</h3>
+                    <p class="request-card-desc mb-0">
+                        {{ __('Send a Message or Complaint') }}
+                    </p>
+                </div>
+            </div>
+            <div class="request-card-footer mt-3">
+                <span class="request-tag-text text-primary">{{ __('Astro Listens') }}</span>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted">{{ __('Send Message') }}</span>
+                    <i class="bx {{ app()->getLocale() === 'ar' ? 'bx-left-arrow-alt' : 'bx-right-arrow-alt' }} request-arrow-icon"></i>
+                </div>
+            </div>
+        </a>
     </div>
 </div>
 @endsection

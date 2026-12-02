@@ -792,6 +792,16 @@ class AccessControlService
                             ['name' => 'hr.reports.employees.export', 'label' => 'تصدير إكسيل', 'label_en' => 'Export'],
                         ],
                     ],
+                    [
+                        'key' => 'hr_astro_listens',
+                        'name' => 'Receive Astro Listens Messages',
+                        'name_ar' => 'استقبال رسائل استرو يسمع',
+                        'icon' => 'bx-message-rounded-dots',
+                        'view' => 'hr.astro-listens.view',
+                        'custom' => [
+                            ['name' => 'hr.astro-listens.reply', 'label' => 'الرد على الرسائل', 'label_en' => 'Reply'],
+                        ],
+                    ],
                 ],
             ],
             [

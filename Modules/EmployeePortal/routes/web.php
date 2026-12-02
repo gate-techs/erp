@@ -108,6 +108,12 @@ Route::prefix('portal')->name('portal.')->group(function () {
         Route::post('clearances/store', [EmployeePortalController::class, 'storeExitClearance'])->name('clearances.store');
         Route::get('clearances/{id}', [EmployeePortalController::class, 'showExitClearance'])->name('clearances.show');
 
+        // Astro Listens (استرو يسمع)
+        Route::get('astro-listens', [\Modules\EmployeePortal\Http\Controllers\AstroListenPortalController::class, 'index'])->name('astro-listens.index');
+        Route::post('astro-listens', [\Modules\EmployeePortal\Http\Controllers\AstroListenPortalController::class, 'store'])->name('astro-listens.store');
+        Route::get('astro-listens/inbox', [\Modules\EmployeePortal\Http\Controllers\AstroListenPortalController::class, 'inbox'])->name('astro-listens.inbox');
+        Route::post('astro-listens/{id}/reply', [\Modules\EmployeePortal\Http\Controllers\AstroListenPortalController::class, 'reply'])->name('astro-listens.reply');
+
         Route::post('push-subscriptions', [PortalPushSubscriptionController::class, 'store'])->name('push.subscribe');
         Route::delete('push-subscriptions', [PortalPushSubscriptionController::class, 'destroy'])->name('push.unsubscribe');
     });

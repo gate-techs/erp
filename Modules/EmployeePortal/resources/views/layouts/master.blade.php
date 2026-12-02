@@ -88,13 +88,6 @@
                 <span>{{ __('Requests') }}</span>
             </a>
 
-            <!-- 3. Attendance -->
-            <a href="{{ route('portal.dashboard', [], false) }}" class="portal-nav-tab">
-                <div class="tab-icon-wrapper">
-                    <i class="bx bx-time-five"></i>
-                </div>
-                <span>{{ __('Attendance') }}</span>
-            </a>
 
             <!-- 4. Profile -->
             <a href="{{ route('portal.profile', [], false) }}"
@@ -104,6 +97,25 @@
                 </div>
                 <span>{{ __('Profile') }}</span>
             </a>
+
+            @if(auth()->user()?->can('hr.astro-listens.view'))
+            @php
+                $pendingAstroCount = \Modules\HR\Models\AstroListenMessage::where('status', 'pending')->count();
+            @endphp
+            <!-- 5. Astro Listens Inbox (Authorized Only) -->
+            <a href="{{ route('portal.astro-listens.inbox', [], false) }}"
+                class="portal-nav-tab {{ request()->routeIs('portal.astro-listens.inbox') ? 'active' : '' }}">
+                <div class="tab-icon-wrapper position-relative">
+                    <i class="bx {{ request()->routeIs('portal.astro-listens.inbox') ? 'bxs-message-rounded-dots' : 'bx-message-rounded-dots' }}"></i>
+                    @if($pendingAstroCount > 0)
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 9px; padding: 2px 5px; line-height: 1.1;">
+                            {{ $pendingAstroCount > 99 ? '99+' : $pendingAstroCount }}
+                        </span>
+                    @endif
+                </div>
+                <span>{{ __('Astro Listens') }}</span>
+            </a>
+            @endif
         </nav>
     </div>
 

@@ -121,6 +121,10 @@ Route::middleware(['auth', 'verified'])->prefix('hr')->name('hr.')->group(functi
     Route::post('exit-clearances/{id}/finalize', [ExitClearanceController::class, 'finalize'])->name('exit-clearances.finalize');
     Route::resource('exit-clearances', ExitClearanceController::class)->except(['create', 'edit']);
 
+    // Astro Listens (استرو يسمع)
+    Route::get('astro-listens', [\Modules\HR\Http\Controllers\AstroListenController::class, 'index'])->name('astro-listens.index');
+    Route::post('astro-listens/{id}/reply', [\Modules\HR\Http\Controllers\AstroListenController::class, 'reply'])->name('astro-listens.reply');
+
     // Leave Requests Management (إدارة طلبات الإجازات)
     Route::get('leaves/data', [LeaveRequestController::class, 'data'])->name('leaves.data');
     Route::get('leaves/check-balance', [LeaveRequestController::class, 'checkBalance'])->name('leaves.check-balance');
