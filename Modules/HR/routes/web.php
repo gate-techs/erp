@@ -51,6 +51,9 @@ Route::middleware(['auth', 'verified'])->prefix('hr')->name('hr.')->group(functi
         // 3. Payroll & Compensation Reports (تقارير الرواتب والمالية)
         Route::get('payrolls', [PayrollReportController::class, 'index'])->name('payrolls.index');
         Route::get('payrolls/deductions-penalties', [PayrollReportController::class, 'deductionsPenalties'])->name('payrolls.deductions-penalties');
+        Route::get('payrolls/resigned-terminated', [PayrollReportController::class, 'resignedTerminated'])->name('payrolls.resigned-terminated');
+        Route::get('payrolls/resigned-terminated/export', [PayrollReportController::class, 'exportResignedTerminated'])->name('payrolls.resigned-terminated.export');
+        Route::get('payrolls/resigned-terminated/print', [PayrollReportController::class, 'printResignedTerminated'])->name('payrolls.resigned-terminated.print');
         Route::get('payrolls/deductions-penalties/{employeeId}', [PayrollReportController::class, 'employeeDeductions'])->name('payrolls.deductions-penalties.show');
         Route::post('payrolls/deductions-penalties/{employeeId}/approval', [PayrollReportController::class, 'saveEmployeeDeductionApproval'])->name('payrolls.deductions-penalties.approval');
         Route::get('payrolls/print', [PayrollReportController::class, 'print'])->name('payrolls.print');

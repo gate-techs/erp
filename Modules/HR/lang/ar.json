@@ -2757,5 +2757,14 @@
     "Review and approve pending leave & permission requests": "مراجعة واعتماد طلبات الإجازات والأذونات المعلقة",
     "No pending approvals at the moment.": "لا توجد طلبات اعتماد معلقة حالياً.",
     "Rejection reason...": "سبب الرفض...",
-    "Resignation & Exit Clearance Approval Workflow": "دورة اعتماد الاستقالة والتخارج (إخلاء الطرف)"
+    "Resignation & Exit Clearance Approval Workflow": "دورة اعتماد الاستقالة والتخارج (إخلاء الطرف)",
+    "Resigned & Terminated Report": "تقرير المستقيلين والمنتهية خدماتهم",
+    "Resigned & Terminated Employees Report": "تقرير الموظفين المستقيلين والمنتهية خدماتهم",
+    "Resigned & Terminated Employees Statement": "بيان الموظفين المستقيلين والمنتهية خدماتهم",
+    "Total Exits": "إجمالي المغادرين",
+    "Total Net Settlement": "إجمالي صافي التسويات",
+    "Clearance Status": "حالة إخلاء الطرف",
+    "No Clearance": "بدون إخلاء طرف",
+    "Net Settlement": "صافي التسوية",
+    "No resigned or terminated employees found": "لا يوجد موظفون مستقيلون أو منتهية خدماتهم في هذه الفترة"
 }

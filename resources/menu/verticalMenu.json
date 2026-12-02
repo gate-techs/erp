@@ -668,6 +668,13 @@
                             "permission": "hr.reports.payrolls.view"
                         },
                         {
+                            "name": "Resigned & Terminated Report",
+                            "icon": "menu-icon icon-base bx bx-user-x",
+                            "slug": "hr.reports.payrolls.resigned-terminated",
+                            "url": "/hr/reports/payrolls/resigned-terminated",
+                            "permission": "hr.reports.payrolls.view"
+                        },
+                        {
                             "name": "Employee Master & Documents",
                             "icon": "menu-icon icon-base bx bx-folder",
                             "slug": "hr.reports.employees.index",
