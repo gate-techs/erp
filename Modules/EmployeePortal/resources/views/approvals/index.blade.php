@@ -23,9 +23,10 @@
         @php
             $req = $step->approvable;
             $isLeave = $req instanceof \Modules\HR\Models\LeaveRequest;
-            $typeKey = $isLeave ? 'leave' : 'permission';
-            $typeLabel = $isLeave ? __('Leave Request') : __('Permission Request');
-            $empName = $req->employee?->full_name ?? __('Employee');
+            $isClearance = $req instanceof \Modules\HR\Models\ExitClearance;
+            $typeKey = $isClearance ? 'clearance' : ($isLeave ? 'leave' : 'permission');
+            $typeLabel = $isClearance ? __('Exit Clearance') : ($isLeave ? __('Leave Request') : __('Permission Request'));
+            $empName = $req->employee?->name ?? $req->employee?->full_name ?? __('Employee');
         @endphp
         <div class="card shadow-sm border-0 mb-3">
             <div class="card-body p-3">

@@ -870,9 +870,11 @@ class EmployeePortalController extends Controller
         $user = Auth::user();
         abort_if(! $this->isPortalApprover($user), 403);
 
-        $model = $type === 'leave'
-            ? \Modules\HR\Models\LeaveRequest::findOrFail($id)
-            : \Modules\HR\Models\PermissionRequest::findOrFail($id);
+        $model = match ($type) {
+            'leave'     => \Modules\HR\Models\LeaveRequest::findOrFail($id),
+            'clearance' => \Modules\HR\Models\ExitClearance::findOrFail($id),
+            default     => \Modules\HR\Models\PermissionRequest::findOrFail($id),
+        };
 
         try {
             $result = app(\Modules\HR\Services\ApprovalChainService::class)->approveStep(
@@ -900,9 +902,11 @@ class EmployeePortalController extends Controller
 
         $request->validate(['rejection_reason' => 'required|string|max:500']);
 
-        $model = $type === 'leave'
-            ? \Modules\HR\Models\LeaveRequest::findOrFail($id)
-            : \Modules\HR\Models\PermissionRequest::findOrFail($id);
+        $model = match ($type) {
+            'leave'     => \Modules\HR\Models\LeaveRequest::findOrFail($id),
+            'clearance' => \Modules\HR\Models\ExitClearance::findOrFail($id),
+            default     => \Modules\HR\Models\PermissionRequest::findOrFail($id),
+        };
 
         try {
             app(\Modules\HR\Services\ApprovalChainService::class)->rejectStep(
