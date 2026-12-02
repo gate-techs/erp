@@ -37,6 +37,8 @@ class PortalAuthService implements PortalAuthServiceInterface
                 ];
             }
 
+            app(\App\Services\LoginGeoService::class)->record($user, request(), 'portal');
+
             request()->session()->regenerate();
 
             return [

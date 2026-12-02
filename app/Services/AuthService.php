@@ -50,6 +50,8 @@ class AuthService
             ]);
         }
 
+        app(\App\Services\LoginGeoService::class)->record($user, $request, 'dashboard');
+
         $request->session()->regenerate();
 
         return true;
