@@ -143,7 +143,7 @@
                         data-allow-clear="true">
                         <option value="">{{ __('All Statuses') }}</option>
                         @foreach ($statuses as $status)
-                            <option value="{{ $status->value }}">{{ $status->label() }}</option>
+                            <option value="{{ $status->value }}" {{ $status->value === 'active' ? 'selected' : '' }}>{{ $status->label() }}</option>
                         @endforeach
                     </select>
                 </div>
