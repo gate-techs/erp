@@ -75,6 +75,9 @@ class ExitClearanceService
             // Create approval checklist stages
             $this->repository->createDefaultApprovals($clearance);
 
+            // Initialize custom multi-level approval chain if enabled
+            app(ApprovalChainService::class)->initializeChain($clearance, 'clearance');
+
             return $clearance;
         });
     }
@@ -115,10 +118,12 @@ class ExitClearanceService
         return DB::transaction(function () use ($clearanceId, $data, $userId) {
             $clearance = ExitClearance::with('approvals', 'employee.user')->findOrFail($clearanceId);
 
-            // Check if any approval is still pending or has dues
-            $pendingCount = $clearance->approvals()->where('status', '!=', 'cleared')->count();
-            if ($pendingCount > 0 && empty($data['force_override'])) {
-                throw new Exception(__('All department checklists must be fully cleared before final HR approval.'));
+            // Check if any approval is still pending or has dues (only when not using custom_chain)
+            if (! app(ApprovalChainService::class)->isCustomChainEnabledFor('clearance')) {
+                $pendingCount = $clearance->approvals()->where('status', '!=', 'cleared')->count();
+                if ($pendingCount > 0 && empty($data['force_override'])) {
+                    throw new Exception(__('All department checklists must be fully cleared before final HR approval.'));
+                }
             }
 
             $clearance->update([

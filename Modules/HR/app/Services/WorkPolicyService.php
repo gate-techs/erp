@@ -39,6 +39,7 @@ class WorkPolicyService
                 'permissions' => $decodeChain('custom_approval_chain_permissions', $this->repository->getPolicyValue('custom_approval_chain', '[]')),
                 'leaves'      => $decodeChain('custom_approval_chain_leaves'),
                 'loans'       => $decodeChain('custom_approval_chain_loans'),
+                'clearance'   => $decodeChain('custom_approval_chain_clearance'),
             ],
             'approvalUsers'              => User::select('id', 'name', 'email')->orderBy('name')->get(),
             'approvalRoles'              => Role::select('id', 'name')->orderBy('name')->get(),
@@ -52,7 +53,7 @@ class WorkPolicyService
     public function saveWorkPolicies(array $payload): bool
     {
         return DB::transaction(function () use ($payload) {
-            foreach (['permissions', 'leaves', 'loans'] as $chainType) {
+            foreach (['permissions', 'leaves', 'loans', 'clearance'] as $chainType) {
                 $inputKey = "custom_approval_chain_{$chainType}";
                 if (isset($payload[$inputKey]) && is_array($payload[$inputKey])) {
                     $steps = [];

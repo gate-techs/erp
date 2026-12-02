@@ -41,6 +41,15 @@ class AuthService
             ]);
         }
 
+        $user = Auth::user();
+        if ($user && $user->employee && $user->employee->status !== \Modules\HR\Enums\EmployeeStatus::ACTIVE) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => __('Your employee account is not active. Please contact HR.'),
+            ]);
+        }
+
         $request->session()->regenerate();
 
         return true;

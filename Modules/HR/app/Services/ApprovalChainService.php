@@ -29,7 +29,7 @@ class ApprovalChainService
 
         $roleNames = $user->getRoleNames()->toArray();
 
-        foreach (['custom_approval_chain_permissions', 'custom_approval_chain_leaves', 'custom_approval_chain_loans', 'custom_approval_chain'] as $key) {
+        foreach (['custom_approval_chain_permissions', 'custom_approval_chain_leaves', 'custom_approval_chain_loans', 'custom_approval_chain_clearance', 'custom_approval_chain'] as $key) {
             $raw = HrWorkPolicy::getVal($key, '[]');
             $steps = is_string($raw) ? (json_decode($raw, true) ?: []) : (is_array($raw) ? $raw : []);
             foreach ($steps as $step) {
@@ -55,9 +55,10 @@ class ApprovalChainService
     public function isCustomChainEnabledFor(string $requestType): bool
     {
         return match ($requestType) {
-            'leave'      => HrWorkPolicy::getVal('leave_approval_workflow') === 'custom_chain',
-            'loan'       => HrWorkPolicy::getVal('loan_approval_workflow') === 'custom_chain',
-            default      => HrWorkPolicy::getVal('approval_workflow') === 'custom_chain',
+            'leave'     => HrWorkPolicy::getVal('leave_approval_workflow') === 'custom_chain',
+            'loan'      => HrWorkPolicy::getVal('loan_approval_workflow') === 'custom_chain',
+            'clearance' => HrWorkPolicy::getVal('clearance_approval_workflow') === 'custom_chain',
+            default     => HrWorkPolicy::getVal('approval_workflow') === 'custom_chain',
         };
     }
 
@@ -71,9 +72,10 @@ class ApprovalChainService
         }
 
         $policyKey = match ($requestType) {
-            'leave' => 'custom_approval_chain_leaves',
-            'loan'  => 'custom_approval_chain_loans',
-            default => 'custom_approval_chain_permissions',
+            'leave'     => 'custom_approval_chain_leaves',
+            'loan'      => 'custom_approval_chain_loans',
+            'clearance' => 'custom_approval_chain_clearance',
+            default     => 'custom_approval_chain_permissions',
         };
 
         $raw = HrWorkPolicy::getVal($policyKey, '[]');

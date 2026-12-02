@@ -13,6 +13,7 @@ use Modules\HR\Enums\ExitClearanceStatus;
 use Modules\HR\Models\Department;
 use Modules\HR\Models\Employee;
 use Modules\HR\Models\ExitClearance;
+use Modules\HR\Models\HrApprovalStep;
 use Modules\HR\Services\ExitClearanceService;
 use Modules\Nursery\Models\NurseryBranch;
 use Yajra\DataTables\Facades\DataTables;
@@ -214,6 +215,34 @@ class ExitClearanceController extends Controller
     /**
      * Finalize and sign-off exit clearance by HR.
      */
+    /**
+     * Approve or reject a custom approval chain step on an exit clearance.
+     */
+    public function actOnStep(Request $request, int $id, int $stepId): RedirectResponse
+    {
+        $validated = $request->validate([
+            'decision' => ['required', 'in:approved,rejected'],
+            'notes'    => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $step = HrApprovalStep::where('approvable_type', ExitClearance::class)
+            ->where('approvable_id', $id)
+            ->findOrFail($stepId);
+
+        $step->update([
+            'status'   => $validated['decision'],
+            'acted_by' => auth()->id(),
+            'acted_at' => now(),
+            'notes'    => $validated['notes'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('hr.exit-clearances.show', $id)
+            ->with('success', $validated['decision'] === 'approved'
+                ? __('Approval step recorded successfully.')
+                : __('Rejection recorded successfully.'));
+    }
+
     public function finalize(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([

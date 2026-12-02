@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\AuditLog\Traits\Auditable;
 use Modules\HR\Enums\ExitClearanceStatus;
@@ -67,6 +68,11 @@ class ExitClearance extends Model
     public function approvals(): HasMany
     {
         return $this->hasMany(ExitClearanceApproval::class, 'exit_clearance_id')->orderBy('sort_order');
+    }
+
+    public function approvalSteps(): MorphMany
+    {
+        return $this->morphMany(HrApprovalStep::class, 'approvable')->orderBy('step_order');
     }
 
     public function finalApprover(): BelongsTo

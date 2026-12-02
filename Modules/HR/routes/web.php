@@ -114,6 +114,7 @@ Route::middleware(['auth', 'verified'])->prefix('hr')->name('hr.')->group(functi
     Route::get('exit-clearances/data', [ExitClearanceController::class, 'data'])->name('exit-clearances.data');
     Route::get('exit-clearances/{id}/print', [ExitClearanceController::class, 'print'])->name('exit-clearances.print');
     Route::post('exit-clearances/approvals/{approvalId}', [ExitClearanceController::class, 'updateApproval'])->name('exit-clearances.approvals.update');
+    Route::post('exit-clearances/{id}/steps/{stepId}/act', [ExitClearanceController::class, 'actOnStep'])->name('exit-clearances.steps.act');
     Route::post('exit-clearances/{id}/finalize', [ExitClearanceController::class, 'finalize'])->name('exit-clearances.finalize');
     Route::resource('exit-clearances', ExitClearanceController::class)->except(['create', 'edit']);
 

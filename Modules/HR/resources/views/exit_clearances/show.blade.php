@@ -122,112 +122,76 @@
 
     <!-- Right Column: Department Clearances & Checklists -->
     <div class="col-12 col-lg-8">
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
-                <h6 class="card-title mb-0 fw-bold d-flex align-items-center gap-2">
-                    <i class="bx bx-check-shield text-primary font-18"></i>
-                    <span>{{ __('Department Handover & Clearances') }}</span>
-                </h6>
-                <span class="badge bg-label-primary">
-                    {{ $clearance->approvals->where('status', \Modules\HR\Enums\ClearanceApprovalStatus::CLEARED)->count() }} / {{ $clearance->approvals->count() }} {{ __('Cleared') }}
-                </span>
-            </div>
-            <div class="card-body p-0">
-                <div class="list-group list-group-flush">
-                    @foreach($clearance->approvals as $approval)
-                        <div class="list-group-item p-3">
-                            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-2 mb-2">
-                                <div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <h6 class="fw-bold mb-0 text-heading">{{ $approval->department_name }}</h6>
-                                        <span class="badge {{ $approval->status?->badgeClass() ?? 'bg-label-warning' }}">
-                                            <i class="{{ $approval->status?->icon() ?? 'bx bx-time' }} me-1"></i>
-                                            {{ $approval->status?->label() ?? $approval->status }}
-                                        </span>
-                                    </div>
-                                    @if($approval->approved_at)
-                                        <small class="text-muted d-block mt-1">
-                                            {{ __('Signed by') }}: <span class="fw-semibold">{{ $approval->approver?->name ?? 'System' }}</span>
-                                            ({{ $approval->approved_at->format('Y-m-d H:i') }})
+        @php
+            $chainService = app(\Modules\HR\Services\ApprovalChainService::class);
+            if ($chainService->isCustomChainEnabledFor('clearance') && $clearance->approvalSteps()->count() === 0) {
+                $chainService->initializeChain($clearance, 'clearance');
+            }
+            $customSteps = $clearance->approvalSteps()->with(['approverUser', 'actor'])->get();
+        @endphp
+
+        @if($customSteps->isNotEmpty())
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-transparent border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0 fw-bold d-flex align-items-center gap-2">
+                        <i class="bx bx-git-branch text-primary font-18"></i>
+                        <span>{{ __('Resignation & Exit Clearance Approval Workflow') }}</span>
+                    </h6>
+                    <span class="badge bg-label-primary">
+                        {{ $customSteps->where('status', 'approved')->count() }} / {{ $customSteps->count() }} {{ __('Approved') }}
+                    </span>
+                </div>
+                <div class="card-body pt-3">
+                    <div class="d-flex flex-column gap-2">
+                        @foreach($customSteps as $step)
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 rounded border">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-primary rounded-pill">{{ $step->step_order }}</span>
+                                    <div>
+                                        <div class="fw-bold text-dark">{{ $step->step_name ?: __('Approval Step') }}</div>
+                                        <small class="text-muted">
+                                            @if($step->approver_type === 'user')
+                                                {{ $step->approverUser?->name ?? '-' }}
+                                            @else
+                                                {{ $step->approver_role_name ?? '-' }}
+                                            @endif
                                         </small>
-                                    @endif
+                                    </div>
                                 </div>
-                                <div>
-                                    @if($clearance->status != \Modules\HR\Enums\ExitClearanceStatus::CLEARED)
-                                        <button type="button" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#signModal-{{ $approval->id }}">
-                                            <i class="bx bx-edit font-14"></i>
-                                            <span>{{ __('Update Sign-off') }}</span>
-                                        </button>
+                                <div class="text-end">
+                                    @if($step->status === 'approved')
+                                        <span class="badge bg-label-success">{{ __('Approved') }}</span>
+                                    @elseif($step->status === 'rejected')
+                                        <span class="badge bg-label-danger">{{ __('Rejected') }}</span>
+                                    @else
+                                        <div class="d-flex align-items-center gap-1 justify-content-end">
+                                            <span class="badge bg-label-warning me-1">{{ __('Pending') }}</span>
+                                            <form action="{{ route('hr.exit-clearances.steps.act', [$clearance->id, $step->id]) }}" method="POST" class="d-inline">
+                                                @csrf
+                                                <input type="hidden" name="decision" value="approved">
+                                                <button type="submit" class="btn btn-sm btn-primary">
+                                                    <i class="bx bx-check me-1"></i>{{ __('Approve') }}
+                                                </button>
+                                            </form>
+                                            <form action="{{ route('hr.exit-clearances.steps.act', [$clearance->id, $step->id]) }}" method="POST" class="d-inline">
+                                                @csrf
+                                                <input type="hidden" name="decision" value="rejected">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bx bx-x me-1"></i>{{ __('Reject') }}
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @endif
+                                    @if($step->acted_at)
+                                        <small class="d-block text-muted mt-1">{{ $step->actor?->name }} ({{ $step->acted_at->format('Y-m-d H:i') }})</small>
                                     @endif
                                 </div>
                             </div>
-
-                            <!-- Checklist Items -->
-                            @if(!empty($approval->items_checklist))
-                                <div class="bg-light rounded p-2 mb-2">
-                                    <small class="fw-semibold text-muted d-block mb-1">{{ __('Required Verification Checklist') }}:</small>
-                                    <ul class="mb-0 ps-3 small text-muted">
-                                        @foreach($approval->items_checklist as $chk)
-                                            <li>{{ __($chk) }}</li>
-                                        @endforeach
-                                    </ul>
-                                </div>
-                            @endif
-
-                            @if($approval->notes)
-                                <div class="alert alert-secondary py-1 px-2 mb-0 small">
-                                    <strong>{{ __('Notes') }}:</strong> {{ $approval->notes }}
-                                </div>
-                            @endif
-
-                            @if($approval->dues_amount > 0)
-                                <div class="alert alert-danger py-1 px-2 mt-2 mb-0 small">
-                                    <i class="bx bx-error-circle me-1"></i>
-                                    <strong>{{ __('Pending Dues') }}:</strong> {{ number_format($approval->dues_amount, 2) }}
-                                </div>
-                            @endif
-                        </div>
-
-                        <!-- Modal for Sign-off -->
-                        <div class="modal fade" id="signModal-{{ $approval->id }}" tabindex="-1" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered">
-                                <div class="modal-content">
-                                    <form action="{{ route('hr.exit-clearances.approvals.update', $approval->id) }}" method="POST">
-                                        @csrf
-                                        <div class="modal-header">
-                                            <h6 class="modal-title fw-bold">{{ __('Department Sign-off') }} - {{ $approval->department_name }}</h6>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        <div class="modal-body">
-                                            <div class="mb-3">
-                                                <label class="form-label fw-semibold">{{ __('Clearance Status') }}</label>
-                                                <select name="status" class="form-select" required>
-                                                    <option value="cleared" {{ $approval->status->value == 'cleared' ? 'selected' : '' }}>{{ __('Cleared / No Dues') }}</option>
-                                                    <option value="has_dues" {{ $approval->status->value == 'has_dues' ? 'selected' : '' }}>{{ __('Pending Dues / Assets Not Returned') }}</option>
-                                                    <option value="rejected" {{ $approval->status->value == 'rejected' ? 'selected' : '' }}>{{ __('Rejected') }}</option>
-                                                </select>
-                                            </div>
-                                            <div class="mb-3">
-                                                <label class="form-label fw-semibold">{{ __('Pending Dues Amount (If any)') }}</label>
-                                                <input type="number" step="0.01" name="dues_amount" class="form-control" value="{{ $approval->dues_amount }}">
-                                            </div>
-                                            <div class="mb-3">
-                                                <label class="form-label fw-semibold">{{ __('Verification Notes & Asset Checklist') }}</label>
-                                                <textarea name="notes" class="form-control" rows="3" placeholder="{{ __('Confirm asset handover or specify missing items...') }}">{{ $approval->notes }}</textarea>
-                                            </div>
-                                        </div>
-                                        <div class="modal-footer">
-                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
-                                            <button type="submit" class="btn btn-primary">{{ __('Save Sign-off') }}</button>
-                                        </div>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    @endforeach
+                        @endforeach
+                    </div>
                 </div>
             </div>
-        </div>
+        @endif
     </div>
 </div>
 

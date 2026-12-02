@@ -23,7 +23,16 @@ class PortalAuthService implements PortalAuthServiceInterface
                 Auth::logout();
                 return [
                     'success' => false,
-                    'message' => __('تم تعطيل هذا الحساب. يرجى التواصل مع إدارة الموارد البشرية.'),
+                    'message' => __('Account is disabled. Please contact HR.'),
+                    'user'    => null,
+                ];
+            }
+
+            if ($user && $user->employee && $user->employee->status !== \Modules\HR\Enums\EmployeeStatus::ACTIVE) {
+                Auth::logout();
+                return [
+                    'success' => false,
+                    'message' => __('Your employee account is not active. Please contact HR.'),
                     'user'    => null,
                 ];
             }

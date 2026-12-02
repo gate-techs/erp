@@ -1082,6 +1082,20 @@
                                     'custom_chain'               => __('Custom Multi-Level Approval Chain'),
                                 ],
                             ],
+                            [
+                                'key'         => 'clearance',
+                                'title'       => __('Resignation & Exit Clearance Approval Workflow'),
+                                'icon'        => 'bx-exit',
+                                'policy_name' => 'clearance_approval_workflow',
+                                'current'     => $policies['clearance']['clearance_approval_workflow'] ?? $policies['general']['clearance_approval_workflow'] ?? 'manager_it_finance_hr',
+                                'options'     => [
+                                    'manager_it_finance_hr' => __('Comprehensive Workflow (Manager + IT + Finance + HR)'),
+                                    'manager_finance_hr'    => __('Administrative & Financial Workflow (Manager + Finance + HR)'),
+                                    'manager_hr'            => __('Direct Workflow (Direct Manager + HR)'),
+                                    'hr_only'               => __('HR Administration Only'),
+                                    'custom_chain'          => __('Custom Multi-Level Approval Chain'),
+                                ],
+                            ],
                         ];
                     @endphp
 

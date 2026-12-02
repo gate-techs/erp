@@ -51,9 +51,11 @@ class ApprovalWorkflowSeeder extends Seeder
             'approval_workflow'                 => ['group' => 'permissions', 'value' => 'custom_chain', 'type' => 'string'],
             'leave_approval_workflow'           => ['group' => 'general',     'value' => 'custom_chain', 'type' => 'string'],
             'loan_approval_workflow'            => ['group' => 'loans',       'value' => 'custom_chain', 'type' => 'string'],
+            'clearance_approval_workflow'       => ['group' => 'clearance',   'value' => 'custom_chain', 'type' => 'string'],
             'custom_approval_chain_permissions' => ['group' => 'general',     'value' => $encodedChain,  'type' => 'string'],
             'custom_approval_chain_leaves'      => ['group' => 'general',     'value' => $encodedChain,  'type' => 'string'],
             'custom_approval_chain_loans'       => ['group' => 'general',     'value' => $encodedChain,  'type' => 'string'],
+            'custom_approval_chain_clearance'   => ['group' => 'general',     'value' => $encodedChain,  'type' => 'string'],
         ];
 
         foreach ($policies as $key => $meta) {
