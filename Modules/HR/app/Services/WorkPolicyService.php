@@ -84,6 +84,17 @@ class WorkPolicyService
                 $this->repository->updatePoliciesBatch($payload['policies']);
             }
 
+            // Re-sync pending exit clearances that have no acted approval steps yet
+            if (isset($payload['policies']['custom_approval_chain_clearance']) || isset($payload['policies']['clearance_approval_workflow'])) {
+                $chainService = app(ApprovalChainService::class);
+                \Modules\HR\Models\ExitClearance::where('status', \Modules\HR\Enums\ExitClearanceStatus::PENDING->value)
+                    ->whereDoesntHave('approvalSteps', fn($q) => $q->where('status', '!=', 'pending'))
+                    ->each(function ($clearance) use ($chainService) {
+                        $clearance->approvalSteps()->delete();
+                        $chainService->initializeChain($clearance, 'clearance');
+                    });
+            }
+
             // 2. Synchronize sick leave tiers if provided
             if (isset($payload['sick_leave_tiers']) && is_array($payload['sick_leave_tiers'])) {
                 $this->repository->syncSickLeaveTiers($payload['sick_leave_tiers']);
