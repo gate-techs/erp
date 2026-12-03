@@ -126,6 +126,7 @@
                            name="amount"
                            id="loanAmount"
                            class="loan-form-control loan-amount-input"
+                           style="padding-left: 3.5rem !important; padding-right: 1rem !important;"
                            placeholder="0.00"
                            required
                            oninput="triggerRealtimeCalculation()" />
@@ -167,11 +168,11 @@
                            name="start_date"
                            id="loanStartDate"
                            class="js-flatpickr-date flatpickr-input loan-form-control"
+                           style="padding-inline-end: 2.5rem !important; text-align: start;"
                            value="{{ date('Y-m-01', strtotime('+1 month')) }}"
                            placeholder="YYYY-MM-DD"
                            required
                            onchange="triggerRealtimeCalculation()" />
-                    <i class="bx bx-calendar"></i>
                 </div>
             </div>
 

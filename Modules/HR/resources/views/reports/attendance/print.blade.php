@@ -143,15 +143,17 @@
                         <td>{{ $row->shift->name ?? '-' }}</td>
                     @endif
 
+                    @php
+                        $formatMinutes = function ($mins, $prefix = '') {
+                            $mins = (int) $mins;
+                            $h = intdiv($mins, 60);
+                            $m = $mins % 60;
+                            return $prefix . $h . ':' . str_pad((string) $m, 2, '0', STR_PAD_LEFT);
+                        };
+                    @endphp
                     @if(!empty($selectedColumns['check_in']))
                         <td style="text-align: center; font-weight: 600;">
                             {{ $row->check_in ? \Carbon\Carbon::parse($row->check_in)->format('H:i') : '-' }}
-                        </td>
-                    @endif
-
-                    @if(!empty($selectedColumns['late_minutes']))
-                        <td style="text-align: center; {{ $row->late_minutes > 0 ? 'color: #b45309; font-weight: bold;' : '' }}">
-                            {{ $row->late_minutes > 0 ? $row->late_minutes : '-' }}
                         </td>
                     @endif
 
@@ -161,21 +163,28 @@
                         </td>
                     @endif
 
-                    @if(!empty($selectedColumns['early_leave']))
-                        <td style="text-align: center; {{ $row->early_leave_minutes > 0 ? 'color: #b91c1c; font-weight: bold;' : '' }}">
-                            {{ $row->early_leave_minutes > 0 ? $row->early_leave_minutes : '-' }}
+                    @if(!empty($selectedColumns['work_hours']))
+                        @php $workedMins = (int) round((float)($row->total_working_hours ?? 0) * 60); @endphp
+                        <td style="text-align: center;">
+                            {{ $workedMins > 0 ? $formatMinutes($workedMins) : '-' }}
                         </td>
                     @endif
 
-                    @if(!empty($selectedColumns['work_hours']))
-                        <td style="text-align: center;">
-                            {{ $row->total_working_hours ?: '0.00' }}
+                    @if(!empty($selectedColumns['late_minutes']))
+                        <td style="text-align: center; {{ $row->late_minutes > 0 ? 'color: #b45309; font-weight: bold;' : '' }}">
+                            {{ $row->late_minutes > 0 ? $formatMinutes($row->late_minutes) : '-' }}
+                        </td>
+                    @endif
+
+                    @if(!empty($selectedColumns['early_leave']))
+                        <td style="text-align: center; {{ $row->early_leave_minutes > 0 ? 'color: #b91c1c; font-weight: bold;' : '' }}">
+                            {{ $row->early_leave_minutes > 0 ? $formatMinutes($row->early_leave_minutes) : '-' }}
                         </td>
                     @endif
 
                     @if(!empty($selectedColumns['overtime']))
                         <td style="text-align: center; {{ $row->overtime_minutes > 0 ? 'color: #0369a1; font-weight: bold;' : '' }}">
-                            {{ $row->overtime_minutes > 0 ? '+' . $row->overtime_minutes : '-' }}
+                            {{ $row->overtime_minutes > 0 ? $formatMinutes($row->overtime_minutes, '+') : '-' }}
                         </td>
                     @endif
 

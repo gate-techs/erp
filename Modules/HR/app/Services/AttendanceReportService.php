@@ -470,6 +470,7 @@ class AttendanceReportService
         $selectedColumns  = $this->resolveSelectedColumns($reportType, $filters['columns'] ?? null);
 
         $kpis = $this->reportRepository->getSummaryKPIs($filters);
+        $matrixData = null;
 
         if ($reportType === 'monthly_summary') {
             $attendances = $this->reportRepository->getMonthlySummaryRecords($filters);

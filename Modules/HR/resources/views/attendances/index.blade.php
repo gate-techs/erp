@@ -241,7 +241,7 @@
         <div class="mt-3 mt-md-0 d-flex flex-wrap align-items-center gap-2">
             <!-- Navy Quick Punch Button -->
             @can('hr.attendances.create')
-            <button type="button" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm attendance-page-btn" data-bs-toggle="offcanvas" data-bs-target="#offcanvasQuickPunch">
+            <button type="button" class="btn btn-primary d-flex align-items-center gap-2 attendance-page-btn" data-bs-toggle="offcanvas" data-bs-target="#offcanvasQuickPunch">
                 <i class="icon-base bx bx-plus font-18"></i>
                 <span>{{ __('+ تسجيل حضور / إنصراف') }}</span>
             </button>
@@ -249,19 +249,17 @@
 
             <!-- Excel Import -->
             @can('hr.attendances.import')
-            <button type="button" class="btn btn-outline-secondary d-flex align-items-center gap-2 attendance-page-btn" data-bs-toggle="modal" data-bs-target="#modalImportExcel">
+            <button type="button" class="btn btn-icon btn-outline-primary" style="height: 38px; width: 38px;" data-bs-toggle="modal" data-bs-target="#modalImportExcel" title="{{ __('استيراد إكسيل') }}" aria-label="{{ __('استيراد إكسيل') }}">
                 <i class="icon-base bx bx-upload font-18"></i>
-                <span>{{ __('استيراد إكسيل') }}</span>
             </button>
             @endcan
 
             <!-- Smart Print Options (Direct Print & Professional Template) -->
-            <div class="btn-group shadow-sm" role="group">
-                <button type="button" class="btn btn-primary d-flex align-items-center gap-1 attendance-page-btn" onclick="triggerAttendancePrint()">
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary px-2 d-flex align-items-center justify-content-center" style="height: 38px;" onclick="triggerAttendancePrint()" title="{{ __('Print') }}" aria-label="{{ __('Print') }}">
                     <i class="icon-base bx bx-printer font-18"></i>
-                    <span>{{ __('Print') }}</span>
                 </button>
-                <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                <button type="button" class="btn btn-outline-primary dropdown-toggle dropdown-toggle-split px-2" style="height: 38px;" data-bs-toggle="dropdown" aria-expanded="false" title="{{ __('Print Options') }}">
                     <span class="visually-hidden">{{ __('Print Options') }}</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow">
@@ -297,14 +295,12 @@
             </div>
 
             <!-- Segmented Switcher -->
-            <div class="btn-group shadow-sm" role="group">
-                <button type="button" class="btn btn-outline-primary active" id="btnTabGrid" onclick="switchAttendanceTab('grid')">
-                    <i class="icon-base bx bx-grid-alt me-1"></i>
-                    <span>{{ __('الجدول الشهري') }}</span>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-primary active px-2 d-flex align-items-center justify-content-center" style="height: 38px; width: 38px;" id="btnTabGrid" onclick="switchAttendanceTab('grid')" title="{{ __('الجدول الشهري') }}" aria-label="{{ __('الجدول الشهري') }}">
+                    <i class="icon-base bx bx-grid-alt font-18"></i>
                 </button>
-                <button type="button" class="btn btn-outline-primary" id="btnTabList" onclick="switchAttendanceTab('list')">
-                    <i class="icon-base bx bx-list-ul me-1"></i>
-                    <span>{{ __('عرض قائمة') }}</span>
+                <button type="button" class="btn btn-outline-primary px-2 d-flex align-items-center justify-content-center" style="height: 38px; width: 38px;" id="btnTabList" onclick="switchAttendanceTab('list')" title="{{ __('عرض قائمة') }}" aria-label="{{ __('عرض قائمة') }}">
+                    <i class="icon-base bx bx-list-ul font-18"></i>
                 </button>
             </div>
         </div>
@@ -365,7 +361,7 @@
                         <select name="employee_id" id="filter_employee_id" class="select2 form-select" data-placeholder="{{ __('All Employees') }}" data-allow-clear="true">
                             <option value="">{{ __('All Employees') }}</option>
                             @foreach ($employees as $emp)
-                                <option value="{{ $emp->id }}" {{ $selectedEmployee == $emp->id ? 'selected' : '' }}>
+                                <option value="{{ $emp->id }}" data-department-id="{{ $emp->department_id }}" data-branch-id="{{ $emp->branch_id }}" {{ $selectedEmployee == $emp->id ? 'selected' : '' }}>
                                     {{ $emp->name }}
                                 </option>
                             @endforeach
@@ -992,7 +988,6 @@
                     ],
                     order: [[2, 'desc']],
                     language: {
-                        url: '{{ app()->getLocale() === "ar" ? asset("assets/vendor/libs/datatables-bs5/i18n/ar.json") : "" }}',
                         search: "",
                         searchPlaceholder: "{{ __('البحث في السجلات...') }}",
                         lengthMenu: "_MENU_",
@@ -1171,8 +1166,44 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        const $empSelect = $('#filter_employee_id');
+        const allEmployeeOptions = $empSelect.find('option').map(function () {
+            return {
+                value: $(this).val(),
+                text: $(this).text(),
+                departmentId: $(this).attr('data-department-id') || '',
+                branchId: $(this).attr('data-branch-id') || ''
+            };
+        }).get();
+
+        function filterEmployeeOptions() {
+            const deptId = $('#filter_department_id').val() || '';
+            const branchId = $('#filter_branch_id').val() || '';
+            const currentVal = $empSelect.val() || '';
+
+            $empSelect.empty();
+            let currentStillValid = false;
+
+            allEmployeeOptions.forEach(function (opt) {
+                if (opt.value === '' || ((!deptId || opt.departmentId == deptId) && (!branchId || opt.branchId == branchId))) {
+                    const $opt = $('<option>', { value: opt.value, text: opt.text });
+                    if (opt.departmentId) $opt.attr('data-department-id', opt.departmentId);
+                    if (opt.branchId) $opt.attr('data-branch-id', opt.branchId);
+                    if (opt.value === currentVal) currentStillValid = true;
+                    $empSelect.append($opt);
+                }
+            });
+
+            $empSelect.val(currentStillValid ? currentVal : '').trigger('change.select2');
+        }
+
+        filterEmployeeOptions();
+
         // Auto submit filter on change
         $('#filter_branch_id, #filter_department_id, #filter_month, #filter_year').on('change', function () {
+            if ($(this).is('#filter_branch_id, #filter_department_id')) {
+                filterEmployeeOptions();
+            }
             if ($('#listTableViewBox').is(':visible')) {
                 if (dataTableInstance) dataTableInstance.ajax.reload();
             } else {

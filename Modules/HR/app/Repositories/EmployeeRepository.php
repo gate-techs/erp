@@ -21,6 +21,10 @@ class EmployeeRepository implements EmployeeRepositoryInterface
     {
         $query = Employee::query()->with($with);
 
+        if (!empty($filters['id'])) {
+            $query->where('id', $filters['id']);
+        }
+
         if (!empty($filters['status'])) {
             $query->where('status', $filters['status']);
         }

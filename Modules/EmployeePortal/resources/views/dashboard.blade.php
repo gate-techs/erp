@@ -12,9 +12,7 @@
 <div class="portal-dashboard-container">
     <!-- 0. Top Navigation Header matching all other portal screens -->
     <div class="portal-dashboard-header">
-        <a href="{{ route('portal.profile', [], false) }}" class="portal-dashboard-nav-btn" aria-label="{{ __('Profile') }}">
-            <i class="bx {{ app()->getLocale() === 'ar' ? 'bx-chevron-right' : 'bx-chevron-left' }}"></i>
-        </a>
+        <span class="portal-dashboard-nav-btn" style="visibility: hidden;" aria-hidden="true"></span>
         <h1 class="portal-dashboard-header-title">{{ __('Home') }}</h1>
         @include('employeeportal::components.notification-bell')
     </div>

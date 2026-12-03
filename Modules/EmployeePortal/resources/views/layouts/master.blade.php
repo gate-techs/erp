@@ -56,6 +56,87 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/material_blue.css" />
 
 @stack('styles')
+<style>
+    html, body {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+        overscroll-behavior-y: none;
+    }
+    input, textarea, select, [contenteditable="true"] {
+        -webkit-user-select: text;
+        user-select: text;
+        -webkit-touch-callout: default;
+    }
+    #portalPullRefresh {
+        position: fixed;
+        top: -56px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 999px;
+        padding: 8px 16px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        transition: top 0.2s ease, opacity 0.2s ease;
+        opacity: 0;
+        pointer-events: none;
+    }
+</style>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const ptr = document.createElement('div');
+    ptr.id = 'portalPullRefresh';
+    ptr.innerHTML = '<i class="bx bx-refresh bx-spin" style="font-size:18px;color:#0c2340;"></i><span>{{ __("جاري التحديث...") }}</span>';
+    document.body.appendChild(ptr);
+
+    let startY = 0;
+    let pulling = false;
+    let triggered = false;
+
+    window.addEventListener('touchstart', function (e) {
+        if (window.scrollY <= 0 && e.touches.length === 1) {
+            startY = e.touches[0].clientY;
+            pulling = true;
+            triggered = false;
+        }
+    }, { passive: true });
+
+    window.addEventListener('touchmove', function (e) {
+        if (!pulling) return;
+        const dy = e.touches[0].clientY - startY;
+        if (dy > 15 && window.scrollY <= 0) {
+            const topPos = Math.min(20, -40 + dy * 0.6);
+            ptr.style.top = topPos + 'px';
+            ptr.style.opacity = Math.min(1, dy / 70);
+            triggered = dy >= 75;
+        } else {
+            ptr.style.top = '-56px';
+            ptr.style.opacity = '0';
+            triggered = false;
+        }
+    }, { passive: true });
+
+    window.addEventListener('touchend', function () {
+        if (!pulling) return;
+        pulling = false;
+        if (triggered) {
+            ptr.style.top = '18px';
+            ptr.style.opacity = '1';
+            window.location.reload();
+        } else {
+            ptr.style.top = '-56px';
+            ptr.style.opacity = '0';
+        }
+    });
+});
+</script>
 </head>
 
 <body>

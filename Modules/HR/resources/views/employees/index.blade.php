@@ -29,8 +29,8 @@
                 $whatsappShareUrl = 'https://api.whatsapp.com/send?text=' . $waMsg;
             @endphp
             <div class="btn-group">
-                <a href="{{ $whatsappShareUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success employee-page-btn d-flex align-items-center gap-2 shadow-sm" title="{{ __('Share Registration Link on WhatsApp') }}">
-                    <i class="icon-base bx bxl-whatsapp font-18 text-success"></i>
+                <a href="{{ $whatsappShareUrl }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary employee-page-btn d-flex align-items-center gap-2" title="{{ __('Share Registration Link on WhatsApp') }}">
+                    <i class="icon-base bx bxl-whatsapp font-18"></i>
                     <span>{{ __('Send Onboarding Link (WhatsApp)') }}</span>
                 </a>
                 <button type="button" class="btn btn-outline-secondary employee-page-btn px-2" id="btnCopyPublicOnboardingLink" data-link="{{ $publicJoinUrl }}" title="{{ __('Copy Registration Link') }}">
@@ -39,13 +39,13 @@
             </div>
 
             @can('hr.employees.delete')
-            <a href="{{ route('hr.employees.deleted') }}" class="btn btn-outline-secondary employee-page-btn d-flex align-items-center gap-2 shadow-sm">
+            <a href="{{ route('hr.employees.deleted') }}" class="btn btn-outline-secondary employee-page-btn d-flex align-items-center gap-2">
                 <i class="icon-base bx bx-trash font-18"></i>
                 <span>{{ __('Deleted Employees') }}</span>
             </a>
             @endcan
             @can('hr.employees.create')
-            <a href="{{ route('hr.employees.create') }}" class="btn btn-primary employee-page-btn d-flex align-items-center justify-content-center gap-2 shadow-sm">
+            <a href="{{ route('hr.employees.create') }}" class="btn btn-primary employee-page-btn d-flex align-items-center justify-content-center gap-2">
                 <i class="icon-base bx bx-plus font-18"></i>
                 <span>{{ __('Add New Employee') }}</span>
             </a>

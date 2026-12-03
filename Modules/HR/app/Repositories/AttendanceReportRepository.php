@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Modules\HR\Enums\AttendanceStatus;
 use Modules\HR\Models\Attendance;
+use Modules\HR\Models\Employee;
 use Modules\HR\Repositories\Contracts\AttendanceReportRepositoryInterface;
 
 class AttendanceReportRepository implements AttendanceReportRepositoryInterface
@@ -115,7 +116,108 @@ class AttendanceReportRepository implements AttendanceReportRepositoryInterface
      */
     public function getFilteredRecords(array $filters = []): Collection
     {
-        return $this->getFilteredQuery($filters)->get();
+        $records = $this->getFilteredQuery($filters)->get();
+
+        $reportType = $filters['report_type'] ?? 'daily';
+        $statusFilter = $filters['status'] ?? null;
+        $hasMetricFlag = !empty($filters['only_late']) || !empty($filters['only_overtime']) || !empty($filters['only_early_leave']);
+
+        if (!in_array($reportType, ['daily', 'absenteeism'], true) || $hasMetricFlag) {
+            return $records;
+        }
+
+        if (!empty($statusFilter) && $statusFilter !== AttendanceStatus::ABSENT->value) {
+            return $records;
+        }
+
+        // Resolve date range
+        $startDate = $filters['start_date'] ?? null;
+        $endDate   = $filters['end_date'] ?? null;
+        if ($startDate && $endDate) {
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to   = Carbon::parse($endDate)->startOfDay();
+        } elseif ($startDate) {
+            $from = Carbon::parse($startDate)->startOfDay();
+            $to   = Carbon::today();
+        } elseif ($endDate) {
+            $from = Carbon::parse($endDate)->startOfDay();
+            $to   = Carbon::parse($endDate)->startOfDay();
+        } elseif ($reportType === 'daily') {
+            $from = Carbon::today();
+            $to   = Carbon::today();
+        } else {
+            $from = Carbon::now()->startOfMonth();
+            $to   = Carbon::today();
+        }
+
+        $today = Carbon::today();
+        if ($to->greaterThan($today)) {
+            $to = $today;
+        }
+        if ($from->greaterThan($to)) {
+            return $records;
+        }
+
+        // Index existing records by employee_id + Y-m-d
+        $existingKeys = [];
+        foreach ($records as $rec) {
+            $d = $rec->date ? Carbon::parse($rec->date)->format('Y-m-d') : '';
+            $existingKeys[$rec->employee_id . '_' . $d] = true;
+        }
+
+        // Fetch active employees matching filters
+        $empQuery = Employee::with(['translations', 'department.translations', 'primaryBranch', 'shift.translations'])
+            ->where('status', 'active');
+
+        if (!empty($filters['department_id'])) {
+            $empQuery->where('department_id', $filters['department_id']);
+        }
+        if (!empty($filters['branch_id'])) {
+            $empQuery->where('primary_branch_id', $filters['branch_id']);
+        }
+        if (!empty($filters['employee_id'])) {
+            $empQuery->where('id', $filters['employee_id']);
+        }
+        if (!empty($filters['shift_id'])) {
+            $empQuery->where('shift_id', $filters['shift_id']);
+        }
+
+        $employees = $empQuery->get();
+
+        // Also check any attendance records on those dates (even if filtered out by status/absenteeism) so we don't mark present employees as absent
+        $allExistingOnDates = Attendance::whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->get(['employee_id', 'date'])
+            ->mapWithKeys(fn ($item) => [$item->employee_id . '_' . Carbon::parse($item->date)->format('Y-m-d') => true])
+            ->all();
+
+        $cursor = $from->copy();
+        while ($cursor->lessThanOrEqualTo($to)) {
+            $dateStr = $cursor->toDateString();
+            foreach ($employees as $emp) {
+                $key = $emp->id . '_' . $dateStr;
+                if (!isset($existingKeys[$key]) && !isset($allExistingOnDates[$key])) {
+                    $absent = new Attendance([
+                        'employee_id'         => $emp->id,
+                        'shift_id'            => $emp->shift_id,
+                        'date'                => $dateStr,
+                        'status'              => AttendanceStatus::ABSENT->value,
+                        'total_working_hours' => 0,
+                        'late_minutes'        => 0,
+                        'early_leave_minutes' => 0,
+                        'overtime_minutes'    => 0,
+                    ]);
+                    $absent->setRelation('employee', $emp);
+                    $absent->setRelation('shift', $emp->shift);
+                    $records->push($absent);
+                }
+            }
+            $cursor->addDay();
+        }
+
+        return $records->sortBy([
+            ['date', 'desc'],
+            ['employee_id', 'asc'],
+        ])->values();
     }
 
     /**
@@ -127,7 +229,17 @@ class AttendanceReportRepository implements AttendanceReportRepositoryInterface
      */
     public function getPaginatedRecords(array $filters = [], int $perPage = 25): LengthAwarePaginator
     {
-        return $this->getFilteredQuery($filters)->paginate($perPage)->withQueryString();
+        $allRecords = $this->getFilteredRecords($filters);
+        $page = \Illuminate\Pagination\Paginator::resolveCurrentPage() ?: 1;
+        $items = $allRecords->slice(($page - 1) * $perPage, $perPage)->values();
+
+        return (new \Illuminate\Pagination\LengthAwarePaginator(
+            $items,
+            $allRecords->count(),
+            $perPage,
+            $page,
+            ['path' => \Illuminate\Pagination\Paginator::resolveCurrentPath()]
+        ))->withQueryString();
     }
 
     /**

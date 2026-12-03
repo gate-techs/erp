@@ -4493,7 +4493,10 @@ form .row:not([class*="g-0"]):not([class*="gy-"]) {
 
 .btn-outline-primary:hover,
 .btn-outline-primary:active,
-.btn-outline-primary.active {
+.btn-outline-primary.active,
+.btn-check:checked + .btn-outline-primary,
+.btn-check:active + .btn-outline-primary,
+.btn-check:checked + .btn-outline-primary:hover {
     background-color: var(--bs-primary) !important;
     border-color: var(--bs-primary) !important;
     color: #ffffff !important;
@@ -5160,7 +5163,11 @@ html:not([data-bs-theme="dark"]) .apexcharts-datalabels-group .apexcharts-datala
 
 [data-bs-theme="dark"] .btn-outline-primary:hover,
 [data-bs-theme="dark"] .btn-outline-primary:focus-visible,
-[data-bs-theme="dark"] .btn-outline-primary:active {
+[data-bs-theme="dark"] .btn-outline-primary:active,
+[data-bs-theme="dark"] .btn-outline-primary.active,
+[data-bs-theme="dark"] .btn-check:checked + .btn-outline-primary,
+[data-bs-theme="dark"] .btn-check:active + .btn-outline-primary,
+[data-bs-theme="dark"] .btn-check:checked + .btn-outline-primary:hover {
   background-color: var(--bs-primary) !important;
   border-color: var(--bs-primary) !important;
   color: #ffffff !important;

@@ -126,16 +126,17 @@
                         <td style="text-align: center;">{{ $row->type?->label() ?? '-' }}</td>
                     @endif
                     @if(!empty($selectedColumns['start_time']))
-                        <td style="text-align: center;">{{ $row->start_time ?? '-' }}</td>
+                        <td style="text-align: center;">{{ $row->from_time ? \Carbon\Carbon::parse($row->from_time)->format('H:i') : '-' }}</td>
                     @endif
                     @if(!empty($selectedColumns['end_time']))
-                        <td style="text-align: center;">{{ $row->end_time ?? '-' }}</td>
+                        <td style="text-align: center;">{{ $row->to_time ? \Carbon\Carbon::parse($row->to_time)->format('H:i') : '-' }}</td>
                     @endif
                     @if(!empty($selectedColumns['minutes']))
-                        <td style="text-align: center; font-weight: bold; color: #0369a1;">{{ $row->duration_minutes }} د</td>
+                        @php $permMins = (int) round((float)($row->hours_count ?? 0) * 60); @endphp
+                        <td style="text-align: center; font-weight: bold; color: #0369a1;">{{ $permMins }} د</td>
                     @endif
                     @if(!empty($selectedColumns['hours']))
-                        <td style="text-align: center;">{{ round(($row->duration_minutes ?? 0) / 60, 2) }} س</td>
+                        <td style="text-align: center;">{{ $row->hours_count ?? '0.00' }} س</td>
                     @endif
                     @if(!empty($selectedColumns['status']))
                         <td style="text-align: center;">

@@ -129,6 +129,7 @@
                        name="expiry_date" 
                        id="docExpiryDateInput" 
                        class="form-control js-flatpickr-date flatpickr-input flatpickr-custom-input active portal-create-doc-date-input @error('expiry_date') is-invalid @enderror" 
+                       style="padding-inline-start: 2.75rem !important;"
                        value="{{ old('expiry_date', $document?->expiry_date ? $document->expiry_date->format('Y-m-d') : '') }}" 
                        placeholder="YYYY-MM-DD"
                        autocomplete="off" />

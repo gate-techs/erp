@@ -555,6 +555,14 @@
             </h6>
         </div>
 
+        @php
+            $formatMinutes = function ($mins, $prefix = '') {
+                $mins = (int) $mins;
+                $h = intdiv($mins, 60);
+                $m = $mins % 60;
+                return $prefix . $h . ':' . str_pad((string) $m, 2, '0', STR_PAD_LEFT);
+            };
+        @endphp
         <div class="table-responsive text-nowrap">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -613,7 +621,7 @@
                                 @if(!empty($selectedColumns['late_minutes']))
                                     <td class="text-center">
                                         @if($row->late_minutes > 0)
-                                            <span class="badge bg-label-warning fw-bold">{{ $row->late_minutes }} د</span>
+                                            <span class="badge bg-label-warning fw-bold">{{ $formatMinutes($row->late_minutes) }}</span>
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
@@ -622,7 +630,7 @@
                                 @if(!empty($selectedColumns['early_leave']))
                                     <td class="text-center">
                                         @if($row->early_leave_minutes > 0)
-                                            <span class="badge bg-label-danger fw-bold">{{ $row->early_leave_minutes }} د</span>
+                                            <span class="badge bg-label-danger fw-bold">{{ $formatMinutes($row->early_leave_minutes) }}</span>
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
@@ -631,7 +639,7 @@
                                 @if(!empty($selectedColumns['overtime']))
                                     <td class="text-center">
                                         @if($row->overtime_minutes > 0)
-                                            <span class="badge bg-label-info fw-bold">+{{ $row->overtime_minutes }} د</span>
+                                            <span class="badge bg-label-info fw-bold">{{ $formatMinutes($row->overtime_minutes, '+') }}</span>
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
@@ -720,16 +728,6 @@
                                     </td>
                                 @endif
 
-                                @if(!empty($selectedColumns['late_minutes']))
-                                    <td class="text-center">
-                                        @if($row->late_minutes > 0)
-                                            <span class="badge bg-label-warning fw-bold">{{ $row->late_minutes }} د</span>
-                                        @else
-                                            <span class="text-muted">-</span>
-                                        @endif
-                                    </td>
-                                @endif
-
                                 @if(!empty($selectedColumns['check_out']))
                                     <td class="text-center font-monospace">
                                         @if($row->check_out)
@@ -740,27 +738,41 @@
                                     </td>
                                 @endif
 
-                                @if(!empty($selectedColumns['early_leave']))
+                                @if(!empty($selectedColumns['work_hours']))
                                     <td class="text-center">
-                                        @if($row->early_leave_minutes > 0)
-                                            <span class="badge bg-label-danger fw-bold">{{ $row->early_leave_minutes }} د</span>
+                                        @php $workedMins = (int) round((float)($row->total_working_hours ?? 0) * 60); @endphp
+                                        @if($workedMins > 0)
+                                            <span class="fw-bold">{{ $formatMinutes($workedMins) }}</span>
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif
                                     </td>
                                 @endif
 
-                                @if(!empty($selectedColumns['work_hours']))
+                                @if(!empty($selectedColumns['late_minutes']))
                                     <td class="text-center">
-                                        <span class="fw-bold">{{ $row->total_working_hours ?: '0.00' }}</span>
-                                        <small class="text-muted">س</small>
+                                        @if($row->late_minutes > 0)
+                                            <span class="badge bg-label-warning fw-bold">{{ $formatMinutes($row->late_minutes) }}</span>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
+                                    </td>
+                                @endif
+
+                                @if(!empty($selectedColumns['early_leave']))
+                                    <td class="text-center">
+                                        @if($row->early_leave_minutes > 0)
+                                            <span class="badge bg-label-danger fw-bold">{{ $formatMinutes($row->early_leave_minutes) }}</span>
+                                        @else
+                                            <span class="text-muted">-</span>
+                                        @endif
                                     </td>
                                 @endif
 
                                 @if(!empty($selectedColumns['overtime']))
                                     <td class="text-center">
                                         @if($row->overtime_minutes > 0)
-                                            <span class="badge bg-label-info fw-bold">+{{ $row->overtime_minutes }} د</span>
+                                            <span class="badge bg-label-info fw-bold">{{ $formatMinutes($row->overtime_minutes, '+') }}</span>
                                         @else
                                             <span class="text-muted">-</span>
                                         @endif

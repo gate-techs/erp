@@ -406,10 +406,8 @@
         }
 
         const emergencyCheckbox = document.getElementById('isEmergencyCheckbox');
-        if (typeVal === 'emergency') {
-            if (emergencyCheckbox) emergencyCheckbox.checked = true;
-        } else {
-            // Keep switch as is unless user turns it off
+        if (emergencyCheckbox) {
+            emergencyCheckbox.checked = (typeVal === 'emergency');
         }
 
         recalculatePermission();

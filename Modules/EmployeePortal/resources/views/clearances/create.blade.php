@@ -77,7 +77,7 @@
             </h3>
 
             <div class="mb-3">
-                <select name="leaving_reason" id="leavingReason" class="form-select loan-form-control" required>
+                <select name="leaving_reason" id="leavingReason" class="form-select loan-form-control" style="appearance: auto; -webkit-appearance: menulist;" required>
                     @foreach($reasons as $val => $label)
                         <option value="{{ $val }}" {{ old('leaving_reason') === $val ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
@@ -94,12 +94,12 @@
 
             <div class="mb-3">
                 <label class="form-label small fw-semibold text-muted">{{ __('Resignation / Notice Date') }}</label>
-                <input type="date" name="resignation_date" class="form-control loan-form-control" value="{{ old('resignation_date', date('Y-m-d')) }}">
+                <input type="text" name="resignation_date" class="form-control js-flatpickr-date flatpickr-input loan-form-control" style="text-align: start;" value="{{ old('resignation_date', date('Y-m-d')) }}" placeholder="YYYY-MM-DD" autocomplete="off">
             </div>
 
             <div class="mb-3">
                 <label class="form-label small fw-semibold text-danger">{{ __('Last Working Day') }} *</label>
-                <input type="date" name="last_working_day" class="form-control loan-form-control border-danger-subtle" value="{{ old('last_working_day', date('Y-m-d', strtotime('+30 days'))) }}" required>
+                <input type="text" name="last_working_day" class="form-control js-flatpickr-date flatpickr-input loan-form-control border-danger-subtle" style="text-align: start;" value="{{ old('last_working_day', date('Y-m-d', strtotime('+30 days'))) }}" placeholder="YYYY-MM-DD" autocomplete="off" required>
                 <small class="text-muted d-block mt-1">{{ __('Specify your final date of active duty at the organization.') }}</small>
             </div>
         </div>
@@ -112,7 +112,7 @@
             </h3>
 
             <div class="mb-2">
-                <textarea name="reason_details" class="form-control loan-form-control loan-textarea" rows="4" placeholder="{{ __('Optional notes, reason for resignation, or handover plan summary...') }}">{{ old('reason_details') }}</textarea>
+                <textarea name="reason_details" class="form-control loan-form-control loan-textarea" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}" style="text-align: start;" rows="4" placeholder="{{ __('Optional notes, reason for resignation, or handover plan summary...') }}">{{ old('reason_details') }}</textarea>
             </div>
         </div>
 
