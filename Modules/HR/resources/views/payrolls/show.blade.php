@@ -175,6 +175,14 @@
                     <span>{{ __('Employee Salary Payslip') }}</span>
                 </h5>
                 <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-success d-flex align-items-center gap-1" id="ps_save_inline_btn" data-item-id="">
+                        <i class="icon-base bx bx-save font-16"></i>
+                        <span>{{ __('Save') }}</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-warning d-flex align-items-center gap-1" id="ps_edit_item_btn" data-item-id="">
+                        <i class="icon-base bx bx-edit font-16"></i>
+                        <span>{{ __('Edit') }}</span>
+                    </button>
                     <button type="button" class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" onclick="window.printPayslip()">
                         <i class="icon-base bx bx-printer font-16"></i>
                         <span>{{ __('Print') }}</span>
@@ -231,23 +239,23 @@
                             <tbody>
                                 <tr>
                                     <td class="text-muted">{{ __('Basic Salary') }}</td>
-                                    <td class="text-end fw-semibold" id="ps_basic_salary">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold ps-num-input ps-earning" id="ps_basic_salary" value="0.00"></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{{ __('Allowances') }}</td>
-                                    <td class="text-end fw-semibold" id="ps_allowances">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold ps-num-input ps-earning" id="ps_allowances" value="0.00"></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{{ __('Overtime Pay') }} <small id="ps_overtime_hrs" class="text-muted"></small></td>
-                                    <td class="text-end fw-semibold" id="ps_overtime">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold ps-num-input ps-earning" id="ps_overtime" value="0.00"></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{{ __('Rewards & Bonuses') }}</td>
-                                    <td class="text-end fw-semibold text-success" id="ps_rewards">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold text-success ps-num-input ps-earning" id="ps_rewards" value="0.00"></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{{ __('Other Earnings') }}</td>
-                                    <td class="text-end fw-semibold" id="ps_other_earnings">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold ps-num-input ps-earning" id="ps_other_earnings" value="0.00"></td>
                                 </tr>
                                 <tr class="border-top">
                                     <td class="fw-bold text-heading pt-2">{{ __('Gross Total Earnings') }}</td>
@@ -267,27 +275,27 @@
                             <tbody>
                                 <tr>
                                     <td class="text-muted">{{ __('Absence Deduction') }}</td>
-                                    <td class="text-end fw-semibold text-danger" id="ps_absence_deduction">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold text-danger ps-num-input ps-deduction" id="ps_absence_deduction" value="0.00"></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{{ __('Late Penalty') }}</td>
-                                    <td class="text-end fw-semibold text-danger" id="ps_late_deduction">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold text-danger ps-num-input ps-deduction" id="ps_late_deduction" value="0.00"></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{{ __('Loan Installment') }}</td>
-                                    <td class="text-end fw-semibold text-warning" id="ps_loans_deduction">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold text-warning ps-num-input ps-deduction" id="ps_loans_deduction" value="0.00"></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{{ __('Disciplinary Penalties') }}</td>
-                                    <td class="text-end fw-semibold text-danger" id="ps_penalties_deduction">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold text-danger ps-num-input ps-deduction" id="ps_penalties_deduction" value="0.00"></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{{ __('Social Insurance (PIFSS)') }}</td>
-                                    <td class="text-end fw-semibold" id="ps_insurance_deduction">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold ps-num-input ps-deduction" id="ps_insurance_deduction" value="0.00"></td>
                                 </tr>
                                 <tr>
                                     <td class="text-muted">{{ __('Other Deductions') }}</td>
-                                    <td class="text-end fw-semibold" id="ps_other_deductions">0.00</td>
+                                    <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold ps-num-input ps-deduction" id="ps_other_deductions" value="0.00"></td>
                                 </tr>
                                 <tr class="border-top">
                                     <td class="fw-bold text-danger pt-2">{{ __('Total Deductions') }}</td>
@@ -313,16 +321,22 @@
                 <!-- Signatures -->
                 <div class="row pt-4 text-center border-top text-muted small">
                     <div class="col-4">
-                        <p class="mb-5">{{ __('Prepared By (HR)') }}</p>
-                        <span>____________________</span>
+                        <p class="mb-2">{{ __('Prepared By (HR)') }}</p>
+                        <div class="ps-signature-box" data-role="hr">
+                            <input type="text" class="form-control form-control-sm text-center border-0 border-bottom rounded-0 bg-transparent ps-sig-input fw-bold text-dark" placeholder="____________________">
+                        </div>
                     </div>
                     <div class="col-4">
-                        <p class="mb-5">{{ __('Approved By (Finance)') }}</p>
-                        <span>____________________</span>
+                        <p class="mb-2">{{ __('Approved By (Finance)') }}</p>
+                        <div class="ps-signature-box" data-role="finance">
+                            <input type="text" class="form-control form-control-sm text-center border-0 border-bottom rounded-0 bg-transparent ps-sig-input fw-bold text-dark" placeholder="____________________">
+                        </div>
                     </div>
                     <div class="col-4">
-                        <p class="mb-5">{{ __('Employee Signature') }}</p>
-                        <span>____________________</span>
+                        <p class="mb-2">{{ __('Employee Signature') }}</p>
+                        <div class="ps-signature-box" data-role="employee">
+                            <input type="text" class="form-control form-control-sm text-center border-0 border-bottom rounded-0 bg-transparent ps-sig-input fw-bold text-dark" placeholder="____________________">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -533,27 +547,32 @@ document.addEventListener('DOMContentLoaded', function() {
                     $('#ps_emp_job').text(d.employee.job_title + ' (' + d.employee.department + ' - ' + d.employee.branch + ')');
                     $('#ps_emp_bank').text(d.employee.bank_name + ' / ' + (d.employee.iban || '-'));
 
+                    const toNum = (v) => parseFloat(String(v ?? 0).replace(/,/g, '')) || 0;
+
                     // Earnings
-                    $('#ps_basic_salary').text(d.earnings.basic_salary);
-                    $('#ps_allowances').text(d.earnings.allowances);
-                    $('#ps_overtime').text(d.earnings.overtime_amount);
+                    $('#ps_basic_salary').val(toNum(d.earnings.basic_salary).toFixed(2));
+                    $('#ps_allowances').val(toNum(d.earnings.allowances).toFixed(2));
+                    $('#ps_overtime').val(toNum(d.earnings.overtime_amount).toFixed(2));
                     $('#ps_overtime_hrs').text('(' + d.earnings.overtime_hours + ' ' + "{{ __('hrs') }}" + ')');
-                    $('#ps_rewards').text(d.earnings.rewards_amount);
-                    $('#ps_other_earnings').text(d.earnings.other_earnings);
+                    $('#ps_rewards').val(toNum(d.earnings.rewards_amount).toFixed(2));
+                    $('#ps_other_earnings').val(toNum(d.earnings.other_earnings).toFixed(2));
                     $('#ps_gross_salary').text(d.earnings.gross_salary);
 
                     // Deductions
-                    $('#ps_absence_deduction').text(d.deductions.absence_deduction);
-                    $('#ps_late_deduction').text(d.deductions.late_deduction);
-                    $('#ps_loans_deduction').text(d.deductions.loans_deduction);
-                    $('#ps_penalties_deduction').text(d.deductions.penalties_deduction);
-                    $('#ps_insurance_deduction').text(d.deductions.insurance_deduction);
-                    $('#ps_other_deductions').text(d.deductions.other_deductions);
+                    $('#ps_absence_deduction').val(toNum(d.deductions.absence_deduction).toFixed(2));
+                    $('#ps_late_deduction').val(toNum(d.deductions.late_deduction).toFixed(2));
+                    $('#ps_loans_deduction').val(toNum(d.deductions.loans_deduction).toFixed(2));
+                    $('#ps_penalties_deduction').val(toNum(d.deductions.penalties_deduction).toFixed(2));
+                    $('#ps_insurance_deduction').val(toNum(d.deductions.insurance_deduction).toFixed(2));
+                    $('#ps_other_deductions').val(toNum(d.deductions.other_deductions).toFixed(2));
                     $('#ps_total_deductions').text(d.deductions.total_deductions);
 
                     // Net
                     $('#ps_net_salary').text(d.net_salary);
 
+                    $('#ps_edit_item_btn').data('item-id', itemId);
+                    $('#ps_save_inline_btn').data('item-id', itemId);
+                    $('.ps-sig-input').val('');
                     $('#viewPayslipModal').modal('show');
                 }
             },
@@ -561,6 +580,73 @@ document.addEventListener('DOMContentLoaded', function() {
                 notifyError("{{ __('Failed to load payslip data.') }}");
             }
         });
+    });
+
+    // Live recalculation on inline payslip number edit
+    $(document).on('input', '.ps-num-input', function () {
+        let gross = 0;
+        $('.ps-earning').each(function () { gross += parseFloat($(this).val()) || 0; });
+        let ded = 0;
+        $('.ps-deduction').each(function () { ded += parseFloat($(this).val()) || 0; });
+        const net = gross - ded;
+        $('#ps_gross_salary').text(gross.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        $('#ps_total_deductions').text(ded.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        $('#ps_net_salary').text(net.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    });
+
+    // Save inline payslip edits
+    $(document).on('click', '#ps_save_inline_btn', function () {
+        const itemId = $(this).data('item-id');
+        if (!itemId) return;
+        const btn = $(this).prop('disabled', true);
+        $.ajax({
+            url: baseUrl + '/' + payrollId + '/items/' + itemId,
+            method: 'PUT',
+            data: {
+                _token: '{{ csrf_token() }}',
+                basic_salary: $('#ps_basic_salary').val(),
+                allowances_amount: $('#ps_allowances').val(),
+                overtime_amount: $('#ps_overtime').val(),
+                rewards_amount: $('#ps_rewards').val(),
+                other_earnings: $('#ps_other_earnings').val(),
+                absence_deduction: $('#ps_absence_deduction').val(),
+                late_deduction: $('#ps_late_deduction').val(),
+                loans_deduction: $('#ps_loans_deduction').val(),
+                penalties_deduction: $('#ps_penalties_deduction').val(),
+                insurance_deduction: $('#ps_insurance_deduction').val(),
+                other_deductions: $('#ps_other_deductions').val(),
+            },
+            success: function (res) {
+                $('#viewPayslipModal').modal('hide');
+                notifySuccess(res.message || "{{ __('Updated successfully.') }}");
+                if (typeof table !== 'undefined') table.ajax.reload(null, false);
+            },
+            error: function (xhr) {
+                notifyError(xhr.responseJSON?.message || "{{ __('Failed to update.') }}");
+            },
+            complete: function () {
+                btn.prop('disabled', false);
+            }
+        });
+    });
+
+    // Edit Item from Payslip Modal
+    $(document).on('click', '#ps_edit_item_btn', function () {
+        const itemId = $(this).data('item-id');
+        $('#viewPayslipModal').modal('hide');
+        if (itemId) {
+            setTimeout(() => {
+                $(`.btn-edit-item[data-id="${itemId}"]`).trigger('click');
+            }, 300);
+        }
+    });
+
+    // Sign Payslip Stamp Helper
+    $(document).on('click', '.btn-sign-payslip', function () {
+        const box = $(this).closest('.ps-signature-box');
+        const signerName = @json(auth()->user()->name ?? 'Admin');
+        const nowStr = new Date().toLocaleDateString();
+        box.find('.ps-sig-line').html(`<strong class="text-primary d-block">${signerName}</strong><small class="text-muted">${nowStr}</small>`);
     });
 
     // Print Payslip Helper
