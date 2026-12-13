@@ -177,68 +177,8 @@
     </div>
 
     <!-- 3. Academic & Educational Sector -->
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-body">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-label-info rounded p-2">
-                            <i class="bx bxs-graduation fs-4"></i>
-                        </span>
-                        <span class="fw-bold text-heading">{{ __('Academic Sector') }}</span>
-                    </div>
-                    <a href="{{ route('academic.dashboard') }}" class="text-muted">
-                        <i class="bx bx-chevron-left align-middle fs-4"></i>
-                    </a>
-                </div>
-                <div class="mb-3">
-                    <span class="text-muted small d-block">{{ __('Classes & Stages') }}</span>
-                    <h4 class="mb-0 fw-bold text-info">{{ $stats['classes'] }} <small class="text-muted fs-6">{{ __('Classes') }}</small></h4>
-                    <div class="d-flex align-items-center justify-content-between text-muted small mt-2">
-                        <span>{{ $stats['stages'] }} {{ __('Academic Stages') }}</span>
-                        <span>{{ $stats['students'] }} {{ __('Students') }}</span>
-                    </div>
-                </div>
-                <div class="d-flex flex-wrap gap-2 pt-2 border-top">
-                    <span class="badge bg-label-secondary small">{{ $stats['subjects'] }} {{ __('Subjects') }}</span>
-                    <span class="badge bg-label-secondary small">{{ $stats['lessons'] }} {{ __('Lessons') }}</span>
-                    <span class="badge bg-label-secondary small">{{ $stats['monthly_plans'] + $stats['weekly_plans'] }} {{ __('Plans') }}</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- 4. Inventory, Facilities & System -->
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card h-100 border-0 shadow-sm">
-            <div class="card-body">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <div class="d-flex align-items-center gap-2">
-                        <span class="badge bg-label-warning rounded p-2">
-                            <i class="bx bx-cube fs-4"></i>
-                        </span>
-                        <span class="fw-bold text-heading">{{ __('Inventory & Logistics') }}</span>
-                    </div>
-                    <a href="{{ route('inventory.dashboard') }}" class="text-muted">
-                        <i class="bx bx-chevron-left align-middle fs-4"></i>
-                    </a>
-                </div>
-                <div class="mb-3">
-                    <span class="text-muted small d-block">{{ __('Warehouses & Stock') }}</span>
-                    <h4 class="mb-0 fw-bold text-warning">{{ $stats['warehouses'] }} <small class="text-muted fs-6">{{ __('Warehouses') }}</small></h4>
-                    <div class="d-flex align-items-center justify-content-between text-muted small mt-2">
-                        <span>{{ $stats['categories'] }} {{ __('Categories') }}</span>
-                        <span>{{ $stats['units'] }} {{ __('Units') }}</span>
-                    </div>
-                </div>
-                <div class="d-flex flex-wrap gap-2 pt-2 border-top">
-                    <span class="badge bg-label-secondary small">{{ $stats['branches'] }} {{ __('Branches') }}</span>
-                    <span class="badge bg-label-secondary small">{{ $stats['users'] }} {{ __('Users') }}</span>
-                    <span class="badge bg-label-secondary small">{{ $stats['roles'] }} {{ __('Roles') }}</span>
-                </div>
-            </div>
-        </div>
-    </div>
+    <!-- 3. Academic Sector (removed) -->
+    <!-- 4. Inventory & Logistics (removed) -->
 </div>
 
 <!-- ========================================================
@@ -328,9 +268,6 @@
                             <i class="bx bx-line-chart"></i>
                         </button>
                     </div>
-                    <a href="{{ route('academic.fee-statistics.index') }}" class="btn btn-sm btn-label-success">
-                        {{ __('Details') }}
-                    </a>
                 </div>
             </div>
             <div class="card-body">
@@ -510,32 +447,6 @@
     </div>
     <div class="card-body pt-0">
         <div class="row g-3">
-            <!-- Academic -->
-            <div class="col-12 col-sm-6 col-lg-4 col-xl-2">
-                <a href="{{ route('academic.dashboard') }}" class="card border shadow-none p-3 text-decoration-none h-100 transition-all hover-elevate">
-                    <div class="d-flex flex-column align-items-center text-center gap-2">
-                        <span class="badge bg-label-primary rounded p-3">
-                            <i class="bx bxs-graduation fs-2"></i>
-                        </span>
-                        <h6 class="mb-0 fw-bold text-heading">{{ __('Academic Management') }}</h6>
-                        <small class="text-muted">{{ $stats['classes'] }} {{ __('Classes') }} • {{ $stats['stages'] }} {{ __('Stages') }}</small>
-                    </div>
-                </a>
-            </div>
-
-            <!-- Financial / Fees -->
-            <div class="col-12 col-sm-6 col-lg-4 col-xl-2">
-                <a href="{{ route('academic.fee-statistics.index') }}" class="card border shadow-none p-3 text-decoration-none h-100 transition-all hover-elevate">
-                    <div class="d-flex flex-column align-items-center text-center gap-2">
-                        <span class="badge bg-label-success rounded p-3">
-                            <i class="bx bx-receipt fs-2"></i>
-                        </span>
-                        <h6 class="mb-0 fw-bold text-heading">{{ __('Fees & Collections') }}</h6>
-                        <small class="text-muted">{{ number_format($stats['collected_fees'], 2) }} {{ __('Collected') }}</small>
-                    </div>
-                </a>
-            </div>
-
             <!-- Accounting -->
             <div class="col-12 col-sm-6 col-lg-4 col-xl-2">
                 @php $accRoute = Route::has('accounting.dashboard') ? route('accounting.dashboard') : (Route::has('accounting.index') ? route('accounting.index') : '#'); @endphp
@@ -564,22 +475,10 @@
                 </a>
             </div>
 
-            <!-- Inventory -->
-            <div class="col-12 col-sm-6 col-lg-4 col-xl-2">
-                <a href="{{ route('inventory.dashboard') }}" class="card border shadow-none p-3 text-decoration-none h-100 transition-all hover-elevate">
-                    <div class="d-flex flex-column align-items-center text-center gap-2">
-                        <span class="badge bg-label-warning rounded p-3">
-                            <i class="bx bx-store fs-2"></i>
-                        </span>
-                        <h6 class="mb-0 fw-bold text-heading">{{ __('Warehouses & Inventory') }}</h6>
-                        <small class="text-muted">{{ $stats['warehouses'] }} {{ __('Warehouses') }}</small>
-                    </div>
-                </a>
-            </div>
-
             <!-- Nurseries & Branches -->
             <div class="col-12 col-sm-6 col-lg-4 col-xl-2">
-                <a href="{{ route('academic.academic-years.index') }}" class="card border shadow-none p-3 text-decoration-none h-100 transition-all hover-elevate">
+                @php $nurseryRoute = Route::has('nursery.index') ? route('nursery.index') : '#'; @endphp
+                <a href="{{ $nurseryRoute }}" class="card border shadow-none p-3 text-decoration-none h-100 transition-all hover-elevate">
                     <div class="d-flex flex-column align-items-center text-center gap-2">
                         <span class="badge bg-label-secondary rounded p-3">
                             <i class="bx bx-buildings fs-2"></i>

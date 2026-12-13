@@ -31,7 +31,7 @@ class PortalNotificationService implements PortalNotificationServiceInterface
         }
 
         // Query all notifications for this user
-        $rawNotifications = DB::table('notifications')
+        $rawNotifications = DB::table('erp_notifications')
             ->where('notifiable_type', User::class)
             ->where('notifiable_id', $user->id)
             ->orderByDesc('created_at')
@@ -40,7 +40,7 @@ class PortalNotificationService implements PortalNotificationServiceInterface
         // If user has zero notifications in DB, seed a few helpful onboarding welcome notices
         if ($rawNotifications->isEmpty()) {
             $this->seedInitialNotifications($user);
-            $rawNotifications = DB::table('notifications')
+            $rawNotifications = DB::table('erp_notifications')
                 ->where('notifiable_type', User::class)
                 ->where('notifiable_id', $user->id)
                 ->orderByDesc('created_at')
@@ -125,7 +125,7 @@ class PortalNotificationService implements PortalNotificationServiceInterface
             return 0;
         }
 
-        return DB::table('notifications')
+        return DB::table('erp_notifications')
             ->where('notifiable_type', User::class)
             ->where('notifiable_id', $user->id)
             ->whereNull('read_at')
@@ -141,7 +141,7 @@ class PortalNotificationService implements PortalNotificationServiceInterface
             return false;
         }
 
-        $affected = DB::table('notifications')
+        $affected = DB::table('erp_notifications')
             ->where('id', $notificationId)
             ->where('notifiable_type', User::class)
             ->where('notifiable_id', $user->id)
@@ -163,7 +163,7 @@ class PortalNotificationService implements PortalNotificationServiceInterface
             return 0;
         }
 
-        return DB::table('notifications')
+        return DB::table('erp_notifications')
             ->where('notifiable_type', User::class)
             ->where('notifiable_id', $user->id)
             ->whereNull('read_at')
@@ -182,7 +182,7 @@ class PortalNotificationService implements PortalNotificationServiceInterface
             return false;
         }
 
-        $deleted = DB::table('notifications')
+        $deleted = DB::table('erp_notifications')
             ->where('id', $notificationId)
             ->where('notifiable_type', User::class)
             ->where('notifiable_id', $user->id)
@@ -200,7 +200,7 @@ class PortalNotificationService implements PortalNotificationServiceInterface
             return 0;
         }
 
-        return DB::table('notifications')
+        return DB::table('erp_notifications')
             ->where('notifiable_type', User::class)
             ->where('notifiable_id', $user->id)
             ->delete();
@@ -366,7 +366,7 @@ class PortalNotificationService implements PortalNotificationServiceInterface
         ];
 
         foreach ($initialItems as $item) {
-            DB::table('notifications')->insert([
+            DB::table('erp_notifications')->insert([
                 'id' => $item['id'],
                 'type' => $item['type'],
                 'notifiable_type' => User::class,

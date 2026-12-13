@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
-use Modules\Academic\Models\AcademicGuardian;
 use Modules\HR\Models\Employee;
 use Modules\Settings\Models\PushSubscription;
 use Spatie\Permission\Traits\HasRoles;
@@ -77,11 +76,11 @@ class User extends Authenticatable
 
     //------------------------------------------
     /**
-     * Relationship: Linked guardian profile if user is a guardian.
+     * Use dedicated `erp_notifications` table to avoid colliding with legacy `notifications`.
      */
-    public function guardian(): HasOne
+    public function notifications()
     {
-        return $this->hasOne(AcademicGuardian::class, 'user_id');
+        return $this->morphMany(ErpDatabaseNotification::class, 'notifiable')->latest();
     }
 
     //------------------------------------------

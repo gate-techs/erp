@@ -3,6 +3,7 @@
 namespace Modules\Settings\Repositories;
 
 use App\Enums\UserType;
+use App\Models\ErpDatabaseNotification;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -60,7 +61,7 @@ class NotificationRepository implements NotificationRepositoryInterface
 
     public function createNotification(array $data): DatabaseNotification
     {
-        return DatabaseNotification::create($data);
+        return ErpDatabaseNotification::create($data);
     }
 
     public function createTranslations(array $translations): bool

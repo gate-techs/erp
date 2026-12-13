@@ -61,10 +61,24 @@ class Nursery extends Model implements TranslatableContract
      * @var array<string, string>
      */
     protected $casts = [
-        'status' => NurseryStatus::class,
         'lat' => 'decimal:8',
         'lng' => 'decimal:8',
     ];
+
+    //======================
+    /**
+     * Normalize legacy integer status (1/0) and string status ('active'/'inactive') to NurseryStatus enum.
+     */
+    public function getStatusAttribute($value): NurseryStatus
+    {
+        if ($value instanceof NurseryStatus) {
+            return $value;
+        }
+
+        return in_array($value, [1, '1', true, 'active'], true)
+            ? NurseryStatus::ACTIVE
+            : NurseryStatus::INACTIVE;
+    }
 
     //======================
     /**
@@ -117,7 +131,7 @@ class Nursery extends Model implements TranslatableContract
      */
     public function scopeActive(Builder $query): Builder
     {
-        return $query->where('status', NurseryStatus::ACTIVE->value);
+        return $query->whereIn('status', [1, '1', NurseryStatus::ACTIVE->value]);
     }
 
     //======================

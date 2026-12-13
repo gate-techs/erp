@@ -5,21 +5,6 @@ namespace App\Repositories\Eloquent;
 use App\Models\User;
 use App\Repositories\Contracts\GeneralDashboardRepositoryInterface;
 use Illuminate\Support\Collection;
-use Modules\Academic\Models\AcademicClass;
-use Modules\Academic\Models\AcademicFee;
-use Modules\Academic\Models\AcademicFeePayment;
-use Modules\Academic\Models\AcademicFeeType;
-use Modules\Academic\Models\AcademicGuardian;
-use Modules\Academic\Models\AcademicLesson;
-use Modules\Academic\Models\AcademicMonthlyPlan;
-use Modules\Academic\Models\AcademicStage;
-use Modules\Academic\Models\AcademicStudent;
-use Modules\Academic\Models\AcademicStudentFee;
-use Modules\Academic\Models\AcademicSubject;
-use Modules\Academic\Models\AcademicWeeklyPlan;
-use Modules\Academic\Models\AcademicYear;
-use Modules\Academic\Models\Event;
-use Modules\Academic\Models\MeetingCalendar;
 use Modules\Accounting\Models\Account;
 use Modules\Accounting\Models\CashAccount;
 use Modules\Accounting\Models\CostCenter;
@@ -34,9 +19,6 @@ use Modules\HR\Models\JobTitle;
 use Modules\HR\Models\LeaveRequest;
 use Modules\HR\Models\Loan;
 use Modules\HR\Models\Payroll;
-use Modules\Inventory\Models\ItemCategory;
-use Modules\Inventory\Models\Unit;
-use Modules\Inventory\Models\Warehouse;
 use Modules\Nursery\Models\Nursery;
 use Modules\Nursery\Models\NurseryBranch;
 use Spatie\Permission\Models\Role;
@@ -50,16 +32,16 @@ class GeneralDashboardRepository implements GeneralDashboardRepositoryInterface
      */
     public function getSystemKpis(): array
     {
-        // 1. Academic Sector
-        $studentsCount = class_exists(AcademicStudent::class) ? AcademicStudent::count() : 0;
-        $classesCount = class_exists(AcademicClass::class) ? AcademicClass::count() : 0;
-        $stagesCount = class_exists(AcademicStage::class) ? AcademicStage::count() : 0;
-        $subjectsCount = class_exists(AcademicSubject::class) ? AcademicSubject::count() : 0;
-        $lessonsCount = class_exists(AcademicLesson::class) ? AcademicLesson::count() : 0;
-        $guardiansCount = class_exists(AcademicGuardian::class) ? AcademicGuardian::count() : 0;
-        $monthlyPlansCount = class_exists(AcademicMonthlyPlan::class) ? AcademicMonthlyPlan::count() : 0;
-        $weeklyPlansCount = class_exists(AcademicWeeklyPlan::class) ? AcademicWeeklyPlan::count() : 0;
-        $eventsCount = (class_exists(Event::class) ? Event::count() : 0) + (class_exists(MeetingCalendar::class) ? MeetingCalendar::count() : 0);
+        // 1. Academic Sector (removed)
+        $studentsCount = 0;
+        $classesCount = 0;
+        $stagesCount = 0;
+        $subjectsCount = 0;
+        $lessonsCount = 0;
+        $guardiansCount = 0;
+        $monthlyPlansCount = 0;
+        $weeklyPlansCount = 0;
+        $eventsCount = 0;
 
         // 2. HR & Workforce Sector
         $employeesCount = class_exists(Employee::class) ? Employee::count() : 0;
@@ -72,19 +54,19 @@ class GeneralDashboardRepository implements GeneralDashboardRepositoryInterface
         $payrollsCount = class_exists(Payroll::class) ? Payroll::count() : 0;
 
         // 3. Financial & Accounting Sector
-        $totalFees = class_exists(AcademicStudentFee::class) ? (float) AcademicStudentFee::sum('total_amount') : 0;
-        $collectedFees = class_exists(AcademicFeePayment::class) ? (float) AcademicFeePayment::where('status', 'paid')->sum('amount') : 0;
-        $collectionRate = $totalFees > 0 ? round(($collectedFees / $totalFees) * 100, 1) : 0;
+        $totalFees = 0;
+        $collectedFees = 0;
+        $collectionRate = 0;
         $accountsCount = class_exists(Account::class) ? Account::count() : 0;
         $journalsCount = class_exists(Journal::class) ? Journal::count() : 0;
         $cashAccountsCount = class_exists(CashAccount::class) ? CashAccount::count() : 0;
         $costCentersCount = class_exists(CostCenter::class) ? CostCenter::count() : 0;
         $fiscalYearsCount = class_exists(FiscalYear::class) ? FiscalYear::count() : 0;
 
-        // 4. Inventory & Warehouses
-        $warehousesCount = class_exists(Warehouse::class) ? Warehouse::count() : 0;
-        $itemCategoriesCount = class_exists(ItemCategory::class) ? ItemCategory::count() : 0;
-        $unitsCount = class_exists(Unit::class) ? Unit::count() : 0;
+        // 4. Inventory & Warehouses (removed)
+        $warehousesCount = 0;
+        $itemCategoriesCount = 0;
+        $unitsCount = 0;
 
         // 5. Nurseries & Branches
         $branchesCount = class_exists(NurseryBranch::class) ? NurseryBranch::count() : 0;
@@ -149,11 +131,7 @@ class GeneralDashboardRepository implements GeneralDashboardRepositoryInterface
      */
     public function getAcademicStagesDistribution(): Collection
     {
-        if (! class_exists(AcademicStage::class)) {
-            return collect();
-        }
-
-        return AcademicStage::withCount('classes')->get();
+        return collect();
     }
 
     /**
@@ -207,10 +185,8 @@ class GeneralDashboardRepository implements GeneralDashboardRepositoryInterface
         $stages = $this->getAcademicStagesDistribution();
         $departments = $this->getDepartmentsDistribution(6);
 
-        // Fee types distribution
-        $feeTypes = class_exists(AcademicFeeType::class)
-            ? AcademicFeeType::withCount('fees')->take(6)->get()
-            : collect();
+        // Fee types distribution (removed)
+        $feeTypes = collect();
 
         // System core entities distribution for Operational Pulse chart
         $systemDistribution = [
@@ -226,8 +202,8 @@ class GeneralDashboardRepository implements GeneralDashboardRepositoryInterface
                 class_exists(Account::class) ? Account::count() : 0,
                 class_exists(Employee::class) ? Employee::count() : 0,
                 class_exists(User::class) ? User::count() : 0,
-                class_exists(AcademicClass::class) ? AcademicClass::count() : 0,
-                class_exists(ItemCategory::class) ? ItemCategory::count() : 0,
+                0,
+                0,
                 class_exists(Department::class) ? Department::count() : 0,
             ]
         ];

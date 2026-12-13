@@ -14,13 +14,9 @@ class PermissionDatabaseSeeder extends Seeder
             \Modules\AccessControl\Database\Seeders\PermissionSeeder::class,
             \Modules\AccessControl\Database\Seeders\StudentAndFeesPermissionSeeder::class,
             \Modules\AccessControl\Database\Seeders\SchedulesAndDashboardsPermissionSeeder::class,
-            \Modules\Academic\Database\Seeders\AcademicPermissionSeeder::class,
             \Modules\Accounting\Database\Seeders\AccountingPermissionSeeder::class,
             \Modules\AuditLog\Database\Seeders\AuditLogPermissionSeeder::class,
-            \Modules\CRM\Database\Seeders\CRMPermissionSeeder::class,
-            \Modules\Inventory\Database\Seeders\InventoryPermissionSeeder::class,
             \Modules\Nursery\Database\Seeders\NurseryPermissionSeeder::class,
-            \Modules\Tasks\Database\Seeders\TasksPermissionSeeder::class,
         ]);
     }
 }

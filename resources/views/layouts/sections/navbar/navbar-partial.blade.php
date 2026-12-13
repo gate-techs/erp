@@ -293,48 +293,7 @@
                 'screen' => __('Screen'),
             ];
 
-            $defaultSearchPages = [
-                [
-                    'title' => __('Student Affairs'),
-                    'subtitle' => __('List and records of registered students'),
-                    'url' => Route::has('academic.students.index') ? route('academic.students.index') : '#',
-                    'icon' => 'bx bx-user',
-                    'badge' => __('Screen'),
-                    'badge_class' => 'bg-label-info',
-                ],
-                [
-                    'title' => __('Guardians'),
-                    'subtitle' => __('Guardian contacts and information'),
-                    'url' => Route::has('academic.guardians.index') ? route('academic.guardians.index') : '#',
-                    'icon' => 'bx bx-group',
-                    'badge' => __('Screen'),
-                    'badge_class' => 'bg-label-success',
-                ],
-                [
-                    'title' => __('Interviews Calendar'),
-                    'subtitle' => __('Guardian interviews schedule'),
-                    'url' => Route::has('academic.interviews_calender.index') ? route('academic.interviews_calender.index') : '#',
-                    'icon' => 'bx bx-calendar-event',
-                    'badge' => __('Screen'),
-                    'badge_class' => 'bg-label-primary',
-                ],
-                [
-                    'title' => __('Events'),
-                    'subtitle' => __('School activities and events management'),
-                    'url' => Route::has('academic.events.index') ? route('academic.events.index') : '#',
-                    'icon' => 'bx bx-party',
-                    'badge' => __('Screen'),
-                    'badge_class' => 'bg-label-warning',
-                ],
-                [
-                    'title' => __('Incident Reports'),
-                    'subtitle' => __('Incident and injury records'),
-                    'url' => Route::has('academic.incident-reports.index') ? route('academic.incident-reports.index') : '#',
-                    'icon' => 'bx bx-error-circle',
-                    'badge' => __('Screen'),
-                    'badge_class' => 'bg-label-danger',
-                ],
-            ];
+            $defaultSearchPages = [];
         @endphp
    
          const i18n = {!! json_encode($searchI18n) !!};
