@@ -8,6 +8,13 @@ use App\Http\Controllers\dashboard\Analytics;
 // Language Switcher Route
 Route::get('lang/{locale}', [LanguageController::class, 'swap'])->name('lang.swap');
 
+// Fresh CSRF Token Endpoint (prevents 419 Page Expired on mobile WebView / bfcache)
+Route::get('csrf-token', function () {
+    return response()
+        ->json(['token' => csrf_token()])
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+})->name('csrf.token');
+
 // Authentication Routes (Guest)
 Route::middleware('guest')->group(function () {
     Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
