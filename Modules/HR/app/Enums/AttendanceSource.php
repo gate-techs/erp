@@ -8,6 +8,7 @@ enum AttendanceSource: string
     case BIOMETRIC_DEVICE = 'biometric_device';
     case MOBILE_APP = 'mobile_app';
     case EXCEL_IMPORT = 'excel_import';
+    case AUTO_EXEMPT = 'auto_exempt';
 
     //======================
     /**
@@ -20,6 +21,7 @@ enum AttendanceSource: string
             self::BIOMETRIC_DEVICE => __('Biometric Device'),
             self::MOBILE_APP => __('Mobile App'),
             self::EXCEL_IMPORT => __('Excel Import'),
+            self::AUTO_EXEMPT => __('Auto-Present (Exempt)'),
         };
     }
 
@@ -34,6 +36,7 @@ enum AttendanceSource: string
             self::BIOMETRIC_DEVICE => 'bx bx-fingerprint text-info',
             self::MOBILE_APP => 'bx bx-mobile-alt text-success',
             self::EXCEL_IMPORT => 'bx bx-file text-warning',
+            self::AUTO_EXEMPT => 'bx bx-check-shield text-success',
         };
     }
 

@@ -2801,5 +2801,10 @@
     "Write your reply to the employee...": "اكتب ردك للموظف هنا...",
     "Update Reply": "تحديث الرد",
     "Send Reply": "إرسال الرد",
-    "No messages found.": "لا توجد رسائل حالياً."
+    "No messages found.": "لا توجد رسائل حالياً.",
+    "Attendance Exempt": "معفى من الحضور",
+    "Exempt from Daily Attendance (Auto-Present)": "معفى من تسجيل الحضور اليومي (حضور تلقائي)",
+    "Automatically mark this employee as Present every working day (e.g., nannies or staff not using the app). HR can still override any day manually.": "تسجيل حضور هذا الموظف تلقائياً كل يوم عمل (مثل الدادات أو الموظفين الذين لا يستخدمون التطبيق). يمكن للموارد البشرية تعديل أي يوم يدوياً.",
+    "Auto-Present (Exempt)": "حضور تلقائي (معفى)",
+    "Auto-marked present (Attendance Exempt)": "تم تسجيل الحضور تلقائياً (معفى من البصمة/التطبيق)"
 }

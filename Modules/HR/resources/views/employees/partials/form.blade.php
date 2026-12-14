@@ -133,6 +133,26 @@
                     </div>
                 </div>
 
+                <!-- Attendance Exempt Switch Option -->
+                <div class="p-3 mb-3 employee-form-surface rounded-3 border d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="avatar avatar-sm bg-label-success rounded p-2 d-flex align-items-center justify-content-center">
+                            <i class="bx bx-check-shield font-20"></i>
+                        </div>
+                        <div>
+                            <label class="form-check-label fw-semibold text-heading small mb-0 cursor-pointer" for="isAttendanceExemptSwitch">
+                                {{ __('Exempt from Daily Attendance (Auto-Present)') }}
+                            </label>
+                            <span class="text-muted x-small d-block">{{ __('Automatically mark this employee as Present every working day (e.g., nannies or staff not using the app). HR can still override any day manually.') }}</span>
+                        </div>
+                    </div>
+                    <div class="form-check form-switch m-0">
+                        <input type="hidden" name="is_attendance_exempt" value="0">
+                        <input class="form-check-input" type="checkbox" id="isAttendanceExemptSwitch" name="is_attendance_exempt" value="1"
+                               {{ old('is_attendance_exempt', $isEdit && $employee->is_attendance_exempt ? '1' : '0') == '1' ? 'checked' : '' }} style="cursor: pointer;">
+                    </div>
+                </div>
+
                 <!-- System User Account Box (Inline) -->
                 @php
                     $currentRole = old('role', ($isEdit && $employee->user) ? $employee->user->roles->first()?->name : 'employee');

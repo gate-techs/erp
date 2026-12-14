@@ -4,6 +4,7 @@ namespace Modules\HR\Providers;
 
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
+use Modules\HR\Console\MarkExemptEmployeesPresentCommand;
 
 class HRServiceProvider extends ModuleServiceProvider
 {
@@ -22,7 +23,9 @@ class HRServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [
+        MarkExemptEmployeesPresentCommand::class,
+    ];
 
     /**
      * Provider classes to register.

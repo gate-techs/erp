@@ -59,6 +59,7 @@ class Employee extends Model implements TranslatableContract
     protected $fillable = [
         'employee_code',
         'is_teacher',
+        'is_attendance_exempt',
         'user_id',
         'avatar',
         'gender',
@@ -114,6 +115,7 @@ class Employee extends Model implements TranslatableContract
      */
     protected $casts = [
         'is_teacher'                  => 'boolean',
+        'is_attendance_exempt'        => 'boolean',
         'onboarding_completed_at'     => 'datetime',
         'gender'                      => Gender::class,
         'employment_type'             => EmploymentType::class,
