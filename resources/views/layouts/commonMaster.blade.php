@@ -229,6 +229,88 @@
 
     <!-- Include Scripts -->
     @include('layouts/sections/scripts')
+
+    <!-- Auto-refresh CSRF token on mobile WebView / bfcache / background resume -->
+    <script>
+        (function() {
+            const csrfUrl = "{{ route('csrf.token') }}";
+            let lastRefresh = Date.now();
+            let refreshing = false;
+
+            function applyCsrfToken(token) {
+                if (!token) return;
+                const meta = document.querySelector('meta[name="csrf-token"]');
+                if (meta) meta.setAttribute('content', token);
+                document.querySelectorAll('input[name="_token"]').forEach(function(input) {
+                    input.value = token;
+                });
+                if (window.jQuery && window.jQuery.ajaxSetup) {
+                    window.jQuery.ajaxSetup({ headers: { 'X-CSRF-TOKEN': token } });
+                }
+                if (window.axios && window.axios.defaults && window.axios.defaults.headers) {
+                    window.axios.defaults.headers.common['X-CSRF-TOKEN'] = token;
+                }
+            }
+
+            function refreshCsrfToken(force) {
+                const now = Date.now();
+                if (refreshing || (!force && now - lastRefresh < 15000)) return;
+                refreshing = true;
+                lastRefresh = now;
+
+                fetch(csrfUrl, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+                })
+                .then(function(res) { return res.ok ? res.json() : null; })
+                .then(function(data) {
+                    if (data && data.token) {
+                        applyCsrfToken(data.token);
+                    }
+                })
+                .catch(function() {})
+                .finally(function() { refreshing = false; });
+            }
+
+            document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'visible') {
+                    refreshCsrfToken(false);
+                }
+            });
+
+            window.addEventListener('pageshow', function(event) {
+                if (event.persisted) {
+                    refreshCsrfToken(true);
+                }
+            });
+
+            window.addEventListener('focus', function() {
+                refreshCsrfToken(false);
+            });
+
+            // Keep session & CSRF token alive every 15 minutes while open
+            setInterval(function() {
+                if (document.visibilityState === 'visible') {
+                    refreshCsrfToken(true);
+                }
+            }, 15 * 60 * 1000);
+
+            // Handle 419 responses in jQuery AJAX globally
+            if (window.jQuery) {
+                window.jQuery(document).ajaxError(function(event, xhr) {
+                    if (xhr && xhr.status === 419) {
+                        if (xhr.responseJSON && xhr.responseJSON.csrf_token) {
+                            applyCsrfToken(xhr.responseJSON.csrf_token);
+                        } else {
+                            refreshCsrfToken(true);
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
 </body>
 
 </html>
