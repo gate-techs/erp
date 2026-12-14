@@ -691,5 +691,141 @@ class AttendanceService
             'early_leave_minutes'   => $attendance?->early_leave_minutes ?? 0,
         ];
     }
+
+    //==========================================================================
+    // 8. Auto-Mark Attendance-Exempt Employees Present
+    //==========================================================================
+    /**
+     * Automatically mark active attendance-exempt employees as Present for a date or date range.
+     * Skips official holidays, work schedule off-days, dates before hire_date,
+     * and any day that already has an attendance record (so HR manual overrides are preserved).
+     *
+     * @param string|null $date     Single date (Y-m-d), defaults to today
+     * @param string|null $fromDate Optional range start (Y-m-d)
+     * @param string|null $toDate   Optional range end (Y-m-d)
+     * @return array{created: int, skipped_existing: int, skipped_holiday: int, skipped_off_day: int, skipped_not_hired: int, employees_count: int}
+     */
+    public function markExemptEmployeesPresent(?string $date = null, ?string $fromDate = null, ?string $toDate = null): array
+    {
+        $start = $fromDate ? Carbon::parse($fromDate)->startOfDay() : ($date ? Carbon::parse($date)->startOfDay() : now()->startOfDay());
+        $end   = $toDate ? Carbon::parse($toDate)->startOfDay() : $start->copy();
+
+        if ($end->lessThan($start)) {
+            [$start, $end] = [$end, $start];
+        }
+
+        $period = CarbonPeriod::create($start, $end);
+
+        // Fetch active attendance-exempt employees
+        $employees = Employee::with(['shift', 'workSchedule.days.shift'])
+            ->where('status', 'active')
+            ->where('is_attendance_exempt', true)
+            ->get();
+
+        $summary = [
+            'created'           => 0,
+            'skipped_existing'  => 0,
+            'skipped_holiday'   => 0,
+            'skipped_off_day'   => 0,
+            'skipped_not_hired' => 0,
+            'employees_count'   => $employees->count(),
+        ];
+
+        if ($employees->isEmpty()) {
+            return $summary;
+        }
+
+        // Fetch Official Holidays overlapping this range
+        $holidays = OfficialHoliday::where('status', 'active')
+            ->where(function ($q) use ($start, $end) {
+                $startStr = $start->toDateString();
+                $endStr   = $end->toDateString();
+                $q->whereBetween('start_date', [$startStr, $endStr])
+                  ->orWhereBetween('end_date', [$startStr, $endStr])
+                  ->orWhere(function ($sub) use ($startStr, $endStr) {
+                      $sub->where('start_date', '<=', $startStr)
+                          ->where('end_date', '>=', $endStr);
+                  });
+            })
+            ->get();
+
+        // Preload existing attendance keys (including soft-deleted to respect unique constraint)
+        $existingKeys = Attendance::withTrashed()
+            ->whereIn('employee_id', $employees->pluck('id'))
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
+            ->get(['employee_id', 'date'])
+            ->mapWithKeys(fn ($a) => [$a->employee_id . '|' . Carbon::parse($a->date)->toDateString() => true]);
+
+        foreach ($period as $currentDate) {
+            $dateStr   = $currentDate->toDateString();
+            $dayOfWeek = $currentDate->dayOfWeek;
+
+            foreach ($employees as $employee) {
+                // 1. Skip if date is before employee's hire date
+                if ($employee->hire_date && $currentDate->lessThan($employee->hire_date->copy()->startOfDay())) {
+                    $summary['skipped_not_hired']++;
+                    continue;
+                }
+
+                // 2. Skip if an attendance record already exists (preserve HR manual edits / leaves)
+                if (isset($existingKeys[$employee->id . '|' . $dateStr])) {
+                    $summary['skipped_existing']++;
+                    continue;
+                }
+
+                // 3. Skip if Official Holiday applies to this employee's branch
+                $isHoliday = $holidays->contains(function ($h) use ($dateStr, $employee) {
+                    $inRange     = $dateStr >= $h->start_date->format('Y-m-d') && $dateStr <= $h->end_date->format('Y-m-d');
+                    $branchMatch = empty($h->branch_id) || $h->branch_id == $employee->primary_branch_id;
+                    return $inRange && $branchMatch;
+                });
+
+                if ($isHoliday) {
+                    $summary['skipped_holiday']++;
+                    continue;
+                }
+
+                // 4. Skip if Rest Day / Off Day in employee's work schedule
+                $scheduleDays = $employee->workSchedule?->days?->keyBy('day_of_week');
+                $scheduleDay  = $scheduleDays[$dayOfWeek] ?? null;
+                $isOffDay     = $scheduleDay ? (bool) $scheduleDay->is_off_day : in_array($dayOfWeek, [5, 6]);
+
+                if ($isOffDay) {
+                    $summary['skipped_off_day']++;
+                    continue;
+                }
+
+                // 5. Resolve Shift & Working Hours
+                $shift         = $scheduleDay?->shift ?? $employee->shift;
+                $checkIn       = $shift?->start_time ?? '08:00:00';
+                $checkOut      = $shift?->end_time ?? '16:00:00';
+                $requiredHours = (float) ($shift?->total_hours ?? $employee->daily_working_hours ?? 8.0);
+
+                Attendance::create([
+                    'employee_id'         => $employee->id,
+                    'shift_id'            => $shift?->id,
+                    'date'                => $dateStr,
+                    'check_in'            => $checkIn,
+                    'check_out'           => $checkOut,
+                    'total_working_hours' => $requiredHours,
+                    'required_hours'      => $requiredHours,
+                    'late_minutes'        => 0,
+                    'early_leave_minutes' => 0,
+                    'overtime_minutes'    => 0,
+                    'status'              => AttendanceStatus::PRESENT->value,
+                    'check_in_source'     => AttendanceSource::AUTO_EXEMPT->value,
+                    'check_out_source'    => AttendanceSource::AUTO_EXEMPT->value,
+                    'is_manual_adjusted'  => false,
+                    'adjustment_reason'   => __('Auto-marked present (Attendance Exempt)'),
+                    'created_by'          => Auth::id(),
+                ]);
+
+                $existingKeys[$employee->id . '|' . $dateStr] = true;
+                $summary['created']++;
+            }
+        }
+
+        return $summary;
+    }
 }
 

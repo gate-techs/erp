@@ -185,6 +185,7 @@ class EmployeeService
                 [
                     'employee_code'               => !empty($validated['employee_code']) ? $validated['employee_code'] : null,
                     'is_teacher'                  => $isTeacher,
+                    'is_attendance_exempt'        => !empty($validated['is_attendance_exempt']),
                     'user_id'                     => $userId,
                     'avatar'                      => $avatarPath,
                     'gender'                      => $validated['gender'] ?? Gender::MALE->value,
@@ -311,6 +312,7 @@ class EmployeeService
                 [
                     'employee_code'               => !empty($validated['employee_code']) ? $validated['employee_code'] : $employee->employee_code,
                     'is_teacher'                  => isset($validated['is_teacher']) ? (bool) $validated['is_teacher'] : (bool) $employee->is_teacher,
+                    'is_attendance_exempt'        => array_key_exists('is_attendance_exempt', $validated) ? (bool) $validated['is_attendance_exempt'] : (bool) $employee->is_attendance_exempt,
                     'user_id'                     => $userId,
                     'avatar'                      => $avatarPath,
                     'gender'                      => $validated['gender'] ?? ($employee->gender instanceof \BackedEnum ? $employee->gender->value : $employee->gender),

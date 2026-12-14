@@ -130,6 +130,7 @@ class EmployeeController extends Controller
                             <div class="d-flex align-items-center gap-1 flex-wrap">
                                 <span class="badge bg-label-primary py-0 px-2 font-11">' . $code . '</span>
                                 ' . ($item->is_teacher ? '<span class="badge bg-label-info py-0 px-2 font-11 d-inline-flex align-items-center gap-1"><i class="bx bx-book-reader font-12"></i> ' . __('Teacher') . '</span>' : '') . '
+                                ' . ($item->is_attendance_exempt ? '<span class="badge bg-label-success py-0 px-2 font-11 d-inline-flex align-items-center gap-1"><i class="bx bx-check-shield font-12"></i> ' . __('Attendance Exempt') . '</span>' : '') . '
                             </div>
                         </div>
                     </div>

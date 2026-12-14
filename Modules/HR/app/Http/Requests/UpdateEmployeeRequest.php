@@ -32,6 +32,7 @@ class UpdateEmployeeRequest extends FormRequest
             // Code, Avatar & Academic Teacher Flag
             'employee_code'               => ['nullable', 'string', 'max:50', Rule::unique('employees', 'employee_code')->ignore($employeeId)],
             'is_teacher'                  => ['nullable', 'boolean'],
+            'is_attendance_exempt'        => ['nullable', 'boolean'],
             'avatar'                      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
 
             // Names (Full Name)
