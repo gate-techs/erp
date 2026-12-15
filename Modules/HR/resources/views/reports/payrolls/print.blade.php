@@ -8,10 +8,39 @@
         'eos'                  => __('كشف تقرير التزامات ومخصصات نهاية الخدمة التراكمية (EOS)'),
         default                => __('كشف مسير الرواتب الشهري المجمع المعتمد'),
     };
+    $visibleColCount = count(array_filter(
+        $selectedColumns ?? [],
+        fn($enabled, $key) => $enabled && $key !== 'actions',
+        ARRAY_FILTER_USE_BOTH
+    ));
 @endphp
 
 @section('title', $reportTitle)
 @section('report_title', $reportTitle)
+@section('default_orientation', $visibleColCount > 8 ? 'landscape' : 'portrait')
+
+@push('styles')
+<style>
+    @if($visibleColCount > 10)
+    .report-table {
+        table-layout: auto;
+        width: 100%;
+    }
+    .report-table th {
+        font-size: 9px !important;
+        padding: 5px 4px !important;
+        white-space: normal !important;
+        line-height: 1.25;
+    }
+    .report-table td {
+        font-size: 9px !important;
+        padding: 4px 4px !important;
+        white-space: normal !important;
+        word-break: break-word;
+    }
+    @endif
+</style>
+@endpush
 
 @section('report_meta')
     <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 11px; margin-top: 4px;">
@@ -294,7 +323,7 @@
                             @if($row->penalties_count > 0)
                                 <div style="font-weight: 700; color: #0f172a; margin-bottom: 3px;">{{ $row->penalties_count }} {{ __('جزاء') }}</div>
                                 @foreach($row->penalties_details as $pen)
-                                    <div style="margin-bottom: 3px; border-right: 2px solid #991b1b; padding-right: 4px;">
+                                    <div style="margin-bottom: 3px; border-inline-start: 2px solid #991b1b; padding-inline-start: 4px;">
                                         <strong>{{ $pen->date }} ({{ $pen->day_name }})</strong> — {{ $pen->type_name }}
                                         <span style="color: #991b1b; font-weight: 700;">({{ number_format($pen->amount, 2) }})</span>
                                         <div style="color: #64748b;">{{ $pen->calculation_summary }} • {{ $pen->reason }} [{{ $pen->status_label }}]</div>
@@ -450,7 +479,7 @@
         <span style="color: #166534;"><strong>{{ __('صافي الرواتب المصروفة:') }}</strong> {{ number_format($kpis['total_net_salary'] ?? 0, 2) }}</span>
     @elseif($reportType === 'deductions_penalties')
         <span><strong>{{ __('إجمالي أيام الغياب:') }}</strong> {{ $kpis['total_absence_days'] ?? 0 }}</span>
-        <span><strong>{{ __('إجمالي التأخيرات:') }}</strong> {{ $kpis['total_late_count'] ?? 0 }} ({{ $kpis['total_late_minutes'] ?? 0 }} د)</span>
+        <span><strong>{{ __('إجمالي التأخيرات:') }}</strong> {{ $kpis['total_late_count'] ?? 0 }} ({{ $kpis['total_late_minutes'] ?? 0 }} {{ __('د') }})</span>
         <span><strong>{{ __('عدم البصمة:') }}</strong> {{ $kpis['total_missing_punches'] ?? 0 }}</span>
         <span style="color: #991b1b;"><strong>{{ __('إجمالي مبالغ الجزاءات:') }}</strong> -{{ number_format($kpis['total_penalties_amount'] ?? 0, 2) }}</span>
     @elseif($reportType === 'eos')
