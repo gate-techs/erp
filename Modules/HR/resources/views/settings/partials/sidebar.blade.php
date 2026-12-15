@@ -5,6 +5,7 @@
         'job_titles'        => \Modules\HR\Models\JobTitle::count(),
         'allowance_types'   => \Modules\HR\Models\HrSetting::where('type', 'allowance-types')->count(),
         'document_types'    => \Modules\HR\Models\HrSetting::where('type', 'document-types')->count(),
+        'visa_types'        => \Modules\HR\Models\HrSetting::where('type', 'visa-types')->count(),
         'reward_types'      => \Modules\HR\Models\HrSetting::where('type', 'reward-types')->count(),
         'penalty_types'     => \Modules\HR\Models\HrSetting::where('type', 'penalty-types')->count(),
         'shifts'            => \Modules\HR\Models\Shift::count(),
@@ -93,6 +94,20 @@
                 </span>
             </a>
             @endcan
+
+            <!-- 5.0- أنواع التأشيرات والإقامات -->
+            @canany(['hr.settings.visa-types.view', 'hr.settings.document-types.view'])
+            <a href="{{ route('hr.settings.visa-types.index') }}" 
+               class="nav-link text-nowrap d-flex align-items-center justify-content-between px-3 py-2 rounded {{ request()->routeIs('hr.settings.visa-types.*') ? 'active bg-primary text-white fw-bold shadow-sm' : 'text-body' }}">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="icon-base bx bx-id-card {{ request()->routeIs('hr.settings.visa-types.*') ? 'text-white' : 'text-primary' }} font-18"></i>
+                    <span>{{ __('Visa Types') }}</span>
+                </div>
+                <span class="badge rounded-pill ms-2 {{ request()->routeIs('hr.settings.visa-types.*') ? 'bg-white text-primary' : 'bg-label-primary' }}">
+                    {{ $counts['visa_types'] ?? 0 }}
+                </span>
+            </a>
+            @endcanany
 
             <!-- 5.1- أنواع المكافآت -->
             @can('hr.settings.reward-types.view')

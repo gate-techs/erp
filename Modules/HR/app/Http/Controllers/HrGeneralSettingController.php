@@ -460,6 +460,120 @@ class HrGeneralSettingController extends Controller
     }
 
     // =========================================================================
+    // 5. Visa Types (أنواع الإقامات والتأشيرات)
+    // =========================================================================
+
+    //======================
+    /**
+     * Display listing view for Visa Types.
+     */
+    public function visaTypes(): View
+    {
+        $user = auth()->user();
+        abort_if(! ($user?->can('hr.settings.visa-types.view') || $user?->can('hr.settings.document-types.view')), 403);
+
+        $parents  = $this->service->getParentsList(HrSettingType::VISA_TYPES->value);
+        $statuses = HrSettingStatus::cases();
+
+        return view('hr::settings.visa_types.index', compact('parents', 'statuses'));
+    }
+
+    //======================
+    /**
+     * Server-side DataTables endpoint for Visa Types.
+     */
+    public function visaTypesData(Request $request): JsonResponse
+    {
+        $user = auth()->user();
+        abort_if(! ($user?->can('hr.settings.visa-types.view') || $user?->can('hr.settings.document-types.view')), 403);
+
+        $filters = array_merge($request->all(), ['type' => HrSettingType::VISA_TYPES->value]);
+        $query   = $this->service->getDataTableQuery($filters);
+
+        return $this->buildDataTable($query);
+    }
+
+    //======================
+    /**
+     * Store a newly created Visa Type.
+     */
+    public function storeVisaType(StoreHrSettingRequest $request): RedirectResponse
+    {
+        $user = auth()->user();
+        abort_if(! ($user?->can('hr.settings.visa-types.create') || $user?->can('hr.settings.document-types.create')), 403);
+
+        try {
+            $data = $request->validated();
+            $data['type'] = HrSettingType::VISA_TYPES->value;
+
+            $this->service->createSetting($data, auth()->id());
+
+            return redirect()->route('hr.settings.visa-types.index')
+                ->with('success', __('Visa Type created successfully.'));
+        } catch (Exception $e) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', __('Failed to create Visa Type: ') . $e->getMessage());
+        }
+    }
+
+    //======================
+    /**
+     * Update the specified Visa Type.
+     */
+    public function updateVisaType(UpdateHrSettingRequest $request, int $id): RedirectResponse
+    {
+        $user = auth()->user();
+        abort_if(! ($user?->can('hr.settings.visa-types.edit') || $user?->can('hr.settings.document-types.edit')), 403);
+
+        try {
+            $setting = $this->service->getSettingById($id);
+
+            if (!$setting || $setting->type !== HrSettingType::VISA_TYPES) {
+                return redirect()->back()->with('error', __('Visa Type not found.'));
+            }
+
+            $data = $request->validated();
+            $data['type'] = HrSettingType::VISA_TYPES->value;
+
+            $this->service->updateSetting($setting, $data);
+
+            return redirect()->route('hr.settings.visa-types.index')
+                ->with('success', __('Visa Type updated successfully.'));
+        } catch (Exception $e) {
+            return redirect()->back()
+                ->withInput()
+                ->with('error', __('Failed to update Visa Type: ') . $e->getMessage());
+        }
+    }
+
+    //======================
+    /**
+     * Remove the specified Visa Type.
+     */
+    public function destroyVisaType(int $id): RedirectResponse
+    {
+        $user = auth()->user();
+        abort_if(! ($user?->can('hr.settings.visa-types.delete') || $user?->can('hr.settings.document-types.delete')), 403);
+
+        try {
+            $setting = $this->service->getSettingById($id);
+
+            if (!$setting || $setting->type !== HrSettingType::VISA_TYPES) {
+                return redirect()->back()->with('error', __('Visa Type not found.'));
+            }
+
+            $this->service->deleteSetting($setting);
+
+            return redirect()->route('hr.settings.visa-types.index')
+                ->with('success', __('Visa Type deleted successfully.'));
+        } catch (Exception $e) {
+            return redirect()->back()
+                ->with('error', __('Failed to delete Visa Type: ') . $e->getMessage());
+        }
+    }
+
+    // =========================================================================
     // Helpers
     // =========================================================================
 
