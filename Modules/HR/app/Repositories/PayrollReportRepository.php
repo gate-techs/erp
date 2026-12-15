@@ -44,16 +44,17 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
             'employee.jobTitle.translations',
         ]);
 
-        // Exclude resigned/terminated employees from unpaid/draft payroll items
-        $query->where(function ($q) {
-            $q->where('payment_status', PayrollPaymentStatus::PAID->value)
-                ->orWhereHas('employee', function ($eq) {
-                    $eq->whereNotIn('status', [
-                        EmployeeStatus::RESIGNED->value,
-                        EmployeeStatus::TERMINATED->value,
-                    ]);
-                });
-        });
+        // Never return items for soft-deleted employees, and exclude resigned/terminated employees from unpaid/draft items
+        $query->whereHas('employee')
+            ->where(function ($q) {
+                $q->where('payment_status', PayrollPaymentStatus::PAID->value)
+                    ->orWhereHas('employee', function ($eq) {
+                        $eq->whereNotIn('status', [
+                            EmployeeStatus::RESIGNED->value,
+                            EmployeeStatus::TERMINATED->value,
+                        ]);
+                    });
+            });
 
         // 1. Filter by specific payroll run or payroll month
         if (!empty($filters['payroll_id'])) {

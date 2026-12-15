@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\HR\Enums\EmployeeStatus;
 use Modules\HR\Enums\PayrollStatus;
 use Modules\HR\Http\Requests\GeneratePayrollRequest;
 use Modules\HR\Http\Requests\UpdatePayrollItemRequest;
@@ -214,7 +215,16 @@ class PayrollController extends Controller
             return response()->json(['error' => __('Payroll run not found.')], 404);
         }
 
-        $query = $payroll->items()->with(['employee.translations', 'employee.jobTitle', 'employee.department', 'employee.primaryBranch']);
+        $query = $payroll->items()
+            ->whereHas('employee', function ($eq) use ($payroll) {
+                if ($payroll->status !== PayrollStatus::PAID) {
+                    $eq->whereNotIn('status', [
+                        EmployeeStatus::RESIGNED->value,
+                        EmployeeStatus::TERMINATED->value,
+                    ]);
+                }
+            })
+            ->with(['employee.translations', 'employee.jobTitle', 'employee.department', 'employee.primaryBranch']);
 
         return DataTables::eloquent($query)
             ->addIndexColumn()
@@ -607,6 +617,15 @@ class PayrollController extends Controller
 
             foreach ($payroll->items as $item) {
                 $emp = $item->employee;
+                if (!$emp) {
+                    continue;
+                }
+                if ($payroll->status !== PayrollStatus::PAID) {
+                    $empStatus = $emp->status instanceof EmployeeStatus ? $emp->status->value : (string) $emp->status;
+                    if (in_array($empStatus, [EmployeeStatus::RESIGNED->value, EmployeeStatus::TERMINATED->value], true)) {
+                        continue;
+                    }
+                }
                 fputcsv($file, [
                     $emp?->employee_code ?? '',
                     $emp?->name ?? '',
