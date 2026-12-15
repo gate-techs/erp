@@ -113,8 +113,9 @@ class OpeningBalanceRepository implements OpeningBalanceRepositoryInterface
             } else {
                 // Generate next sequence entry number
                 $prefix = $journal?->sequence_prefix ?: 'OP';
+                $prefix = str_replace(['%Y', '%y', '%m', '%d'], [date('Y'), date('y'), date('m'), date('d')], $prefix);
                 $nextSeq = ($journal?->sequence_number_next ?? 1);
-                $entryNumber = sprintf('%s-%s-%05d', $prefix, date('Y'), $nextSeq);
+                $entryNumber = sprintf('%s-%s-%05d', rtrim($prefix, '-'), date('Y'), $nextSeq);
 
                 if ($journal) {
                     $journal->increment('sequence_number_next');
@@ -125,8 +126,8 @@ class OpeningBalanceRepository implements OpeningBalanceRepositoryInterface
                     'fiscal_year_id' => $fiscalYearId,
                     'journal_id' => $journalId,
                     'entry_number' => $entryNumber,
-                    'entry_date' => $headerData['entry_date'],
-                    'accounting_date' => $headerData['entry_date'],
+                    'entry_date' => $headerData['entry_date'] ?? now()->toDateString(),
+                    'accounting_date' => $headerData['entry_date'] ?? now()->toDateString(),
                     'reference' => $headerData['reference'] ?? 'OPENING-BALANCE',
                     'entry_type' => JournalEntryType::OPENING,
                     'currency' => $currency,
@@ -157,11 +158,11 @@ class OpeningBalanceRepository implements OpeningBalanceRepositoryInterface
                     'partner_id' => !empty($line['partner_id']) ? (int) $line['partner_id'] : null,
                     'cost_center_id' => !empty($line['cost_center_id']) ? (int) $line['cost_center_id'] : null,
                     'currency' => $currency,
-                    'exchange_rate' => 1.0,
                     'debit' => $debit,
                     'credit' => $credit,
                     'amount_currency' => $debit > 0 ? $debit : -$credit,
-                    'line_description' => $line['notes'] ?? __('Opening Balance Line'),
+                    // the lines table stores the note in "description" (there is no line_description column)
+                    'description' => $line['notes'] ?? __('Opening Balance Line'),
                     'line_order' => $lineIndex++,
                 ]);
             }

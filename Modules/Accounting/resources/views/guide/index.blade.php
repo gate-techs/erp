@@ -289,6 +289,17 @@
                             <i class="icon-base bx bx-chevron-left guide-tab-chevron"></i>
                         </button>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <button type="button" class="nav-link"
+                                id="tab-notifications-btn" data-bs-toggle="pill" data-bs-target="#pane-notifications" role="tab"
+                                aria-controls="pane-notifications" aria-selected="false">
+                            <span class="guide-tab-icon">
+                                <i class="icon-base bx bx-envelope text-warning"></i>
+                            </span>
+                            <span class="guide-tab-title">12. الإشعارات والتقارير والاستيراد</span>
+                            <i class="icon-base bx bx-chevron-left guide-tab-chevron"></i>
+                        </button>
+                    </li>
                 </ul>
             </div>
         </div>
@@ -877,6 +888,142 @@
                     </div>
                 </div>
             </div>
+            <!-- 12. Notifications, new reports and the old-system import -->
+            <div class="tab-pane fade" id="pane-notifications" role="tabpanel" aria-labelledby="tab-notifications-btn">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <span class="badge bg-label-warning p-2"><i class="bx bx-envelope font-20"></i></span>
+                            <div>
+                                <h5 class="fw-bold mb-0 text-heading">12. الإشعارات والتقارير والاستيراد</h5>
+                                <small class="text-muted">إيميل المحاسب، دفتر اليومية، الطباعة، والتسويات، واستيراد بيانات النظام القديم</small>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info d-flex gap-2 mb-4">
+                            <i class="bx bx-info-circle font-20"></i>
+                            <div class="small">
+                                القسم ده بيشرح الإضافات اللي اتضافت في مراجعة 2026-12-16: إشعارات الإيميل للمحاسب، تقرير دفتر اليومية، ضبط الطباعة،
+                                قواعد التسوية البنكية والتدفقات النقدية، وخطة استيراد بيانات النظام القديم.
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <div class="border rounded p-3 bg-light-subtle">
+                                    <h6 class="fw-bold text-heading mb-2 d-flex align-items-center gap-2">
+                                        <i class="bx bx-mail-send text-warning font-20"></i>
+                                        <span>1) إشعارات الإيميل للمحاسب</span>
+                                    </h6>
+                                    <p class="text-muted small mb-2">
+                                        كل حركة مالية في النظام بتبعت إيميل تلقائي لكل مستخدم دوره <strong>محاسب</strong>، على الإيميل المسجل في حسابه،
+                                        وبإعدادات الإيميل الموجودة في النظام (نفس إعدادات الإرسال الحالية — مفيش إعداد جديد).
+                                    </p>
+                                    <ul class="text-muted small mb-2 ps-3">
+                                        <li class="mb-1"><strong>القيود اليومية:</strong> إنشاء، تعديل، ترحيل، إلغاء، عكس، حذف.</li>
+                                        <li class="mb-1"><strong>الأرصدة الافتتاحية:</strong> حفظ، ترحيل، إعادة فتح.</li>
+                                        <li class="mb-1"><strong>التسويات البنكية:</strong> حفظ، إتمام، إعادة فتح، حذف.</li>
+                                        <li class="mb-1"><strong>مطابقة المدفوعات:</strong> مطابقة، إلغاء مطابقة.</li>
+                                        <li class="mb-1"><strong>الرواتب:</strong> اعتماد (مع رقم قيد الاستحقاق)، صرف (مع رقم قيد الصرف).</li>
+                                        <li class="mb-1"><strong>السنوات المالية:</strong> إغلاق، إعادة فتح.</li>
+                                        <li><strong>تواريخ الإقفال:</strong> تعديل التواريخ، منح استثناء، إلغاء استثناء.</li>
+                                    </ul>
+                                    <p class="text-muted small mb-1">
+                                        <strong>تعديل نص الإيميل:</strong> الإعدادات ← قوالب الإيميل ← "إشعار حركة مالية (المحاسب)" بكود
+                                        <code>acc_financial_action</code>. لو القالب مش موجود، النظام بيستخدم قالب عربي جاهز.
+                                    </p>
+                                    <p class="text-muted small mb-0">
+                                        <strong>إيقاف الإشعارات مؤقتاً:</strong> <code>ACCOUNTING_FINANCIAL_EMAILS=false</code> في ملف <code>.env</code>.
+                                        الإيميل بيتبعت بعد نجاح العملية فقط، وأي فشل في الإرسال بيتسجل في اللوج ومش بيوقف الحركة المالية.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <div class="border rounded p-3 bg-light-subtle h-100">
+                                    <h6 class="fw-bold text-heading mb-2 d-flex align-items-center gap-2">
+                                        <i class="bx bx-book-content text-primary font-20"></i>
+                                        <span>2) تقرير دفتر اليومية (جديد)</span>
+                                    </h6>
+                                    <p class="text-muted small mb-2">
+                                        التقارير المالية ← <strong>دفتر اليومية</strong>. بيعرض كل قيد بسطوره (حساب، بيان، مركز تكلفة، مدين، دائن)
+                                        مجمّع بالدفتر، بإجماليات لكل دفتر وإجمالي عام، وتنبيه أحمر لو المدين ≠ الدائن.
+                                    </p>
+                                    <ul class="text-muted small mb-0 ps-3">
+                                        <li class="mb-1">فلاتر: الكيان، الدفتر، من/إلى تاريخ، وإظهار المسودات والملغي.</li>
+                                        <li class="mb-1">طباعة بنفس قوالب الطباعة، وتصدير Excel/CSV.</li>
+                                        <li>مفيد للمراجعة الشهرية وللمطابقة مع أي نظام قديم.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <div class="border rounded p-3 bg-light-subtle h-100">
+                                    <h6 class="fw-bold text-heading mb-2 d-flex align-items-center gap-2">
+                                        <i class="bx bx-printer text-success font-20"></i>
+                                        <span>3) الطباعة</span>
+                                    </h6>
+                                    <p class="text-muted small mb-2">
+                                        كل تقارير المحاسبة ليها نسخة طباعة: ميزان المراجعة، دفتر الأستاذ، كشف الحساب، قائمة الدخل،
+                                        الميزانية العمومية، التدفقات النقدية، أداء مراكز التكلفة، دفتر اليومية، الأرصدة الافتتاحية،
+                                        والتسوية البنكية. وسند القيد نفسه بيتطبع من شاشة القيد (Print Voucher).
+                                    </p>
+                                    <p class="text-muted small mb-0">
+                                        لو مفيش قالب طباعة مضبوط في الإعدادات، النظام بيطبع بقالب A4 افتراضي بدل ما الشاشة تضرب خطأ.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="border rounded p-3 bg-light-subtle">
+                                    <h6 class="fw-bold text-heading mb-2 d-flex align-items-center gap-2">
+                                        <i class="bx bx-check-shield text-danger font-20"></i>
+                                        <span>4) قواعد لازم تعرفها في التسويات والتقارير</span>
+                                    </h6>
+                                    <ul class="text-muted small mb-0 ps-3">
+                                        <li class="mb-1"><strong>التسوية البنكية:</strong> الرصيد المطابق = الرصيد الدفتري − الإيداعات في الطريق + الشيكات المعلقة + بنود الكشف فقط (مصروفات/فوائد البنك). التسوية مش بتتقفل غير لما الفرق = صفر.</li>
+                                        <li class="mb-1"><strong>الحركات المتاحة للتسوية:</strong> القيود المرحّلة فقط، والحركات اللي اتقفلت في تسوية <em>مكتملة</em>. التسويات المسودة مش بتخفي الحركات.</li>
+                                        <li class="mb-1"><strong>التدفقات النقدية:</strong> القائمة بتتطابق مع حركة الخزينة الفعلية، وفي الآخر سطر "بنود غير مصنفة" — لو ظهر رقم، فيه حساب مش داخل في تصنيف الأكواد في <code>config/accounting.php</code>.</li>
+                                        <li class="mb-1"><strong>الأرصدة الافتتاحية:</strong> بعد الترحيل، أي تعديل لازم "إعادة فتح" الأول — مفيش تعديل صامت على قيد مرحّل.</li>
+                                        <li><strong>كشف الحساب:</strong> بيعرض التاريخ ورقم القيد والبيان ومركز التكلفة والرصيد الجاري لكل حركة.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="border rounded p-3 bg-light-subtle">
+                                    <h6 class="fw-bold text-heading mb-2 d-flex align-items-center gap-2">
+                                        <i class="bx bx-import text-info font-20"></i>
+                                        <span>5) استيراد بيانات النظام القديم (My Word)</span>
+                                    </h6>
+                                    <p class="text-muted small mb-2">
+                                        ملفات النظام القديم موجودة في المشروع، وخطة الاستيراد كاملة في
+                                        <code>docs/accounting/OLD_SYSTEM_IMPORT.md</code>: دليل حسابات 537 حساب،
+                                        و13,153 سطر قيود (3,424 قيد) بإجمالي 7,168,106.722 د.ك مدين = دائن،
+                                        وميزان مراجعة 113 حساب حركة متوازن.
+                                    </p>
+                                    <p class="text-muted small mb-0">
+                                        الترتيب: كيان جديد ← دليل الحسابات ← مراكز التكلفة (الفروع) ← الأرصدة الافتتاحية ← القيود ← التحقق.
+                                        محتاجين قرار واحد قبل التنفيذ: كيان منفصل للشركة القديمة، ولا دمج على دليل أسترو بخريطة حسابات.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-footer-nav">
+                            <button type="button" class="btn btn-label-secondary btn-sm d-flex align-items-center gap-1 switch-guide-tab" data-target="#tab-audit-btn">
+                                <i class="bx bx-right-arrow-alt font-18"></i>
+                                <span>السابق: سجل النشاط والرقابة</span>
+                            </button>
+                            <button type="button" class="btn btn-label-primary btn-sm d-flex align-items-center gap-1 switch-guide-tab" data-target="#tab-workflow-btn">
+                                <i class="bx bx-rotate-left font-18"></i>
+                                <span>العودة للبداية: دورة العمل</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
 
         </div>
     </div>

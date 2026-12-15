@@ -34,7 +34,7 @@ class OpeningBalanceService
                 $linesByAccount[$line->account_id] = [
                     'debit' => (float) $line->debit,
                     'credit' => (float) $line->credit,
-                    'notes' => $line->line_description,
+                    'notes' => $line->description,
                     'cost_center_id' => $line->cost_center_id,
                 ];
                 $totalDebit += (float) $line->debit;
@@ -81,7 +81,15 @@ class OpeningBalanceService
         // 2. Validate Lock Dates
         $this->validateLockDates($entityId, $entryDate, $userId);
 
-        // 3. Calculate Totals
+        // 3. A posted opening entry must be reopened before it can be changed
+        $existingEntry = $this->repository->findOpeningEntry($entityId, $fiscalYearId);
+        if ($existingEntry && $existingEntry->status === JournalEntryStatus::POSTED) {
+            throw ValidationException::withMessages([
+                'opening' => __('This opening balance entry is posted. Reopen it before editing the balances.'),
+            ]);
+        }
+
+        // 4. Calculate Totals
         $totalDebit = 0;
         $totalCredit = 0;
 
@@ -108,7 +116,15 @@ class OpeningBalanceService
             }
         }
 
-        return $this->repository->saveOpeningEntry($headerData, $lines, $post);
+        $entry = $this->repository->saveOpeningEntry($headerData, $lines, $post);
+
+        $this->notify(
+            $post ? __('ترحيل الأرصدة الافتتاحية') : __('حفظ الأرصدة الافتتاحية'),
+            $entry,
+            $post ? __('تم ترحيل قيد الأرصدة الافتتاحية.') : __('تم حفظ قيد الأرصدة الافتتاحية كمسودة.')
+        );
+
+        return $entry;
     }
 
     //--------------------------------------------------
@@ -136,7 +152,29 @@ class OpeningBalanceService
             'updated_by' => $userId,
         ]);
 
-        return $entry->fresh();
+        $entry = $entry->fresh();
+
+        $this->notify(__('إعادة فتح الأرصدة الافتتاحية'), $entry, __('تم إرجاع قيد الأرصدة الافتتاحية إلى مسودة للتعديل.'));
+
+        return $entry;
+    }
+
+    //--------------------------------------------------
+    /**
+     * Email the accountant about an opening-balance action.
+     */
+    protected function notify(string $action, ?JournalEntry $entry, ?string $note = null): void
+    {
+        app(FinancialActionNotifier::class)->notify($action, [
+            'module' => 'accounting',
+            'entry_number' => $entry?->entry_number,
+            'amount' => $entry ? number_format((float) $entry->total_debit, 3) : null,
+            'entity_name' => $entry?->entity?->translate(app()->getLocale())?->name ?? $entry?->entity?->code,
+            'action_date' => $entry?->entry_date?->format('Y-m-d') ?? now()->format('Y-m-d'),
+            'performed_by' => auth()->user()?->name ?? __('System'),
+            'url' => route('accounting.opening-balances.index'),
+            'details' => array_filter(['ملاحظة' => $note]),
+        ]);
     }
 
     //--------------------------------------------------
@@ -159,11 +197,12 @@ class OpeningBalanceService
             }
         }
 
-        // 2. Active user exception check
+        // 2. Active user exception check (columns: valid_from / valid_until / revoked_at)
         $hasException = LockException::where('entity_id', $entityId)
             ->where('user_id', $userId)
-            ->where('is_revoked', false)
-            ->where('expires_at', '>', Carbon::now())
+            ->whereNull('revoked_at')
+            ->where('valid_from', '<=', Carbon::now())
+            ->where('valid_until', '>=', Carbon::now())
             ->exists();
 
         if ($hasException) {

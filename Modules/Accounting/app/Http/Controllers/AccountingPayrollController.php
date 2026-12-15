@@ -13,6 +13,7 @@ use Illuminate\View\View;
 use Modules\Accounting\Models\Account;
 use Modules\Accounting\Models\Entity;
 use Modules\Accounting\Models\Journal;
+use Modules\Accounting\Services\FinancialActionNotifier;
 use Modules\Accounting\Services\JournalEntryService;
 use Modules\HR\Enums\PayrollStatus;
 use Modules\HR\Models\Payroll;
@@ -246,7 +247,7 @@ class AccountingPayrollController extends Controller
                     'journal_id'       => (int) $validated['journal_id'],
                     'entry_date'       => $validated['entry_date'] ?? now()->toDateString(),
                     'reference'        => $payroll->payroll_number,
-                    'description'      => __('Payroll Accrual Entry - :title (:num)', [
+                    'narration'        => __('Payroll Accrual Entry - :title (:num)', [
                         'title' => $payroll->title,
                         'num'   => $payroll->payroll_number,
                     ]),
@@ -259,6 +260,20 @@ class AccountingPayrollController extends Controller
                     'accrual_journal_entry_id' => $entry->id,
                 ]);
             });
+
+            app(FinancialActionNotifier::class)->notify(__('اعتماد الرواتب وترحيل قيد الاستحقاق'), [
+                'module' => 'accounting',
+                'entry_number' => $payroll->payroll_number,
+                'amount' => number_format((float) $payroll->total_net, 3),
+                'entity_name' => \Modules\Accounting\Models\Entity::find($validated['entity_id'])?->translate(app()->getLocale())?->name,
+                'action_date' => now()->format('Y-m-d'),
+                'performed_by' => Auth::user()?->name ?? __('System'),
+                'url' => route('accounting.payrolls.show', $payroll->id),
+                'details' => array_filter([
+                    'الشهر' => $payroll->payroll_month,
+                    'قيد الاستحقاق' => $entry->entry_number ?? null,
+                ]),
+            ]);
 
             return redirect()->route('accounting.payrolls.show', $payroll->id)
                 ->with('success', __('Payroll approved by Accounting and Accrual Journal Entry posted automatically.'));
@@ -313,7 +328,7 @@ class AccountingPayrollController extends Controller
                     'journal_id'       => (int) $validated['journal_id'],
                     'entry_date'       => $validated['entry_date'] ?? now()->toDateString(),
                     'reference'        => $payroll->payroll_number . '-PAY',
-                    'description'      => __('Payroll Payment Entry - :title (:num)', [
+                    'narration'        => __('Payroll Payment Entry - :title (:num)', [
                         'title' => $payroll->title,
                         'num'   => $payroll->payroll_number,
                     ]),
@@ -328,6 +343,20 @@ class AccountingPayrollController extends Controller
                     'payment_journal_entry_id' => $entry->id,
                 ]);
             });
+
+            app(FinancialActionNotifier::class)->notify(__('صرف الرواتب'), [
+                'module' => 'accounting',
+                'entry_number' => $payroll->payroll_number,
+                'amount' => number_format((float) $payroll->total_net, 3),
+                'entity_name' => \Modules\Accounting\Models\Entity::find($validated['entity_id'])?->translate(app()->getLocale())?->name,
+                'action_date' => now()->format('Y-m-d'),
+                'performed_by' => Auth::user()?->name ?? __('System'),
+                'url' => route('accounting.payrolls.show', $payroll->id),
+                'details' => array_filter([
+                    'الشهر' => $payroll->payroll_month,
+                    'قيد الصرف' => $entry->entry_number ?? null,
+                ]),
+            ]);
 
             return redirect()->route('accounting.payrolls.show', $payroll->id)
                 ->with('success', __('Payroll disbursed and Payment Journal Entry posted automatically.'));

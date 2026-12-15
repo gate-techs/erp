@@ -1,3 +1,14 @@
+@php
+    // Never crash a print screen when no print template is configured yet:
+    // fall back to a plain A4 portrait template.
+    $template = $template ?? new \Modules\Settings\Models\PrintTemplate([
+        'code' => 'general_report',
+        'name' => __('General Report'),
+        'page_size' => 'A4',
+        'orientation' => 'portrait',
+        'margins' => ['top' => 10, 'right' => 10, 'bottom' => 10, 'left' => 10, 'unit' => 'mm'],
+    ]);
+@endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>

@@ -75,16 +75,38 @@ class BankReconciliationService
         $bookBalance = $this->repository->calculateBookBalance($cashAccountId, $statementDate);
 
         $items = $data['items'] ?? [];
-        $totalClearedDebit = 0.0;
-        $totalClearedCredit = 0.0;
+
+        // Book lines being cleared vs. manual statement-only lines (bank charges,
+        // interest...) that have no book line yet.
+        $clearedLineIds = [];
+        $manualNet = 0.0;
 
         foreach ($items as $item) {
-            $totalClearedDebit += (float) ($item['debit'] ?? 0);
-            $totalClearedCredit += (float) ($item['credit'] ?? 0);
+            if (!empty($item['journal_entry_line_id'])) {
+                $clearedLineIds[(int) $item['journal_entry_line_id']] = true;
+                continue;
+            }
+
+            $manualNet += (float) ($item['debit'] ?? 0) - (float) ($item['credit'] ?? 0);
         }
 
-        // Reconciled balance = Book balance + adjustments / or cleared transactions
-        $reconciledBalance = round($totalClearedDebit - $totalClearedCredit, 4);
+        // Outstanding (not yet on the statement) book movements up to the statement date
+        $bookLines = $this->repository->getBookLines($cashAccountId, $statementDate);
+        $outstandingDebit = 0.0;   // deposits in transit
+        $outstandingCredit = 0.0;  // cheques not presented yet
+
+        foreach ($bookLines as $line) {
+            if (isset($clearedLineIds[(int) $line->id])) {
+                continue;
+            }
+
+            $outstandingDebit += (float) $line->debit;
+            $outstandingCredit += (float) $line->credit;
+        }
+
+        // Expected statement balance = book balance - deposits in transit
+        //                            + unpresented cheques + statement-only items
+        $reconciledBalance = round($bookBalance + $outstandingCredit - $outstandingDebit + $manualNet, 4);
         $difference = round($statementBalance - $reconciledBalance, 4);
 
         if ($complete && abs($difference) > 0.0001) {
@@ -144,6 +166,16 @@ class BankReconciliationService
             $reconciliation = $this->repository->completeReconciliation($reconciliation, $userId);
         }
 
+        $this->notify(
+            $complete ? __('إتمام تسوية بنكية') : __('حفظ تسوية بنكية'),
+            $reconciliation,
+            [
+                'الرصيد الدفتري' => number_format($bookBalance, 3),
+                'رصيد الكشف' => number_format($statementBalance, 3),
+                'الفرق' => number_format($difference, 3),
+            ]
+        );
+
         return $reconciliation;
     }
 
@@ -156,7 +188,11 @@ class BankReconciliationService
             abort(404, __('Bank reconciliation not found.'));
         }
 
-        return $this->repository->reopenReconciliation($reconciliation);
+        $reopened = $this->repository->reopenReconciliation($reconciliation);
+
+        $this->notify(__('إعادة فتح تسوية بنكية'), $reopened, ['رقم التسوية' => $reconciliation->reconciliation_number]);
+
+        return $reopened;
     }
 
     //--------------------------------------------------
@@ -174,6 +210,27 @@ class BankReconciliationService
             ]);
         }
 
-        return $this->repository->deleteReconciliation($reconciliation);
+        $deleted = $this->repository->deleteReconciliation($reconciliation);
+
+        $this->notify(__('حذف تسوية بنكية'), $reconciliation, ['رقم التسوية' => $reconciliation->reconciliation_number]);
+
+        return $deleted;
+    }
+
+    //--------------------------------------------------
+    /**
+     * Email the accountant about a reconciliation action.
+     */
+    protected function notify(string $action, BankReconciliation $reconciliation, array $details = []): void
+    {
+        app(FinancialActionNotifier::class)->notify($action, [
+            'module' => 'accounting',
+            'entry_number' => $reconciliation->reconciliation_number,
+            'entity_name' => $reconciliation->entity?->translate(app()->getLocale())?->name ?? $reconciliation->entity?->code,
+            'action_date' => $reconciliation->statement_date?->format('Y-m-d'),
+            'performed_by' => auth()->user()?->name ?? __('System'),
+            'url' => route('accounting.bank-reconciliations.index'),
+            'details' => $details,
+        ]);
     }
 }
