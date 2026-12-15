@@ -305,6 +305,7 @@
                 "accounting.bank-reconciliations",
                 "accounting.payment-matchings",
                 "accounting.journal-entries",
+                "accounting.payrolls",
                 "accounting.reports",
                 "accounting.audit-logs"
             ],
@@ -353,6 +354,13 @@
                     "icon": "menu-icon icon-base bx bx-receipt",
                     "slug": "accounting.journal-entries.index",
                     "url": "/accounting/journal-entries",
+                    "permission": "accounting.journal-entries.view"
+                },
+                {
+                    "name": "Accounting Payrolls",
+                    "icon": "menu-icon icon-base bx bx-wallet",
+                    "slug": "accounting.payrolls.index",
+                    "url": "/accounting/payrolls",
                     "permission": "accounting.journal-entries.view"
                 },
                 {
