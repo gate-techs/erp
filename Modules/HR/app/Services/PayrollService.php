@@ -352,6 +352,34 @@ class PayrollService
     }
 
     /**
+     * Remove a resigned/terminated employee from any draft payroll runs and resync totals.
+     */
+    public function removeEmployeeFromDraftPayrolls(int $employeeId): int
+    {
+        $draftPayrollIds = PayrollItem::query()
+            ->where('employee_id', $employeeId)
+            ->whereHas('payroll', fn($q) => $q->where('status', PayrollStatus::DRAFT->value))
+            ->pluck('payroll_id')
+            ->unique()
+            ->all();
+
+        if (empty($draftPayrollIds)) {
+            return 0;
+        }
+
+        $deleted = PayrollItem::query()
+            ->where('employee_id', $employeeId)
+            ->whereIn('payroll_id', $draftPayrollIds)
+            ->delete();
+
+        foreach (Payroll::whereIn('id', $draftPayrollIds)->get() as $payroll) {
+            $this->syncPayrollTotals($payroll);
+        }
+
+        return $deleted;
+    }
+
+    /**
      * Update an individual payroll item (e.g. manual adjustments).
      *
      * @throws Exception

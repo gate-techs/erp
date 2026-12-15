@@ -367,7 +367,14 @@ class EmployeeService
             $allowances = isset($validated['allowances']) ? (array) $validated['allowances'] : null;
             $documents = isset($validated['documents']) ? $this->processUploadedDocuments($validated['documents']) : null;
 
-            return $this->employeeRepository->update($employee, $payload, $branches, $allowances, $documents);
+            $updated = $this->employeeRepository->update($employee, $payload, $branches, $allowances, $documents);
+
+            $statusVal = $updated->status instanceof EmployeeStatus ? $updated->status->value : (string) $updated->status;
+            if (in_array($statusVal, [EmployeeStatus::RESIGNED->value, EmployeeStatus::TERMINATED->value], true)) {
+                app(PayrollService::class)->removeEmployeeFromDraftPayrolls($updated->id);
+            }
+
+            return $updated;
         });
     }
 

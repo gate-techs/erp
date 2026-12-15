@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Collection as BaseCollection;
 use Modules\HR\Enums\AttendanceStatus;
+use Modules\HR\Enums\EmployeeStatus;
 use Modules\HR\Enums\InstallmentStatus;
 use Modules\HR\Enums\LoanStatus;
 use Modules\HR\Enums\PayrollPaymentStatus;
@@ -42,6 +43,17 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
             'employee.primaryBranch.translations',
             'employee.jobTitle.translations',
         ]);
+
+        // Exclude resigned/terminated employees from unpaid/draft payroll items
+        $query->where(function ($q) {
+            $q->where('payment_status', PayrollPaymentStatus::PAID->value)
+                ->orWhereHas('employee', function ($eq) {
+                    $eq->whereNotIn('status', [
+                        EmployeeStatus::RESIGNED->value,
+                        EmployeeStatus::TERMINATED->value,
+                    ]);
+                });
+        });
 
         // 1. Filter by specific payroll run or payroll month
         if (!empty($filters['payroll_id'])) {
