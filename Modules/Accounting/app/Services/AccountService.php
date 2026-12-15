@@ -38,7 +38,7 @@ class AccountService
      * Get the full hierarchical tree for an entity.
      * Fetches all accounts in one query and builds the tree in memory for unlimited depth and high performance.
      */
-    public function getAccountTree(int $entityId): Collection
+    public function getAccountTree(int $entityId): \Illuminate\Support\Collection
     {
         $all = Account::query()
             ->where('entity_id', $entityId)
