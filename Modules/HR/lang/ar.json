@@ -2811,5 +2811,21 @@
     "Payroll item not found.": "بند الراتب غير موجود.",
     "Portrait": "عمودي (Portrait)",
     "Landscape": "أفقي (Landscape)",
-    "Job Description": "المسمى الوظيفي"
+    "Job Description": "المسمى الوظيفي",
+    "Visa Types": "أنواع التأشيرات والإقامات",
+    "Manage employee visa and residency types (e.g., Article 18, Article 22, Visit).": "إدارة أنواع الإقامات والتأشيرات للموظفين (مثل مادة 18، مادة 22، زيارة).",
+    "Add New Visa Type": "إضافة نوع تأشيرة جديد",
+    "Edit Visa Type": "تعديل نوع التأشيرة",
+    "Delete Visa Type": "حذف نوع التأشيرة",
+    "Visa Type Name [Arabic]": "اسم نوع التأشيرة [بالعربية]",
+    "Visa Type Name [English]": "اسم نوع التأشيرة [بالإنجليزية]",
+    "Are you sure you want to delete this visa type?": "هل أنت متأكد من حذف نوع التأشيرة هذا؟",
+    "This action will remove this visa type and unlink any dependent sub-categories.": "سيؤدي هذا الإجراء إلى حذف نوع التأشيرة وفصل أي تصنيفات فرعية مرتبطة به.",
+    "Visa Type created successfully.": "تم إضافة نوع التأشيرة بنجاح.",
+    "Visa Type updated successfully.": "تم تحديث نوع التأشيرة بنجاح.",
+    "Visa Type deleted successfully.": "تم حذف نوع التأشيرة بنجاح.",
+    "Visa Type not found.": "نوع التأشيرة غير موجود.",
+    "Failed to create Visa Type: ": "فشل إضافة نوع التأشيرة: ",
+    "Failed to update Visa Type: ": "فشل تحديث نوع التأشيرة: ",
+    "Failed to delete Visa Type: ": "فشل حذف نوع التأشيرة: "
 }

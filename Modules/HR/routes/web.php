@@ -249,6 +249,13 @@ Route::middleware(['auth', 'verified'])->prefix('hr')->name('hr.')->group(functi
         Route::put('document-types/{id}', [HrGeneralSettingController::class, 'updateDocumentType'])->name('document-types.update');
         Route::delete('document-types/{id}', [HrGeneralSettingController::class, 'destroyDocumentType'])->name('document-types.destroy');
 
+        // 5.0 Visa Types (أنواع الإقامات والتأشيرات)
+        Route::get('visa-types/data', [HrGeneralSettingController::class, 'visaTypesData'])->name('visa-types.data');
+        Route::get('visa-types', [HrGeneralSettingController::class, 'visaTypes'])->name('visa-types.index');
+        Route::post('visa-types', [HrGeneralSettingController::class, 'storeVisaType'])->name('visa-types.store');
+        Route::put('visa-types/{id}', [HrGeneralSettingController::class, 'updateVisaType'])->name('visa-types.update');
+        Route::delete('visa-types/{id}', [HrGeneralSettingController::class, 'destroyVisaType'])->name('visa-types.destroy');
+
         // 5.1 Reward Types (أنواع المكافآت والحوافز)
         Route::get('reward-types/data', [HrGeneralSettingController::class, 'rewardTypesData'])->name('reward-types.data');
         Route::get('reward-types', [HrGeneralSettingController::class, 'rewardTypes'])->name('reward-types.index');
