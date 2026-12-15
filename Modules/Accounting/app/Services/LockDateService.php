@@ -9,6 +9,7 @@ use Illuminate\Validation\ValidationException;
 use Modules\Accounting\Models\LockDate;
 use Modules\Accounting\Models\LockException;
 use Modules\Accounting\Repositories\Contracts\LockDateRepositoryInterface;
+use Modules\Accounting\Services\FinancialActionNotifier;
 
 class LockDateService
 {
@@ -46,7 +47,23 @@ class LockDateService
 
         $dates['updated_by'] = $userId;
 
-        return DB::transaction(fn () => $this->repository->saveDates($entityId, $dates));
+        $lockDate = DB::transaction(fn () => $this->repository->saveDates($entityId, $dates));
+
+        app(FinancialActionNotifier::class)->notify(__('تعديل تواريخ الإقفال المحاسبي'), [
+            'module' => 'accounting',
+            'entity_name' => \Modules\Accounting\Models\Entity::find($entityId)?->translate(app()->getLocale())?->name,
+            'action_date' => now()->format('Y-m-d'),
+            'performed_by' => auth()->user()?->name ?? __('System'),
+            'url' => route('accounting.lock-dates.index'),
+            'details' => array_filter([
+                'إقفال كل الحركات' => $dates['lock_all_date'] ?? null,
+                'إقفال السنة المالية' => $dates['fiscal_year_lock_date'] ?? null,
+                'الإقفال النهائي' => $dates['hard_lock_date'] ?? null,
+                'إقفال الضريبة' => $dates['tax_lock_date'] ?? null,
+            ]),
+        ]);
+
+        return $lockDate;
     }
 
     //===============================
@@ -65,7 +82,7 @@ class LockDateService
             ]);
         }
 
-        return DB::transaction(fn () => $this->repository->createException([
+        $exception = DB::transaction(fn () => $this->repository->createException([
             'entity_id' => (int) $data['entity_id'],
             'user_id' => (int) $data['user_id'],
             'lock_type' => $data['lock_type'],
@@ -74,6 +91,23 @@ class LockDateService
             'reason' => $data['reason'],
             'created_by' => $createdBy,
         ]));
+
+        app(FinancialActionNotifier::class)->notify(__('منح استثناء إقفال محاسبي'), [
+            'module' => 'accounting',
+            'entity_name' => \Modules\Accounting\Models\Entity::find((int) $data['entity_id'])?->translate(app()->getLocale())?->name,
+            'action_date' => now()->format('Y-m-d'),
+            'performed_by' => auth()->user()?->name ?? __('System'),
+            'url' => route('accounting.lock-dates.index'),
+            'details' => array_filter([
+                'المستخدم' => \App\Models\User::find((int) $data['user_id'])?->name,
+                'نوع الإقفال' => $data['lock_type'],
+                'من' => $from->toDateString(),
+                'إلى' => $until->toDateString(),
+                'السبب' => $data['reason'] ?? null,
+            ]),
+        ]);
+
+        return $exception;
     }
 
     //===============================
@@ -89,6 +123,16 @@ class LockDateService
             throw ValidationException::withMessages(['exception' => __('This lock exception has already been revoked.')]);
         }
 
-        return DB::transaction(fn () => $this->repository->revokeException($exception, $userId));
+        $revoked = DB::transaction(fn () => $this->repository->revokeException($exception, $userId));
+
+        app(FinancialActionNotifier::class)->notify(__('إلغاء استثناء إقفال محاسبي'), [
+            'module' => 'accounting',
+            'action_date' => now()->format('Y-m-d'),
+            'performed_by' => auth()->user()?->name ?? __('System'),
+            'url' => route('accounting.lock-dates.index'),
+            'details' => array_filter(['المستخدم' => $exception->user?->name]),
+        ]);
+
+        return $revoked;
     }
 }

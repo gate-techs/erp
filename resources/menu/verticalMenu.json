@@ -862,6 +862,16 @@
                             ]
                         },
                         {
+                            "name": "Journal Book",
+                            "icon": "menu-icon icon-base bx bx-book-content",
+                            "slug": "accounting.reports.journal-book",
+                            "url": "/accounting/reports/journal-book",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
                             "name": "Income Statement",
                             "icon": "menu-icon icon-base bx bx-line-chart",
                             "slug": "accounting.reports.income-statement",

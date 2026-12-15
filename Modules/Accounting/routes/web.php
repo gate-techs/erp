@@ -20,14 +20,15 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('entities', [EntityController::class, 'index'])->name('entities.index');
     });
     Route::middleware('permission:accounting.entities.create')->group(function () {
-        Route::get('entities/create', [EntityController::class, 'create'])->name('entities.create');
+        // Entities are created/edited from the modal on the index screen.
+        Route::get('entities/create', fn () => redirect()->route('accounting.entities.index'))->name('entities.create');
         Route::post('entities', [EntityController::class, 'store'])->name('entities.store');
     });
     Route::middleware('permission:accounting.entities.view')->group(function () {
         Route::get('entities/{entity}', [EntityController::class, 'show'])->whereNumber('entity')->name('entities.show');
     });
     Route::middleware('permission:accounting.entities.edit')->group(function () {
-        Route::get('entities/{entity}/edit', [EntityController::class, 'edit'])->name('entities.edit');
+        Route::get('entities/{entity}/edit', fn ($entity) => redirect()->route('accounting.entities.index'))->name('entities.edit');
         Route::match(['put', 'patch'], 'entities/{entity}', [EntityController::class, 'update'])->name('entities.update');
     });
     Route::delete('entities/{entity}', [EntityController::class, 'destroy'])->name('entities.destroy')->middleware('permission:accounting.entities.delete');
@@ -38,14 +39,14 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('fiscal-years', [FiscalYearController::class, 'index'])->name('fiscal-years.index');
     });
     Route::middleware('permission:accounting.fiscal-years.create')->group(function () {
-        Route::get('fiscal-years/create', [FiscalYearController::class, 'create'])->name('fiscal-years.create');
+        Route::get('fiscal-years/create', fn () => redirect()->route('accounting.fiscal-years.index'))->name('fiscal-years.create');
         Route::post('fiscal-years', [FiscalYearController::class, 'store'])->name('fiscal-years.store');
     });
     Route::middleware('permission:accounting.fiscal-years.view')->group(function () {
         Route::get('fiscal-years/{fiscal_year}', [FiscalYearController::class, 'show'])->whereNumber('fiscal_year')->name('fiscal-years.show');
     });
     Route::middleware('permission:accounting.fiscal-years.edit')->group(function () {
-        Route::get('fiscal-years/{fiscal_year}/edit', [FiscalYearController::class, 'edit'])->name('fiscal-years.edit');
+        Route::get('fiscal-years/{fiscal_year}/edit', fn ($fiscal_year) => redirect()->route('accounting.fiscal-years.index'))->name('fiscal-years.edit');
         Route::match(['put', 'patch'], 'fiscal-years/{fiscal_year}', [FiscalYearController::class, 'update'])->name('fiscal-years.update');
     });
     Route::delete('fiscal-years/{fiscal_year}', [FiscalYearController::class, 'destroy'])->name('fiscal-years.destroy')->middleware('permission:accounting.fiscal-years.delete');
@@ -65,14 +66,14 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('cost-centers', [\Modules\Accounting\Http\Controllers\CostCenterController::class, 'index'])->name('cost-centers.index');
     });
     Route::middleware('permission:accounting.cost-centers.create')->group(function () {
-        Route::get('cost-centers/create', [\Modules\Accounting\Http\Controllers\CostCenterController::class, 'create'])->name('cost-centers.create');
+        Route::get('cost-centers/create', fn () => redirect()->route('accounting.cost-centers.index'))->name('cost-centers.create');
         Route::post('cost-centers', [\Modules\Accounting\Http\Controllers\CostCenterController::class, 'store'])->name('cost-centers.store');
     });
     Route::middleware('permission:accounting.cost-centers.view')->group(function () {
         Route::get('cost-centers/{cost_center}', [\Modules\Accounting\Http\Controllers\CostCenterController::class, 'show'])->whereNumber('cost_center')->name('cost-centers.show');
     });
     Route::middleware('permission:accounting.cost-centers.edit')->group(function () {
-        Route::get('cost-centers/{cost_center}/edit', [\Modules\Accounting\Http\Controllers\CostCenterController::class, 'edit'])->name('cost-centers.edit');
+        Route::get('cost-centers/{cost_center}/edit', fn ($cost_center) => redirect()->route('accounting.cost-centers.index'))->name('cost-centers.edit');
         Route::match(['put', 'patch'], 'cost-centers/{cost_center}', [\Modules\Accounting\Http\Controllers\CostCenterController::class, 'update'])->name('cost-centers.update');
     });
     Route::delete('cost-centers/{cost_center}', [\Modules\Accounting\Http\Controllers\CostCenterController::class, 'destroy'])->name('cost-centers.destroy')->middleware('permission:accounting.cost-centers.delete');
@@ -198,14 +199,15 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
     });
     Route::middleware('permission:accounting.accounts.create')->group(function () {
-        Route::get('accounts/create', [AccountController::class, 'create'])->name('accounts.create');
+        // The chart of accounts is created from the modal on the index screen.
+        Route::get('accounts/create', fn () => redirect()->route('accounting.accounts.index'))->name('accounts.create');
         Route::post('accounts', [AccountController::class, 'store'])->name('accounts.store');
     });
     Route::middleware('permission:accounting.accounts.view')->group(function () {
         Route::get('accounts/{account}', [AccountController::class, 'show'])->whereNumber('account')->name('accounts.show');
     });
     Route::middleware('permission:accounting.accounts.edit')->group(function () {
-        Route::get('accounts/{account}/edit', [AccountController::class, 'edit'])->name('accounts.edit');
+        Route::get('accounts/{account}/edit', fn ($account) => redirect()->route('accounting.accounts.index'))->name('accounts.edit');
         Route::match(['put', 'patch'], 'accounts/{account}', [AccountController::class, 'update'])->name('accounts.update');
     });
     Route::delete('accounts/{account}', [AccountController::class, 'destroy'])->name('accounts.destroy')->middleware('permission:accounting.accounts.delete');
@@ -247,6 +249,11 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('cash-flow', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'cashFlow'])->name('cash-flow')->middleware('permission:accounting.reports.cash-flow');
         Route::get('cash-flow/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printCashFlow'])->name('cash-flow.print')->middleware('permission:accounting.reports.print');
         Route::get('cash-flow/export', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'exportCashFlow'])->name('cash-flow.export')->middleware('permission:accounting.reports.export');
+
+        // Journal Book (دفتر اليومية) — full entries with their lines, printable
+        Route::get('journal-book', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'journalBook'])->name('journal-book')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('journal-book/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printJournalBook'])->name('journal-book.print')->middleware('permission:accounting.reports.print');
+        Route::get('journal-book/export', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'exportJournalBook'])->name('journal-book.export')->middleware('permission:accounting.reports.export');
 
         Route::get('cost-center-report', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'costCenterReport'])->name('cost-center-report')->middleware('permission:accounting.reports.cost-center');
         Route::get('cost-center-report/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printCostCenterReport'])->name('cost-center-report.print')->middleware('permission:accounting.reports.print');

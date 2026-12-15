@@ -26,6 +26,7 @@ enum EmailTemplateKey: string
     case ACC_PAYMENT_RECEIPT = 'acc_payment_receipt';
     case ACC_PAYMENT_REMINDER = 'acc_payment_reminder';
     case ACC_JOURNAL_ENTRY_APPROVAL = 'acc_journal_entry_approval';
+    case ACC_FINANCIAL_ACTION = 'acc_financial_action';
 
     // ==========================================
     // 3. CRM & Client Support (إدارة علاقات العملاء)
@@ -76,6 +77,7 @@ enum EmailTemplateKey: string
             self::ACC_PAYMENT_RECEIPT => __('Payment Receipt Issued'),
             self::ACC_PAYMENT_REMINDER => __('Payment Due Date Reminder'),
             self::ACC_JOURNAL_ENTRY_APPROVAL => __('Journal Entry Review & Approval'),
+            self::ACC_FINANCIAL_ACTION => __('Financial Action Notification (Accountant)'),
 
             // CRM
             self::CRM_LEAD_ASSIGNED => __('New Lead Assigned'),
@@ -117,7 +119,8 @@ enum EmailTemplateKey: string
 
             self::ACC_PAYMENT_RECEIPT,
             self::ACC_PAYMENT_REMINDER,
-            self::ACC_JOURNAL_ENTRY_APPROVAL => 'accounting',
+            self::ACC_JOURNAL_ENTRY_APPROVAL,
+            self::ACC_FINANCIAL_ACTION => 'accounting',
 
             self::CRM_LEAD_ASSIGNED,
             self::CRM_SERVICE_REQUEST_RECEIVED,
@@ -279,6 +282,16 @@ enum EmailTemplateKey: string
                 '{entry_amount}'  => ['desc_ar' => 'إجمالي القيد', 'desc_en' => 'Entry Amount'],
                 '{created_by}'    => ['desc_ar' => 'المستخدم منشئ القيد', 'desc_en' => 'Created By'],
                 '{entry_url}'     => ['desc_ar' => 'رابط مراجعة القيد', 'desc_en' => 'Review Entry URL'],
+            ],
+            self::ACC_FINANCIAL_ACTION => [
+                '{action_title}'  => ['desc_ar' => 'اسم الحركة المالية (مثال: ترحيل قيد يومية)', 'desc_en' => 'Financial action (e.g. Journal entry posted)'],
+                '{entry_number}'  => ['desc_ar' => 'رقم المستند / القيد', 'desc_en' => 'Document / entry number'],
+                '{amount}'        => ['desc_ar' => 'المبلغ', 'desc_en' => 'Amount'],
+                '{entity_name}'   => ['desc_ar' => 'الكيان المحاسبي', 'desc_en' => 'Accounting entity'],
+                '{action_date}'   => ['desc_ar' => 'تاريخ الحركة', 'desc_en' => 'Action date'],
+                '{performed_by}'  => ['desc_ar' => 'المستخدم الذي نفّذ الحركة', 'desc_en' => 'Performed by'],
+                '{entry_url}'     => ['desc_ar' => 'رابط الحركة في النظام', 'desc_en' => 'Action URL'],
+                '{app_name}'      => ['desc_ar' => 'اسم النظام', 'desc_en' => 'Application name'],
             ],
 
             // CRM
@@ -449,6 +462,12 @@ enum EmailTemplateKey: string
                 'subject_en' => 'Journal Entry Approval Request #{entry_number}',
                 'body_ar' => '<p>عزيزي <strong>{approver_name}</strong>،</p><p>تم إنشاء قيد محاسبي جديد رقم <strong>#{entry_number}</strong> بمبلغ <strong>{entry_amount}</strong> بواسطة المستخدم <strong>{created_by}</strong> وهو بانتظار مراجعتكم واعتمادكم.</p>',
                 'body_en' => '<p>Dear <strong>{approver_name}</strong>,</p><p>A new journal entry #{entry_number} for total amount {entry_amount} created by {created_by} is awaiting your approval.</p>',
+            ],
+            self::ACC_FINANCIAL_ACTION => [
+                'subject_ar' => 'حركة مالية: {action_title} — {entry_number}',
+                'subject_en' => 'Financial action: {action_title} — {entry_number}',
+                'body_ar' => '<p>تم تنفيذ حركة مالية جديدة في نظام <strong>{app_name}</strong> تحتاج إلى علمكم:</p><p style="font-size:16px;font-weight:bold;color:#0f2d59;">{action_title}</p><p>الكيان: <strong>{entity_name}</strong> — المبلغ: <strong>{amount}</strong> — التاريخ: <strong>{action_date}</strong></p><p>بواسطة: <strong>{performed_by}</strong></p>',
+                'body_en' => '<p>A new financial action was performed in <strong>{app_name}</strong>:</p><p style="font-size:16px;font-weight:bold;color:#0f2d59;">{action_title}</p><p>Entity: <strong>{entity_name}</strong> — Amount: <strong>{amount}</strong> — Date: <strong>{action_date}</strong></p><p>By: <strong>{performed_by}</strong></p>',
             ],
 
             // CRM

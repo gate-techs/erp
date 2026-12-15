@@ -460,4 +460,64 @@ class FinancialReportController extends Controller
 
         return $this->reportService->exportCostCenterReportCsv($filters);
     }
+
+    //--------------------------------------------------
+
+    /**
+     * Journal Book report (دفتر اليومية) — index view.
+     */
+    public function journalBook(Request $request): View
+    {
+        $filters = $request->only([
+            'entity_id',
+            'journal_id',
+            'from_date',
+            'to_date',
+            'status',
+        ]);
+
+        $data = $this->reportService->getJournalBookReport($filters);
+
+        return view('accounting::reports.journal-book.index', $data);
+    }
+
+    //--------------------------------------------------
+
+    /**
+     * Print the Journal Book.
+     */
+    public function printJournalBook(Request $request): View
+    {
+        $filters = $request->only([
+            'entity_id',
+            'journal_id',
+            'from_date',
+            'to_date',
+            'status',
+        ]);
+
+        $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
+
+        $data = $this->reportService->getJournalBookPrintData($filters, $templateId);
+
+        return view('accounting::reports.journal-book.print', $data);
+    }
+
+    //--------------------------------------------------
+
+    /**
+     * Export the Journal Book to CSV.
+     */
+    public function exportJournalBook(Request $request): StreamedResponse
+    {
+        $filters = $request->only([
+            'entity_id',
+            'journal_id',
+            'from_date',
+            'to_date',
+            'status',
+        ]);
+
+        return $this->reportService->exportJournalBookCsv($filters);
+    }
 }

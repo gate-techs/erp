@@ -10,6 +10,7 @@ use Modules\Accounting\Enums\JournalEntryStatus;
 use Modules\Accounting\Models\Account;
 use Modules\Accounting\Models\Journal;
 use Modules\Accounting\Models\JournalEntry;
+use Modules\Accounting\Services\FinancialActionNotifier;
 use Modules\Accounting\Models\LockDate;
 use Modules\Accounting\Models\LockException;
 use Modules\Accounting\Repositories\Contracts\JournalEntryRepositoryInterface;
@@ -56,10 +57,12 @@ class JournalEntryService
 
         $entry = $this->repository->create($data, $lines);
 
-        // Auto post if requested
+        // Auto post if requested (posting sends its own notification)
         if (!empty($data['post_immediately']) && $entry->canBePosted()) {
-            return $this->repository->post($entry->id, $userId);
+            return $this->post($entry->id, $userId);
         }
+
+        $this->notifyEntry(__('إنشاء قيد يومية (مسودة)'), $entry);
 
         return $entry;
     }
@@ -89,8 +92,10 @@ class JournalEntryService
         $updatedEntry = $this->repository->update($id, $data, $lines);
 
         if (!empty($data['post_immediately']) && $updatedEntry->canBePosted()) {
-            return $this->repository->post($updatedEntry->id, $userId);
+            return $this->post($updatedEntry->id, $userId);
         }
+
+        $this->notifyEntry(__('تعديل قيد يومية'), $updatedEntry);
 
         return $updatedEntry;
     }
@@ -105,7 +110,11 @@ class JournalEntryService
             ]);
         }
 
-        return $this->repository->delete($id);
+        $deleted = $this->repository->delete($id);
+
+        $this->notifyEntry(__('حذف قيد يومية'), $entry, ['الرقم' => $entry->entry_number]);
+
+        return $deleted;
     }
 
     public function post(int $id, ?int $userId = null): JournalEntry
@@ -139,7 +148,11 @@ class JournalEntryService
 
         $this->validateLockDates($entry->entity_id, $entry->entry_date->toDateString(), $userId);
 
-        return $this->repository->post($id, $userId);
+        $posted = $this->repository->post($id, $userId);
+
+        $this->notifyEntry(__('ترحيل قيد يومية'), $posted);
+
+        return $posted;
     }
 
     public function cancel(int $id, ?int $userId = null): JournalEntry
@@ -153,7 +166,11 @@ class JournalEntryService
             ]);
         }
 
-        return $this->repository->cancel($id, $userId);
+        $cancelled = $this->repository->cancel($id, $userId);
+
+        $this->notifyEntry(__('إلغاء قيد يومية'), $cancelled);
+
+        return $cancelled;
     }
 
     public function reverse(int $id, array $reversalData, ?int $userId = null): JournalEntry
@@ -170,7 +187,14 @@ class JournalEntryService
         $reversalDate = $reversalData['entry_date'] ?? now()->toDateString();
         $this->validateLockDates($entry->entity_id, $reversalDate, $userId);
 
-        return $this->repository->reverse($id, $reversalData, $userId);
+        $reversal = $this->repository->reverse($id, $reversalData, $userId);
+
+        $this->notifyEntry(__('عكس قيد يومية'), $reversal, [
+            'القيد الأصلي' => $entry->entry_number,
+            'سبب العكس' => $reversalData['reason'] ?? null,
+        ]);
+
+        return $reversal;
     }
 
     public function getSummaryStats(array $filters = []): array
@@ -308,6 +332,14 @@ class JournalEntryService
                 ]);
             }
         }
+    }
+
+    /**
+     * Email the accountant about a journal entry action.
+     */
+    protected function notifyEntry(string $action, JournalEntry $entry, array $details = []): void
+    {
+        app(FinancialActionNotifier::class)->journalEntryAction($action, $entry, $details);
     }
 
     protected function hasActiveLockException(int $entityId, int $userId, string $lockType, Carbon $entryDate): bool

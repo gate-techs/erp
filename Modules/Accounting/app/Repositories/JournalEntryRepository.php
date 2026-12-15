@@ -80,6 +80,11 @@ class JournalEntryRepository implements JournalEntryRepositoryInterface
                 $data['entry_number'] = $this->generateNextEntryNumber($entityId, $journalId, $entryDate);
             }
 
+            // The narration column is required: never let an empty value reach the insert
+            if (empty($data['narration'])) {
+                $data['narration'] = $data['reference'] ?? ($data['entry_number'] ?? __('Journal entry'));
+            }
+
             // Calculate totals
             $totals = $this->calculateTotals($lines);
             $data['total_debit'] = $totals['debit'];
@@ -200,7 +205,9 @@ class JournalEntryRepository implements JournalEntryRepositoryInterface
                 ];
             }
 
-            $narration = $reversalData['narration'] ?? (__('Reversal entry for ') . $original->entry_number . ($reversalData['reason'] ? ' - ' . $reversalData['reason'] : ''));
+            $reason = $reversalData['reason'] ?? null;
+            $narration = $reversalData['narration']
+                ?? (__('Reversal entry for ') . $original->entry_number . ($reason ? ' - ' . $reason : ''));
 
             $reversalEntryData = [
                 'entity_id' => $entityId,
