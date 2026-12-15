@@ -141,6 +141,9 @@ class ExitClearanceService
             };
             $clearance->employee->update(['status' => $newStatus]);
 
+            // Remove resigned/terminated employee from any draft payroll runs and resync totals
+            app(PayrollService::class)->removeEmployeeFromDraftPayrolls($clearance->employee_id);
+
             // 2. Auto-deactivate user login if enabled in policy
             $autoDeactivate = HrWorkPolicy::where('key', 'clearance_auto_deactivate_user')->value('value');
             if ($autoDeactivate == '1' && $clearance->employee->user) {
