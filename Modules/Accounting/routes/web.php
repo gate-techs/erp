@@ -212,6 +212,16 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
     Route::post('accounts/{account}/toggle-status', [AccountController::class, 'toggleStatus'])->name('accounts.toggle-status')->middleware('permission:accounting.accounts.toggle-status');
     Route::post('accounts/{account}/toggle-deprecated', [AccountController::class, 'toggleDeprecated'])->name('accounts.toggle-deprecated')->middleware('permission:accounting.accounts.toggle-status');
 
+    // Accounting Payrolls (اعتماد وصرف الرواتب وتوليد القيود)
+    Route::prefix('payrolls')->as('payrolls.')->group(function () {
+        Route::get('/', [\Modules\Accounting\Http\Controllers\AccountingPayrollController::class, 'index'])->name('index')->middleware('permission:accounting.journal-entries.view');
+        Route::get('/{id}', [\Modules\Accounting\Http\Controllers\AccountingPayrollController::class, 'show'])->whereNumber('id')->name('show')->middleware('permission:accounting.journal-entries.view');
+        Route::put('/{id}/items/{itemId}', [\Modules\Accounting\Http\Controllers\AccountingPayrollController::class, 'updateItem'])->whereNumber('id')->whereNumber('itemId')->name('items.update')->middleware('permission:accounting.journal-entries.create');
+        Route::post('/{id}/return-to-hr', [\Modules\Accounting\Http\Controllers\AccountingPayrollController::class, 'returnToHr'])->whereNumber('id')->name('return-to-hr')->middleware('permission:accounting.journal-entries.create');
+        Route::post('/{id}/approve', [\Modules\Accounting\Http\Controllers\AccountingPayrollController::class, 'approve'])->whereNumber('id')->name('approve')->middleware('permission:accounting.journal-entries.create');
+        Route::post('/{id}/disburse', [\Modules\Accounting\Http\Controllers\AccountingPayrollController::class, 'disburse'])->whereNumber('id')->name('disburse')->middleware('permission:accounting.journal-entries.create');
+    });
+
     // Financial Reports (التقارير المالية)
     Route::prefix('reports')->as('reports.')->group(function () {
         Route::get('general-ledger', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'generalLedger'])->name('general-ledger')->middleware('permission:accounting.reports.general-ledger');
