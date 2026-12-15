@@ -506,6 +506,15 @@ class PayrollReportService
     public function getReportData(array $filters = [], int $perPage = 25): array
     {
         $reportType = $filters['report_type'] ?? 'payroll_sheet';
+        if ($reportType === 'payroll_sheet' && empty($filters['payroll_id']) && empty($filters['payroll_month'])) {
+            $latestId = Payroll::where('status', '!=', PayrollStatus::CANCELLED->value)
+                ->orderBy('payroll_month', 'desc')
+                ->orderBy('id', 'desc')
+                ->value('id');
+            if ($latestId) {
+                $filters['payroll_id'] = $latestId;
+            }
+        }
         $availableColumns = $this->getAvailableColumns($reportType);
         $selectedColumns  = $this->resolveSelectedColumns($reportType, $filters['columns'] ?? null);
 
@@ -534,7 +543,10 @@ class PayrollReportService
         $departments = Department::all();
         $branches    = NurseryBranch::all();
         $employees   = Employee::select('id', 'employee_code')->with('translations')->orderBy('id', 'desc')->get();
-        $payrolls    = Payroll::orderBy('payroll_month', 'desc')->get();
+        $payrolls    = Payroll::where('status', '!=', PayrollStatus::CANCELLED->value)
+            ->orderBy('payroll_month', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
         $loanStatuses = LoanStatus::cases();
         $loanTypes    = LoanType::cases();
         $paymentStatuses = PayrollPaymentStatus::cases();
@@ -575,6 +587,15 @@ class PayrollReportService
     public function getPrintData(array $filters = [], ?int $templateId = null): array
     {
         $reportType = $filters['report_type'] ?? 'payroll_sheet';
+        if ($reportType === 'payroll_sheet' && empty($filters['payroll_id']) && empty($filters['payroll_month'])) {
+            $latestId = Payroll::where('status', '!=', PayrollStatus::CANCELLED->value)
+                ->orderBy('payroll_month', 'desc')
+                ->orderBy('id', 'desc')
+                ->value('id');
+            if ($latestId) {
+                $filters['payroll_id'] = $latestId;
+            }
+        }
         $availableColumns = $this->getAvailableColumns($reportType);
         $selectedColumns  = $this->resolveSelectedColumns($reportType, $filters['columns'] ?? null);
 
@@ -668,6 +689,15 @@ class PayrollReportService
     public function exportCsv(array $filters = [], ?array $requestedColumns = null): StreamedResponse
     {
         $reportType = $filters['report_type'] ?? 'payroll_sheet';
+        if ($reportType === 'payroll_sheet' && empty($filters['payroll_id']) && empty($filters['payroll_month'])) {
+            $latestId = Payroll::where('status', '!=', PayrollStatus::CANCELLED->value)
+                ->orderBy('payroll_month', 'desc')
+                ->orderBy('id', 'desc')
+                ->value('id');
+            if ($latestId) {
+                $filters['payroll_id'] = $latestId;
+            }
+        }
         $availableColumns = $this->getAvailableColumns($reportType);
         $selectedColumns  = $this->resolveSelectedColumns($reportType, $requestedColumns);
 
