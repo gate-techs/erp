@@ -57,14 +57,14 @@
             <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
                 <tr style="border-bottom: 1px solid #e2e8f0;">
                     <td style="padding: 6px 10px;">{{ __('الراتب الأساسي') }}</td>
-                    <td style="padding: 6px 10px; text-align: left; font-weight: bold;">{{ number_format($item->basic_salary, 2) }}</td>
+                    <td style="padding: 6px 10px; text-align: end; font-weight: bold;">{{ number_format($item->basic_salary, 2) }}</td>
                 </tr>
 
                 @if(!empty($item->allowances_breakdown) && is_array($item->allowances_breakdown))
                     @foreach($item->allowances_breakdown as $allowance)
                         <tr style="border-bottom: 1px solid #e2e8f0; color: #475569;">
-                            <td style="padding: 5px 10px; padding-right: 18px;">• {{ $allowance['name'] ?? __('بدل') }}</td>
-                            <td style="padding: 5px 10px; text-align: left;">{{ number_format($allowance['amount'] ?? 0, 2) }}</td>
+                            <td style="padding: 5px 10px; padding-inline-start: 18px;">• {{ $allowance['name'] ?? __('بدل') }}</td>
+                            <td style="padding: 5px 10px; text-align: end;">{{ number_format($allowance['amount'] ?? 0, 2) }}</td>
                         </tr>
                     @endforeach
                 @elseif($item->allowances_amount > 0)
@@ -76,8 +76,8 @@
 
                 @if($item->overtime_amount > 0)
                     <tr style="border-bottom: 1px solid #e2e8f0;">
-                        <td style="padding: 6px 10px;">{{ __('أجر ساعات إضافية') }} @if($item->overtime_hours > 0) <small>({{ $item->overtime_hours }} س)</small> @endif</td>
-                        <td style="padding: 6px 10px; text-align: left;">{{ number_format($item->overtime_amount, 2) }}</td>
+                        <td style="padding: 6px 10px;">{{ __('أجر ساعات إضافية') }} @if($item->overtime_hours > 0) <small>({{ $item->overtime_hours }} {{ __('hrs') }})</small> @endif</td>
+                        <td style="padding: 6px 10px; text-align: end;">{{ number_format($item->overtime_amount, 2) }}</td>
                     </tr>
                 @endif
 
@@ -110,15 +110,15 @@
             <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
                 @if($item->late_deduction > 0)
                     <tr style="border-bottom: 1px solid #e2e8f0;">
-                        <td style="padding: 6px 10px;">{{ __('خصم التأخير') }} @if($item->late_minutes > 0) <small>({{ $item->late_minutes }} د)</small> @endif</td>
-                        <td style="padding: 6px 10px; text-align: left; color: #991b1b;">-{{ number_format($item->late_deduction, 2) }}</td>
+                        <td style="padding: 6px 10px;">{{ __('خصم التأخير') }} @if($item->late_minutes > 0) <small>({{ $item->late_minutes }} {{ __('د') }})</small> @endif</td>
+                        <td style="padding: 6px 10px; text-align: end; color: #991b1b;">-{{ number_format($item->late_deduction, 2) }}</td>
                     </tr>
                 @endif
 
                 @if($item->absence_deduction > 0)
                     <tr style="border-bottom: 1px solid #e2e8f0;">
-                        <td style="padding: 6px 10px;">{{ __('خصم أيام الغياب') }} @if($item->absence_days > 0) <small>({{ $item->absence_days }} يوم)</small> @endif</td>
-                        <td style="padding: 6px 10px; text-align: left; color: #991b1b;">-{{ number_format($item->absence_deduction, 2) }}</td>
+                        <td style="padding: 6px 10px;">{{ __('خصم أيام الغياب') }} @if($item->absence_days > 0) <small>({{ $item->absence_days }} {{ __('يوم') }})</small> @endif</td>
+                        <td style="padding: 6px 10px; text-align: end; color: #991b1b;">-{{ number_format($item->absence_deduction, 2) }}</td>
                     </tr>
                 @endif
 

@@ -14,9 +14,10 @@
     <link rel="stylesheet" href="{{ asset('assets/vendor/fonts/boxicons.css') }}" />
 
     @php
-        $margins = $template->margins ?? ['top' => 12, 'right' => 12, 'bottom' => 12, 'left' => 12, 'unit' => 'mm'];
+        $margins = $template->margins ?? ['top' => 10, 'right' => 10, 'bottom' => 10, 'left' => 10, 'unit' => 'mm'];
         $unit = $margins['unit'] ?? 'mm';
-        $orient = request('orientation', $template->orientation ?: 'portrait');
+        $sectionOrient = trim($__env->yieldContent('default_orientation'));
+        $orient = request('orientation', $sectionOrient !== '' ? $sectionOrient : ($template->orientation ?: 'portrait'));
         $size = $template->page_size ?: 'A4';
         $hdr = $template->header_settings ?? [];
         $ftr = $template->footer_settings ?? [];
@@ -159,6 +160,16 @@
             border-collapse: collapse;
             margin-top: 12px;
         }
+        .report-table thead {
+            display: table-header-group;
+        }
+        .report-table tfoot {
+            display: table-footer-group;
+        }
+        .report-table tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
         .report-table th {
             background-color: #f1f5f9 !important;
             color: #0b284e;
@@ -248,11 +259,17 @@
                 display: none !important;
             }
             .page-sheet {
+                display: block !important;
                 width: 100% !important;
                 min-height: auto !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 box-shadow: none !important;
+            }
+            .signatures-grid,
+            .footer-section {
+                page-break-inside: avoid;
+                break-inside: avoid;
             }
         }
     </style>
@@ -285,6 +302,11 @@
         </div>
 
         <div style="display: flex; gap: 10px;">
+            <a class="btn-action" style="background: rgba(255,255,255,0.15); color: #fff;"
+               href="{{ request()->fullUrlWithQuery(['orientation' => $orient === 'landscape' ? 'portrait' : 'landscape']) }}">
+                <i class="bx bx-rotate-right"></i>
+                <span>{{ $orient === 'landscape' ? __('Portrait') : __('Landscape') }}</span>
+            </a>
             <button class="btn-action btn-print" onclick="window.print()">
                 <i class="bx bx-printer"></i>
                 <span>{{ __('طباعة المستند') }}</span>
@@ -306,7 +328,7 @@
                         <div>
                             @if(!empty($hdr['show_company_name']))
                                 <h3 class="company-title">
-                                    {{ $globalSetting->site_name ?? 'شركة جيت تك للتطوير التقني' }}
+                                    {{ $globalSetting->site_name ?? config('app.name', 'Astro Leaders') }}
                                 </h3>
                             @endif
                             <div class="company-meta">
@@ -373,7 +395,7 @@
                 <div class="footer-section">
                     <div>
                         @if(!empty($ftr['show_printed_by']))
-                            <span>{{ __('طبع بواسطة:') }} {{ auth()->user()?->name ?? 'المستخدم' }}</span>
+                            <span>{{ __('طبع بواسطة:') }} {{ auth()->user()?->name ?? __('User') }}</span>
                         @endif
                         @if(!empty($ftr['show_timestamp']))
                             <span style="margin: 0 6px;">|</span>

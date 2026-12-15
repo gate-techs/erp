@@ -361,10 +361,10 @@
     "القالب:": "Template:",
     "طباعة المستند": "Print Document",
     "إغلاق": "Close",
-    "س.ت:": "CR:",
-    "الرقم الضريبي:": "Tax No:",
+    "س.ت:": "CR No.:",
+    "الرقم الضريبي:": "Tax No.:",
     "الهاتف:": "Phone:",
-    "طبع بواسطة:": "Printed By:",
+    "طبع بواسطة:": "Printed by:",
     "المستخدم": "User",
     "صفحة 1 من 1": "Page 1 of 1",
     "+ تسجيل حضور \/ إنصراف": "+ Record Punch (In\/Out)",
@@ -2830,5 +2830,7 @@
     "Corporate email automatically created from your name": "Corporate email automatically created from your name",
     "Generated automatically: firstname.secondname@astroleaderskw.com": "Generated automatically: firstname.secondname@astroleaderskw.com",
     "Official Email:": "Official Email:",
-    "Default Password:": "Default Password:"
+    "Default Password:": "Default Password:",
+    "Portrait": "Portrait",
+    "Landscape": "Landscape"
 }
