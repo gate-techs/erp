@@ -384,6 +384,8 @@ class EmployeeService
      */
     public function deleteEmployee(Employee $employee): bool
     {
+        app(PayrollService::class)->removeEmployeeFromDraftPayrolls($employee->id);
+
         return $this->employeeRepository->delete($employee);
     }
 
