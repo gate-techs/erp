@@ -21,20 +21,23 @@
 
 @push('styles')
 <style>
-    @if($visibleColCount > 10)
     .report-table {
+        width: 100% !important;
+        max-width: 100% !important;
         table-layout: auto;
-        width: 100%;
+        border-collapse: collapse;
     }
+    @if($visibleColCount > 8)
     .report-table th {
         font-size: 9px !important;
-        padding: 5px 4px !important;
+        padding: 5px 3px !important;
         white-space: normal !important;
         line-height: 1.25;
+        word-break: break-word;
     }
     .report-table td {
         font-size: 9px !important;
-        padding: 4px 4px !important;
+        padding: 4px 3px !important;
         white-space: normal !important;
         word-break: break-word;
     }
@@ -104,7 +107,7 @@
         <tr>
             @foreach($availableColumns as $colKey => $colDef)
                 @if($colKey !== 'actions' && !empty($selectedColumns[$colKey]))
-                    <th class="{{ $colDef['class'] ?? '' }}" style="width: {{ $colDef['width'] ?? 'auto' }};">{{ $colDef['label'] }}</th>
+                    <th class="{{ $colDef['class'] ?? '' }}">{{ $colDef['label'] }}</th>
                 @endif
             @endforeach
         </tr>
