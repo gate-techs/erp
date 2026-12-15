@@ -13,6 +13,7 @@ use Modules\HR\Enums\EmployeeStatus;
 use Modules\HR\Enums\InstallmentStatus;
 use Modules\HR\Enums\LoanStatus;
 use Modules\HR\Enums\PayrollPaymentStatus;
+use Modules\HR\Enums\PayrollStatus;
 use Modules\HR\Enums\PenaltyCalculationType;
 use Modules\HR\Enums\PenaltyStatus;
 use Modules\HR\Models\Attendance;
@@ -56,13 +57,29 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
                     });
             });
 
-        // 1. Filter by specific payroll run or payroll month
+        // 1. Filter by specific payroll run or payroll month (always exclude soft-deleted & cancelled payrolls)
         if (!empty($filters['payroll_id'])) {
-            $query->where('payroll_id', $filters['payroll_id']);
+            $query->where('payroll_id', $filters['payroll_id'])
+                  ->whereHas('payroll');
         } elseif (!empty($filters['payroll_month'])) {
             $query->whereHas('payroll', function ($q) use ($filters) {
-                $q->where('payroll_month', $filters['payroll_month']);
+                $q->where('payroll_month', $filters['payroll_month'])
+                  ->where('status', '!=', PayrollStatus::CANCELLED->value);
             });
+        } else {
+            // Default to the latest active (non-cancelled) payroll run to prevent duplicating employees across multiple months/runs
+            $latestPayrollId = Payroll::where('status', '!=', PayrollStatus::CANCELLED->value)
+                ->orderBy('payroll_month', 'desc')
+                ->orderBy('id', 'desc')
+                ->value('id');
+
+            if ($latestPayrollId) {
+                $query->where('payroll_id', $latestPayrollId);
+            } else {
+                $query->whereHas('payroll', function ($q) {
+                    $q->where('status', '!=', PayrollStatus::CANCELLED->value);
+                });
+            }
         }
 
         // 2. Department Filter
