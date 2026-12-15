@@ -302,6 +302,12 @@ class MergeErpToAstroSeeder extends Seeder
             }
         }
 
+        // Tag pre-existing legacy users as 'old' and newly inserted ERP users as 'new'
+        if (! isset($existingCols['source'])) {
+            DB::statement("ALTER TABLE `users` ADD COLUMN `source` VARCHAR(10) NOT NULL DEFAULT 'old' AFTER `user_type`");
+            DB::statement("ALTER TABLE `users` MODIFY COLUMN `source` VARCHAR(10) NOT NULL DEFAULT 'new'");
+        }
+
         // Index existing target users for fast matching (email, last-8-digit mobile/phone, username, normalized name)
         $targetUsers = DB::table('users')->select('id', 'name', 'email', 'mobile', 'phone', 'username')->get();
         $byEmail = [];
@@ -423,6 +429,7 @@ class MergeErpToAstroSeeder extends Seeder
                 $primaryPhone = $su->phone ?: ($empInfo['phones'][0] ?? null);
                 $newId = DB::table('users')->insertGetId([
                     'user_type' => $su->user_type ?? 'employee',
+                    'source' => 'new',
                     'name' => $su->name ?? 'Employee',
                     'username' => $su->username,
                     'email' => $su->email,
@@ -670,6 +677,18 @@ class MergeErpToAstroSeeder extends Seeder
                 if ($maxId > 0) {
                     DB::statement("ALTER TABLE `{$table}` AUTO_INCREMENT = " . ($maxId + 1));
                 }
+            }
+
+            // Tag employees as 'old' or 'new' matching their linked user's source
+            if ($table === 'employees') {
+                if (! Schema::hasColumn('employees', 'source')) {
+                    DB::statement("ALTER TABLE `employees` ADD COLUMN `source` VARCHAR(10) NOT NULL DEFAULT 'new' AFTER `user_id`");
+                }
+                DB::statement("
+                    UPDATE `employees` e
+                    LEFT JOIN `users` u ON u.`id` = e.`user_id`
+                    SET e.`source` = COALESCE(u.`source`, 'new')
+                ");
             }
 
             $copiedTables++;
