@@ -126,6 +126,9 @@
                     @if(!empty($selectedColumns['employee']))
                         <td><strong>{{ $row->employee->name ?? '-' }}</strong></td>
                     @endif
+                    @if(!empty($selectedColumns['job_title']))
+                        <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
+                    @endif
                     @if(!empty($selectedColumns['department']))
                         <td>{{ $row->employee->department->name ?? '-' }}</td>
                     @endif
@@ -188,6 +191,9 @@
                     @endif
                     @if(!empty($selectedColumns['employee']))
                         <td><strong>{{ $row->employee->name ?? '-' }}</strong></td>
+                    @endif
+                    @if(!empty($selectedColumns['job_title']))
+                        <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
                     @endif
                     @if(!empty($selectedColumns['department']))
                         <td>{{ $row->employee->department->name ?? '-' }}</td>
@@ -364,6 +370,9 @@
                     @if(!empty($selectedColumns['employee']))
                         <td><strong>{{ $row->employee->name ?? '-' }}</strong></td>
                     @endif
+                    @if(!empty($selectedColumns['job_title']))
+                        <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
+                    @endif
                     @if(!empty($selectedColumns['department']))
                         <td>{{ $row->employee->department->name ?? '-' }}</td>
                     @endif
@@ -411,6 +420,9 @@
                     @endif
                     @if(!empty($selectedColumns['employee']))
                         <td><strong>{{ $row->employee->name ?? '-' }}</strong></td>
+                    @endif
+                    @if(!empty($selectedColumns['job_title']))
+                        <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
                     @endif
                     @if(!empty($selectedColumns['department']))
                         <td>{{ $row->employee->department->name ?? '-' }}</td>

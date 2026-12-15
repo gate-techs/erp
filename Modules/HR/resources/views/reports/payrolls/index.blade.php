@@ -573,8 +573,10 @@
                                 @if(!empty($selectedColumns['employee']))
                                     <td>
                                         <div class="fw-semibold text-dark">{{ $row->employee->name ?? '-' }}</div>
-                                        <small class="text-muted">{{ $row->employee->jobTitle->name ?? '' }}</small>
                                     </td>
+                                @endif
+                                @if(!empty($selectedColumns['job_title']))
+                                    <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
                                 @endif
                                 @if(!empty($selectedColumns['department']))
                                     <td>{{ $row->employee->department->name ?? '-' }}</td>
@@ -644,8 +646,10 @@
                                 @if(!empty($selectedColumns['employee']))
                                     <td>
                                         <div class="fw-semibold text-dark">{{ $row->employee->name ?? '-' }}</div>
-                                        <small class="text-muted">{{ $row->employee->jobTitle->name ?? '' }}</small>
                                     </td>
+                                @endif
+                                @if(!empty($selectedColumns['job_title']))
+                                    <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
                                 @endif
                                 @if(!empty($selectedColumns['department']))
                                     <td>{{ $row->employee->department->name ?? '-' }}</td>
@@ -1047,8 +1051,10 @@
                                 @if(!empty($selectedColumns['employee']))
                                     <td>
                                         <div class="fw-semibold text-dark">{{ $row->employee->name ?? '-' }}</div>
-                                        <small class="text-muted">{{ $row->employee->jobTitle->name ?? '' }}</small>
                                     </td>
+                                @endif
+                                @if(!empty($selectedColumns['job_title']))
+                                    <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
                                 @endif
                                 @if(!empty($selectedColumns['department']))
                                     <td>{{ $row->employee->department->name ?? '-' }}</td>
@@ -1106,8 +1112,10 @@
                                 @if(!empty($selectedColumns['employee']))
                                     <td>
                                         <div class="fw-semibold text-dark">{{ $row->employee->name ?? '-' }}</div>
-                                        <small class="text-muted">{{ $row->employee->jobTitle->name ?? '' }}</small>
                                     </td>
+                                @endif
+                                @if(!empty($selectedColumns['job_title']))
+                                    <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
                                 @endif
                                 @if(!empty($selectedColumns['department']))
                                     <td>{{ $row->employee->department->name ?? '-' }}</td>

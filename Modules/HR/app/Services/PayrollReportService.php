@@ -366,6 +366,12 @@ class PayrollReportService
                 'class'   => '',
                 'width'   => 'auto',
             ],
+            'job_title' => [
+                'label'   => __('Job Description'),
+                'default' => true,
+                'class'   => '',
+                'width'   => 'auto',
+            ],
             'department' => [
                 'label'   => __('Department'),
                 'default' => true,
@@ -374,7 +380,7 @@ class PayrollReportService
             ],
             'branch' => [
                 'label'   => __('Branch'),
-                'default' => false,
+                'default' => true,
                 'class'   => '',
                 'width'   => 'auto',
             ],
@@ -697,6 +703,7 @@ class PayrollReportService
                     if (!empty($selectedColumns['index'])) $dataRow[] = $index + 1;
                     if (!empty($selectedColumns['code'])) $dataRow[] = $row->employee->employee_code ?? '-';
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee->name ?? '-';
+                    if (!empty($selectedColumns['job_title'])) $dataRow[] = $row->employee->jobTitle->name ?? '-';
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
                     if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
                     if (!empty($selectedColumns['loan_type'])) $dataRow[] = $row->type?->label() ?? '-';
@@ -717,6 +724,7 @@ class PayrollReportService
                     if (!empty($selectedColumns['index'])) $dataRow[] = $index + 1;
                     if (!empty($selectedColumns['code'])) $dataRow[] = $row->employee->employee_code ?? '-';
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee->name ?? '-';
+                    if (!empty($selectedColumns['job_title'])) $dataRow[] = $row->employee->jobTitle->name ?? '-';
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
                     if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
                     if (!empty($selectedColumns['item_kind'])) $dataRow[] = $row->item_kind_label;
@@ -799,6 +807,7 @@ class PayrollReportService
                     if (!empty($selectedColumns['index'])) $dataRow[] = $index + 1;
                     if (!empty($selectedColumns['code'])) $dataRow[] = $row->employee->employee_code ?? '-';
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee->name ?? '-';
+                    if (!empty($selectedColumns['job_title'])) $dataRow[] = $row->employee->jobTitle->name ?? '-';
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
                     if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
                     if (!empty($selectedColumns['hire_date'])) $dataRow[] = $row->hire_date;
@@ -818,6 +827,7 @@ class PayrollReportService
                     if (!empty($selectedColumns['index'])) $dataRow[] = $index + 1;
                     if (!empty($selectedColumns['code'])) $dataRow[] = $row->employee->employee_code ?? '-';
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee->name ?? '-';
+                    if (!empty($selectedColumns['job_title'])) $dataRow[] = $row->employee->jobTitle->name ?? '-';
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
                     if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
                     if (!empty($selectedColumns['basic_salary'])) $dataRow[] = $row->basic_salary;
