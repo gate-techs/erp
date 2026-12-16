@@ -74,7 +74,7 @@ class ItemCategoryRepository implements ItemCategoryRepositoryInterface
     protected function buildQuery(array $filters = []): Builder
     {
         return ItemCategory::with(['translations', 'parent.translations', 'creator'])
-            ->when(array_key_exists('status', $filters) && $filters['status'] !== '', fn (Builder $query) => $query->where('status', $filters['status']))
+            ->when(array_key_exists('status', $filters) && $filters['status'] !== '' && $filters['status'] !== null, fn (Builder $query) => $query->where('status', $filters['status']))
             ->when(($filters['parent_id'] ?? '') === 'root', fn (Builder $query) => $query->whereNull('parent_id'))
             ->when(isset($filters['parent_id']) && $filters['parent_id'] !== '' && $filters['parent_id'] !== 'root', fn (Builder $query) => $query->where('parent_id', $filters['parent_id']))
             ->latest('id');
