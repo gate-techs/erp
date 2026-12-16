@@ -5,11 +5,102 @@
 @section('vendor-style')
 @vite('resources/assets/vendor/libs/apex-charts/apex-charts.scss')
 <style>
-    .financial-num {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+    .acc-dash {
+        --acc-accent: var(--bs-primary, #0b284e);
+        --acc-negative: #a4453f;
+        --acc-muted: #64748b;
+        --acc-line: rgba(15, 23, 42, 0.09);
+        --acc-soft: rgba(15, 23, 42, 0.035);
+    }
+    [data-bs-theme="dark"] .acc-dash {
+        --acc-accent: var(--erp-dark-accent, #93c5fd);
+        --acc-negative: #e09089;
+        --acc-muted: #94a3b8;
+        --acc-line: rgba(255, 255, 255, 0.08);
+        --acc-soft: rgba(255, 255, 255, 0.035);
+    }
+
+    /* Flat surfaces: thin border, no gradients, no lift, no glow */
+    .content-wrapper .acc-dash .card {
+        border: 1px solid var(--acc-line) !important;
+        border-radius: 0.625rem !important;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+        transform: none !important;
+        animation: none !important;
+    }
+    .acc-dash .card-header { border-color: var(--acc-line) !important; }
+
+    /* One calm entrance for the whole page, section by section */
+    .content-wrapper .acc-dash .acc-reveal,
+    .content-wrapper .acc-dash .card.acc-reveal {
+        animation: accReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+        animation-delay: calc(var(--acc-step, 0) * 60ms) !important;
+    }
+    @keyframes accReveal {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: none; }
+    }
+
+    /* KPI strip: one card, four columns separated by hairlines */
+    .content-wrapper .acc-dash .acc-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1px;
+        background: var(--acc-line);
+        overflow: hidden;
+    }
+    .acc-kpi { background: var(--bs-paper-bg, #fff); padding: 1.25rem 1.5rem; min-width: 0; }
+    .acc-kpi-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        color: var(--acc-muted);
+        font-size: 0.8125rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+    }
+    .acc-kpi-label i { font-size: 1.15rem; opacity: 0.6; }
+    .acc-kpi-value {
+        font-size: 1.5rem;
+        line-height: 1.25;
+        margin-bottom: 0.25rem;
+        color: var(--bs-heading-color);
+        overflow-wrap: anywhere;
+    }
+    .acc-kpi-meta { color: var(--acc-muted); font-size: 0.75rem; }
+    @media (max-width: 1199.98px) { .content-wrapper .acc-dash .acc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 575.98px) { .content-wrapper .acc-dash .acc-kpis { grid-template-columns: minmax(0, 1fr); } }
+
+    .acc-dash .financial-num {
         font-weight: 700;
-        letter-spacing: 0.3px;
         font-variant-numeric: tabular-nums;
+    }
+    .acc-dash .acc-negative { color: var(--acc-negative) !important; }
+    .acc-dash .acc-link { color: var(--acc-accent) !important; }
+
+    .acc-tag {
+        display: inline-block;
+        padding: 0.15rem 0.55rem;
+        border: 1px solid var(--acc-line);
+        border-radius: 0.375rem;
+        background: var(--acc-soft);
+        color: var(--acc-muted);
+        font-size: 0.6875rem;
+        font-weight: 600;
+    }
+
+    .acc-dash thead th {
+        background: var(--bs-paper-bg, #fff) !important;
+        color: var(--acc-muted) !important;
+        font-size: 0.75rem;
+        border-bottom: 1px solid var(--acc-line) !important;
+    }
+    .acc-dash tbody td { border-color: var(--acc-line) !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .content-wrapper .acc-dash .acc-reveal,
+        .content-wrapper .acc-dash .card.acc-reveal { animation: none !important; }
     }
 </style>
 @endsection
@@ -20,11 +111,12 @@
 @endsection
 
 @section('content')
+<div class="acc-dash">
 <!-- Standard ERP Header -->
-<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+<div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3 mb-4 acc-reveal">
     <div>
         <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
-            <i class="icon-base bx bx-calculator text-primary font-24"></i>
+            <i class="icon-base bx bx-calculator acc-link font-24"></i>
             <span>{{ __('Accounting Dashboard') }}</span>
         </h4>
         <nav aria-label="breadcrumb">
@@ -36,7 +128,7 @@
         </nav>
     </div>
 
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex align-items-center flex-wrap gap-2">
         <form action="{{ route('accounting.dashboard') }}" method="GET" class="d-inline-block">
             <select name="entity_id" id="dashboard_entity_id" class="form-select select2" data-control="select2" onchange="this.form.submit()" style="min-width: 220px;">
                 <option value="">{{ __('All Accounting Entities') }}</option>
@@ -48,12 +140,12 @@
             </select>
         </form>
 
-        <a href="{{ route('accounting.ai-assistant.index') }}" class="btn btn-outline-info d-flex align-items-center gap-1 shadow-xs text-nowrap">
+        <a href="{{ route('accounting.ai-assistant.index') }}" class="btn btn-label-secondary d-flex align-items-center gap-1 text-nowrap">
             <i class="icon-base bx bx-bot font-18"></i>
             <span>{{ __('Smart Assistant') }}</span>
         </a>
 
-        <a href="{{ route('accounting.guide') }}" class="btn btn-outline-primary d-flex align-items-center gap-1 shadow-xs text-nowrap">
+        <a href="{{ route('accounting.guide') }}" class="btn btn-label-secondary d-flex align-items-center gap-1 text-nowrap">
             <i class="icon-base bx bx-book-open font-18"></i>
             <span>{{ __('System Guide') }}</span>
         </a>
@@ -65,90 +157,52 @@
     </div>
 </div>
 
-<!-- 1. KPI Cards Row -->
-<div class="row g-4 mb-4">
-    <!-- Revenue -->
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card shadow-sm border-0 h-100 kpi-stat-card kpi-card-sales">
-            <div class="card-body">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <span class="text-muted fw-semibold small">{{ __('Total Revenues') }}</span>
-                    <div class="avatar avatar-sm bg-label-success rounded d-flex align-items-center justify-content-center">
-                        <i class="icon-base bx bx-trending-up font-18 text-success"></i>
-                    </div>
-                </div>
-                <h4 class="fw-bold text-heading mb-1 financial-num">{{ number_format($kpis['revenue'], 2) }}</h4>
-                <small class="text-muted font-11">{{ $currencySymbol }} &bull; {{ __('Income Accounts') }}</small>
-            </div>
+<!-- 1. KPI Strip -->
+<div class="card mb-4 acc-kpis acc-reveal" style="--acc-step: 1">
+    <div class="acc-kpi">
+        <div class="acc-kpi-label">
+            <span>{{ __('Total Revenues') }}</span>
+            <i class="icon-base bx bx-trending-up"></i>
         </div>
+        <div class="acc-kpi-value financial-num" data-count="{{ round($kpis['revenue'], 2) }}">{{ number_format($kpis['revenue'], 2) }}</div>
+        <div class="acc-kpi-meta">{{ $currencySymbol }} &bull; {{ __('Income Accounts') }}</div>
     </div>
-
-    <!-- Expenses -->
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card shadow-sm border-0 h-100 kpi-stat-card kpi-card-expenses">
-            <div class="card-body">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <span class="text-muted fw-semibold small">{{ __('Total Expenses') }}</span>
-                    <div class="avatar avatar-sm bg-label-danger rounded d-flex align-items-center justify-content-center">
-                        <i class="icon-base bx bx-trending-down font-18 text-danger"></i>
-                    </div>
-                </div>
-                <h4 class="fw-bold text-heading mb-1 financial-num">{{ number_format($kpis['expenses'], 2) }}</h4>
-                <small class="text-muted font-11">{{ $currencySymbol }} &bull; {{ __('Operating Expenses') }}</small>
-            </div>
+    <div class="acc-kpi">
+        <div class="acc-kpi-label">
+            <span>{{ __('Total Expenses') }}</span>
+            <i class="icon-base bx bx-trending-down"></i>
         </div>
+        <div class="acc-kpi-value financial-num" data-count="{{ round($kpis['expenses'], 2) }}">{{ number_format($kpis['expenses'], 2) }}</div>
+        <div class="acc-kpi-meta">{{ $currencySymbol }} &bull; {{ __('Operating Expenses') }}</div>
     </div>
-
-    <!-- Net Profit -->
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card shadow-sm border-0 h-100 kpi-stat-card kpi-card-netflow">
-            <div class="card-body">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <span class="text-muted fw-semibold small">{{ __('Net Profit / (Loss)') }}</span>
-                    <div class="avatar avatar-sm {{ $kpis['net_profit'] >= 0 ? 'bg-label-primary' : 'bg-label-danger' }} rounded d-flex align-items-center justify-content-center">
-                        <i class="icon-base bx {{ $kpis['net_profit'] >= 0 ? 'bx-coin-stack text-primary' : 'bx-error-circle text-danger' }} font-18"></i>
-                    </div>
-                </div>
-                <div class="d-flex align-items-center gap-2 mb-1">
-                    <h4 class="fw-bold mb-0 financial-num {{ $kpis['net_profit'] >= 0 ? 'text-primary' : 'text-danger' }}">
-                        {{ number_format($kpis['net_profit'], 2) }}
-                    </h4>
-                    <span class="badge {{ $kpis['net_profit'] >= 0 ? 'bg-label-success' : 'bg-label-danger' }} font-11">
-                        {{ $kpis['profit_margin'] }}%
-                    </span>
-                </div>
-                <small class="text-muted font-11">{{ $currencySymbol }} &bull; {{ __('Net Operations') }}</small>
-            </div>
+    <div class="acc-kpi">
+        <div class="acc-kpi-label">
+            <span>{{ __('Net Profit / (Loss)') }}</span>
+            <i class="icon-base bx bx-coin-stack"></i>
         </div>
+        <div class="acc-kpi-value financial-num{{ $kpis['net_profit'] < 0 ? ' acc-negative' : '' }}" data-count="{{ round($kpis['net_profit'], 2) }}">{{ number_format($kpis['net_profit'], 2) }}</div>
+        <div class="acc-kpi-meta">{{ $currencySymbol }} &bull; {{ __('Net Operations') }} &bull; <span class="financial-num">{{ $kpis['profit_margin'] }}%</span></div>
     </div>
-
-    <!-- Liquidity -->
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="card shadow-sm border-0 h-100 kpi-stat-card kpi-card-purchases">
-            <div class="card-body">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <span class="text-muted fw-semibold small">{{ __('Cash & Bank Liquidity') }}</span>
-                    <div class="avatar avatar-sm bg-label-info rounded d-flex align-items-center justify-content-center">
-                        <i class="icon-base bx bx-wallet font-18 text-info"></i>
-                    </div>
-                </div>
-                <h4 class="fw-bold text-heading mb-1 financial-num">{{ number_format($kpis['total_liquidity'], 2) }}</h4>
-                <small class="text-muted font-11">{{ $currencySymbol }} &bull; {{ __('Total Available Cash') }}</small>
-            </div>
+    <div class="acc-kpi">
+        <div class="acc-kpi-label">
+            <span>{{ __('Cash & Bank Liquidity') }}</span>
+            <i class="icon-base bx bx-wallet"></i>
         </div>
+        <div class="acc-kpi-value financial-num" data-count="{{ round($kpis['total_liquidity'], 2) }}">{{ number_format($kpis['total_liquidity'], 2) }}</div>
+        <div class="acc-kpi-meta">{{ $currencySymbol }} &bull; {{ __('Total Available Cash') }}</div>
     </div>
 </div>
 
 <!-- 2. Chart 1: Revenue vs Expense Trend (Full Width بالعرض كامل) -->
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-4 acc-reveal" style="--acc-step: 2">
     <div class="col-12">
-        <div class="card shadow-sm border-0">
+        <div class="card">
             <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between">
                 <div>
                     <h6 class="fw-bold mb-0 text-heading">{{ __('Revenue vs Expense Trend (Last 6 Months)') }}</h6>
                     <small class="text-muted">{{ __('Monthly comparison of realized revenue against recorded expenses') }}</small>
                 </div>
-                <span class="badge bg-label-primary font-11">{{ $currencySymbol }}</span>
+                <span class="acc-tag">{{ $currencySymbol }}</span>
             </div>
             <div class="card-body pt-3">
                 <div id="revenueExpenseChart" style="min-height: 320px;"></div>
@@ -158,10 +212,10 @@
 </div>
 
 <!-- 3. Additional Analytics Charts Row (3 Charts Underneath) -->
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-4 acc-reveal" style="--acc-step: 3">
     <!-- Chart 2: Expense Breakdown -->
     <div class="col-12 col-lg-4">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card h-100">
             <div class="card-header bg-transparent border-bottom py-3">
                 <h6 class="fw-bold mb-0 text-heading">{{ __('Expense Breakdown') }}</h6>
                 <small class="text-muted">{{ __('Breakdown of top expense accounts') }}</small>
@@ -174,7 +228,7 @@
 
     <!-- Chart 3: Treasury Liquidity Breakdown -->
     <div class="col-12 col-lg-4">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card h-100">
             <div class="card-header bg-transparent border-bottom py-3">
                 <h6 class="fw-bold mb-0 text-heading">{{ __('Cash Liquidity Distribution') }}</h6>
                 <small class="text-muted">{{ __('Proportion of available balances in cash vaults and bank accounts') }}</small>
@@ -187,7 +241,7 @@
 
     <!-- Chart 4: Journal Operations Breakdown -->
     <div class="col-12 col-lg-4">
-        <div class="card shadow-sm border-0 h-100">
+        <div class="card h-100">
             <div class="card-header bg-transparent border-bottom py-3">
                 <h6 class="fw-bold mb-0 text-heading">{{ __('Operations Volume by Journal') }}</h6>
                 <small class="text-muted">{{ __('Number of posted entries per journal') }}</small>
@@ -200,15 +254,15 @@
 </div>
 
 <!-- 4. Chart 5: Cash Inflow vs Outflow Trend (Full Width) -->
-<div class="row g-4 mb-4">
+<div class="row g-4 mb-4 acc-reveal" style="--acc-step: 4">
     <div class="col-12">
-        <div class="card shadow-sm border-0">
+        <div class="card">
             <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between">
                 <div>
                     <h6 class="fw-bold mb-0 text-heading">{{ __('Cash Inflows & Outflows (Monthly Cash Flow)') }}</h6>
                     <small class="text-muted">{{ __('Total inflows and outflows from bank accounts and cash vaults') }}</small>
                 </div>
-                <span class="badge bg-label-info font-11">{{ $currencySymbol }}</span>
+                <span class="acc-tag">{{ $currencySymbol }}</span>
             </div>
             <div class="card-body pt-3">
                 <div id="cashFlowChart" style="min-height: 290px;"></div>
@@ -219,7 +273,7 @@
 
 <!-- 5. Operational Tables (Stacked cleanly) -->
 <!-- Table 1: Cash & Bank Accounts (Full Width) -->
-<div class="card shadow-sm border-0 mb-4">
+<div class="card mb-4 acc-reveal" style="--acc-step: 5">
     <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between gap-3">
         <div style="min-width: 0;">
             <h6 class="fw-bold mb-0 text-heading">{{ __('Cash & Bank Account Balances') }}</h6>
@@ -229,7 +283,7 @@
     </div>
     <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
         <table class="table table-hover align-middle mb-0 text-nowrap">
-            <thead class="table-light sticky-top bg-light">
+            <thead class="sticky-top">
                 <tr>
                     <th style="width: 140px;">{{ __('Account Code') }}</th>
                     <th>{{ __('Account Name') }}</th>
@@ -241,17 +295,17 @@
             <tbody>
                 @forelse($cashAccounts as $ca)
                     <tr>
-                        <td><span class="fw-bold font-monospace text-primary font-12">{{ $ca['code'] }}</span></td>
+                        <td><span class="fw-bold font-monospace acc-link font-12">{{ $ca['code'] }}</span></td>
                         <td><span class="fw-semibold text-heading">{{ $ca['name'] }}</span></td>
                         <td><span class="text-muted">{{ $ca['bank_name'] ?: '-' }}</span></td>
                         <td class="text-center">
                             @if($ca['type'] === 'bank')
-                                <span class="badge bg-label-info font-11">{{ __('Bank') }}</span>
+                                <span class="acc-tag">{{ __('Bank') }}</span>
                             @else
-                                <span class="badge bg-label-warning font-11">{{ __('Cash Safe') }}</span>
+                                <span class="acc-tag">{{ __('Cash Safe') }}</span>
                             @endif
                         </td>
-                        <td class="text-end fw-bold financial-num {{ $ca['balance'] >= 0 ? 'text-success' : 'text-danger' }}">
+                        <td class="text-end fw-bold financial-num {{ $ca['balance'] >= 0 ? 'text-heading' : 'acc-negative' }}">
                             {{ number_format($ca['balance'], 2) }} {{ $currencySymbol }}
                         </td>
                     </tr>
@@ -266,7 +320,7 @@
 </div>
 
 <!-- Table 2: Recent Journal Entries (Full Width) -->
-<div class="card shadow-sm border-0 mb-4">
+<div class="card mb-4 acc-reveal" style="--acc-step: 6">
     <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center justify-content-between gap-3">
         <div style="min-width: 0;">
             <h6 class="fw-bold mb-0 text-heading">{{ __('Recent Journal Entries') }}</h6>
@@ -276,7 +330,7 @@
     </div>
     <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
         <table class="table table-hover align-middle mb-0 text-nowrap">
-            <thead class="table-light sticky-top bg-light">
+            <thead class="sticky-top">
                 <tr>
                     <th style="width: 160px;">{{ __('Entry #') }}</th>
                     <th style="width: 180px;">{{ __('Journal') }}</th>
@@ -290,12 +344,12 @@
                 @forelse($recentEntries as $entry)
                     <tr>
                         <td>
-                            <a href="{{ route('accounting.journal-entries.show', $entry->id) }}" class="fw-bold text-primary font-monospace">
+                            <a href="{{ route('accounting.journal-entries.show', $entry->id) }}" class="fw-bold acc-link font-monospace">
                                 {{ $entry->entry_number }}
                             </a>
                         </td>
                         <td>
-                            <span class="badge bg-label-secondary font-11">
+                            <span class="acc-tag">
                                 {{ $entry->journal?->translate(app()->getLocale())?->name ?? $entry->journal?->code }}
                             </span>
                         </td>
@@ -315,12 +369,50 @@
         </table>
     </div>
 </div>
+</div>
 @endsection
 
 @section('page-script')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const isRtl = $('html').attr('dir') === 'rtl' || $('html').attr('lang') === 'ar';
+    const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // One brand colour plus neutral slates; no rainbow series
+    const rootStyle = getComputedStyle(document.documentElement);
+    const accent = isDark ? '#93b4e0' : (rootStyle.getPropertyValue('--bs-primary').trim() || '#0b284e');
+    const slate = isDark ? '#64748b' : '#a8b4c4';
+    const ramp = isDark
+        ? ['#93b4e0', '#7693bd', '#5d769b', '#94a3b8', '#64748b', '#475569']
+        : [accent, '#3d5a80', '#6b84a6', '#94a3b8', '#b8c3d1', '#d5dce6'];
+    const surface = isDark ? (rootStyle.getPropertyValue('--bs-paper-bg').trim() || '#2b2c40') : '#ffffff';
+    const animations = {
+        enabled: !reduceMotion,
+        easing: 'easeout',
+        speed: 700,
+        animateGradually: { enabled: false },
+        dynamicAnimation: { enabled: !reduceMotion, speed: 350 }
+    };
+    const noShadow = { enabled: false };
+
+    // Count the KPI figures up once, ending on the server-formatted text
+    if (!reduceMotion) {
+        const format = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.querySelectorAll('.acc-dash [data-count]').forEach(el => {
+            const target = parseFloat(el.dataset.count);
+            const finalText = el.textContent;
+            if (!target) return;
+            let start = null;
+            const tick = now => {
+                start = start ?? now;
+                const p = Math.min((now - start) / 800, 1);
+                el.textContent = p < 1 ? format.format(target * (1 - Math.pow(1 - p, 3))) : finalText;
+                if (p < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        });
+    }
 
     // 1. Revenue & Expense Trend Chart (Full Width)
     const trendLabels = @json($trend['labels']);
@@ -334,12 +426,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 height: 320,
                 type: 'area',
                 toolbar: { show: false },
-                fontFamily: 'inherit'
+                fontFamily: 'inherit',
+                animations: animations,
+                dropShadow: noShadow
             },
             dataLabels: { enabled: false },
             stroke: {
                 curve: 'smooth',
-                width: 2.5
+                width: [2.5, 2],
+                dashArray: [0, 5]
             },
             series: [
                 {
@@ -351,13 +446,13 @@ document.addEventListener('DOMContentLoaded', function () {
                     data: expenseData
                 }
             ],
-            colors: ['#10b981', '#ef4444'],
+            colors: [accent, slate],
             fill: {
                 type: 'gradient',
                 gradient: {
                     shadeIntensity: 1,
-                    opacityFrom: 0.35,
-                    opacityTo: 0.05,
+                    opacityFrom: 0.14,
+                    opacityTo: 0.01,
                     stops: [0, 95, 100]
                 }
             },
@@ -376,7 +471,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             },
             grid: {
-                borderColor: '#e2e8f0',
+                borderColor: isDark ? 'rgba(255,255,255,0.08)' : '#e9edf3',
                 strokeDashArray: 4
             },
             tooltip: {
@@ -402,18 +497,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const expenseChartEl = document.querySelector('#expenseBreakdownChart');
     if (expenseChartEl) {
         if (expenseSeries.length === 0 || expenseSeries.every(v => v === 0)) {
-            expenseChartEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="icon-base bx bx-pie-chart text-secondary font-32 mb-2 d-block"></i><span>{{ __("No expenses recorded for this period.") }}</span></div>';
+            expenseChartEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="icon-base bx bx-pie-chart text-muted font-32 mb-2 d-block"></i><span>{{ __("No expenses recorded for this period.") }}</span></div>';
         } else {
             const expenseOptions = {
                 chart: {
                     height: 290,
                     type: 'donut',
-                    fontFamily: 'inherit'
+                    fontFamily: 'inherit',
+                    animations: animations,
+                    dropShadow: noShadow
                 },
                 series: expenseSeries,
                 labels: expenseLabels,
-                colors: ['#696cff', '#8592a3', '#71dd37', '#ff3e1d', '#ffab00', '#03c3ec'],
-                stroke: { width: 0 },
+                colors: ramp,
+                stroke: { width: 2, colors: [surface] },
                 dataLabels: { enabled: false },
                 legend: {
                     position: 'bottom',
@@ -427,7 +524,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 plotOptions: {
                     pie: {
                         donut: {
-                            size: '68%',
+                            size: '76%',
                             labels: {
                                 show: true,
                                 value: {
@@ -462,18 +559,20 @@ document.addEventListener('DOMContentLoaded', function () {
     const liqChartEl = document.querySelector('#liquidityDistributionChart');
     if (liqChartEl) {
         if (liqSeries.length === 0 || liqSeries.every(v => v === 0)) {
-            liqChartEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="icon-base bx bx-wallet text-secondary font-32 mb-2 d-block"></i><span>{{ __("No balances currently available.") }}</span></div>';
+            liqChartEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="icon-base bx bx-wallet text-muted font-32 mb-2 d-block"></i><span>{{ __("No balances currently available.") }}</span></div>';
         } else {
             const liqOptions = {
                 chart: {
                     height: 290,
                     type: 'donut',
-                    fontFamily: 'inherit'
+                    fontFamily: 'inherit',
+                    animations: animations,
+                    dropShadow: noShadow
                 },
                 series: liqSeries,
                 labels: liqLabels,
-                colors: ['#00A09D', '#714B67', '#03c3ec', '#696cff', '#10b981', '#f59e0b'],
-                stroke: { width: 0 },
+                colors: ramp,
+                stroke: { width: 2, colors: [surface] },
                 dataLabels: { enabled: false },
                 legend: {
                     position: 'bottom',
@@ -487,7 +586,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 plotOptions: {
                     pie: {
                         donut: {
-                            size: '68%',
+                            size: '76%',
                             labels: {
                                 show: true,
                                 value: {
@@ -522,20 +621,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const journalChartEl = document.querySelector('#journalActivityChart');
     if (journalChartEl) {
         if (journalSeries.length === 0) {
-            journalChartEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="icon-base bx bx-book-open text-secondary font-32 mb-2 d-block"></i><span>{{ __("No operations recorded in journals.") }}</span></div>';
+            journalChartEl.innerHTML = '<div class="text-center py-5 text-muted"><i class="icon-base bx bx-book-open text-muted font-32 mb-2 d-block"></i><span>{{ __("No operations recorded in journals.") }}</span></div>';
         } else {
             const journalOptions = {
                 chart: {
                     height: 290,
                     type: 'bar',
                     toolbar: { show: false },
-                    fontFamily: 'inherit'
+                    fontFamily: 'inherit',
+                    animations: animations,
+                    dropShadow: noShadow
                 },
                 plotOptions: {
                     bar: {
-                        borderRadius: 6,
-                        columnWidth: '45%',
-                        distributed: true
+                        borderRadius: 3,
+                        columnWidth: '38%'
                     }
                 },
                 dataLabels: { enabled: false },
@@ -543,7 +643,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     name: '{{ __("Number of Entries") }}',
                     data: journalSeries
                 }],
-                colors: ['#696cff', '#03c3ec', '#71dd37', '#ffab00', '#8592a3', '#ff3e1d'],
+                colors: [accent],
+                fill: { type: 'solid', opacity: 1 },
                 xaxis: {
                     categories: journalLabels,
                     labels: {
@@ -559,7 +660,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }
                 },
                 grid: {
-                    borderColor: '#e2e8f0',
+                    borderColor: isDark ? 'rgba(255,255,255,0.08)' : '#e9edf3',
                     strokeDashArray: 4
                 },
                 legend: { show: false }
@@ -582,12 +683,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 height: 290,
                 type: 'bar',
                 toolbar: { show: false },
-                fontFamily: 'inherit'
+                fontFamily: 'inherit',
+                animations: animations,
+                dropShadow: noShadow
             },
             plotOptions: {
                 bar: {
-                    borderRadius: 5,
-                    columnWidth: '45%'
+                    borderRadius: 3,
+                    columnWidth: '38%'
                 }
             },
             dataLabels: { enabled: false },
@@ -601,7 +704,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     data: cfOutflows
                 }
             ],
-            colors: ['#28c76f', '#ea5455'],
+            colors: [accent, slate],
+            fill: { type: 'solid', opacity: 1 },
             xaxis: {
                 categories: cfLabels,
                 labels: {
@@ -617,7 +721,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             },
             grid: {
-                borderColor: '#e2e8f0',
+                borderColor: isDark ? 'rgba(255,255,255,0.08)' : '#e9edf3',
                 strokeDashArray: 4
             },
             tooltip: {
