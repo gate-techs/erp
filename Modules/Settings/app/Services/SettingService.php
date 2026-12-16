@@ -49,6 +49,20 @@ class SettingService
             $data['login_image'] = upload_image($loginImage, 'settings', $currentSetting->login_image);
         }
 
+        // Preserve non-nullable fields when submitted empty
+        $nonNullableDefaults = [
+            'currency'        => 'KWD',
+            'currency_symbol' => 'د.ك',
+            'timezone'        => 'Asia/Kuwait',
+            'default_locale'  => 'ar',
+            'primary_color'   => '#0b284e',
+        ];
+        foreach ($nonNullableDefaults as $field => $fallback) {
+            if (array_key_exists($field, $data) && ($data[$field] === null || $data[$field] === '')) {
+                $data[$field] = $currentSetting->{$field} ?: $fallback;
+            }
+        }
+
         return $this->settingRepository->updateSettings($data);
     }
 
