@@ -155,7 +155,8 @@
 
                 <!-- System User Account Box (Inline) -->
                 @php
-                    $currentRole = old('role', ($isEdit && $employee->user) ? $employee->user->roles->first()?->name : 'employee');
+                    $webRoles = ($isEdit && $employee->user) ? $employee->user->roles->where('guard_name', 'web') : collect();
+                    $currentRole = old('role', $webRoles->first()?->name ?? 'employee');
                     $rolesList = $roles ?? collect();
                 @endphp
                 <div class="p-3 employee-form-surface rounded-3 border">
@@ -179,7 +180,7 @@
                                 <div class="col-12">
                                     <div class="alert alert-light-primary py-2 px-3 small mb-0 d-flex align-items-center gap-2 rounded-2">
                                         <i class="bx bx-check-shield text-success font-18"></i>
-                                        <span class="text-truncate">{{ __('Linked User:') }} <strong>{{ $employee->user->email }}</strong> ({{ $employee->user->roles->pluck('name')->join(', ') ?: __('No Role') }})</span>
+                                        <span class="text-truncate">{{ __('Linked User:') }} <strong>{{ $employee->user->email }}</strong> ({{ $webRoles->pluck('name')->join(', ') ?: __('No Role') }})</span>
                                     </div>
                                 </div>
                             @endif

@@ -90,12 +90,13 @@ class UserController extends Controller
                 return '<span class="badge ' . $badgeClass . '">' . e($label) . '</span>';
             })
             ->addColumn('roles_badges', function (User $user) {
-                if ($user->roles->isEmpty()) {
+                $webRoles = $user->roles->where('guard_name', 'web');
+                if ($webRoles->isEmpty()) {
                     return '<span class="badge bg-label-secondary">' . __('None') . '</span>';
                 }
 
                 $badges = [];
-                foreach ($user->roles as $role) {
+                foreach ($webRoles as $role) {
                     $translated = $role->display_name ?? __($role->name);
                     $badges[] = '<span class="badge bg-label-primary me-1">' . e($translated) . '</span>';
                 }
@@ -118,7 +119,7 @@ class UserController extends Controller
             ->addColumn('actions', function (User $user) {
                 $isCurrent = $user->id === auth()->id();
                 $avatarUrl = $user->avatar && Storage::disk('public')->exists($user->avatar) ? asset('storage/' . $user->avatar) : '';
-                $roleName = $user->roles->first()?->name ?? '';
+                $roleName = $user->roles->where('guard_name', 'web')->first()?->name ?? '';
                 $typeVal = $user->user_type instanceof UserType ? $user->user_type->value : (string)$user->user_type;
 
                 $deleteBtn = $isCurrent
@@ -160,7 +161,7 @@ class UserController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'user_type' => $user->user_type instanceof UserType ? $user->user_type->value : (string)$user->user_type,
-                'role' => $user->roles->first()?->name,
+                'role' => $user->roles->where('guard_name', 'web')->first()?->name,
                 'is_active' => (bool)$user->is_active,
                 'avatar_url' => $user->avatar && Storage::disk('public')->exists($user->avatar) ? asset('storage/' . $user->avatar) : null,
             ],
