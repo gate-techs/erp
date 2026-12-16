@@ -74,7 +74,7 @@ class EmployeeService
             'visaTypes'       => HrSetting::with('translations')->where('type', 'visa-types')->get(),
             'allowanceTypes'  => HrSetting::with('translations')->where('type', 'allowance-types')->get(),
             'documentTypes'   => HrSetting::with('translations')->where('type', 'document-types')->get(),
-            'roles'           => class_exists(Role::class) ? Role::all() : collect(),
+            'roles'           => class_exists(Role::class) ? Role::where('guard_name', 'web')->orderBy('name')->get() : collect(),
             'nextCode'        => $this->employeeRepository->getNextEmployeeCode(),
         ];
     }
@@ -267,8 +267,8 @@ class EmployeeService
             if (!empty($validated['user_id'])) {
                 $userId = (int) $validated['user_id'];
                 $user = User::find($userId);
-                if ($user && !empty($validated['role']) && method_exists($user, 'syncRoles')) {
-                    $user->syncRoles([$validated['role']]);
+                if ($user && !empty($validated['role'])) {
+                    $this->syncWebRole($user, $validated['role']);
                 }
             } elseif (!empty($validated['create_user_account']) && !$userId && !empty($validated['email'])) {
                 $user = User::create([
@@ -300,8 +300,8 @@ class EmployeeService
                     if (!empty($userUpdates)) {
                         $user->update($userUpdates);
                     }
-                    if (!empty($validated['role']) && method_exists($user, 'syncRoles')) {
-                        $user->syncRoles([$validated['role']]);
+                    if (!empty($validated['role'])) {
+                        $this->syncWebRole($user, $validated['role']);
                     }
                 }
             }
@@ -451,5 +451,21 @@ class EmployeeService
                 'notes'     => $validated['notes_en'] ?? null,
             ],
         ];
+    }
+
+    //======================
+    /**
+     * Sync only the ERP `web` guard role on a user while preserving any legacy `api` guard roles.
+     */
+    protected function syncWebRole(User $user, string $roleName): void
+    {
+        $webRole = Role::where('guard_name', 'web')->where('name', $roleName)->first();
+        if (! $webRole) {
+            return;
+        }
+
+        $otherGuardRoleIds = $user->roles()->where('guard_name', '!=', 'web')->pluck('roles.id')->all();
+        $user->roles()->sync(array_merge($otherGuardRoleIds, [$webRole->id]));
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }
