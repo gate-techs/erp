@@ -400,7 +400,7 @@
 
                 <!-- Remember Me -->
                 <div class="auth-remember-wrap">
-                    <input type="checkbox" id="remember-me" name="remember" value="1" {{ old('remember') ? 'checked' : '' }} />
+                    <input type="checkbox" id="remember-me" name="remember" value="1" {{ old('remember', '1') ? 'checked' : '' }} />
                     <label for="remember-me">{{ __('Remember Me') }}</label>
                 </div>
 
