@@ -80,7 +80,7 @@ class ItemRepository implements ItemRepositoryInterface
     {
         return Item::with(['translations', 'category.translations', 'unit.translations', 'creator'])
             ->when(
-                array_key_exists('status', $filters) && $filters['status'] !== '',
+                array_key_exists('status', $filters) && $filters['status'] !== '' && $filters['status'] !== null,
                 fn (Builder $q) => $q->where('status', $filters['status'])
             )
             ->when(

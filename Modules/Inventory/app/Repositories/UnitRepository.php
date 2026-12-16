@@ -71,7 +71,7 @@ class UnitRepository implements UnitRepositoryInterface
     {
         return Unit::with(['translations', 'creator'])
             ->when(
-                array_key_exists('status', $filters) && $filters['status'] !== '',
+                array_key_exists('status', $filters) && $filters['status'] !== '' && $filters['status'] !== null,
                 fn (Builder $q) => $q->where('status', $filters['status'])
             )
             ->latest('id');
