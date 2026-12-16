@@ -9,6 +9,8 @@ class SettingTranslation extends Model
 {
     use HasFactory;
 
+    protected $table = 'erp_setting_translations';
+
     /**
      * Disable timestamps for translation table.
      *

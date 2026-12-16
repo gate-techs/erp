@@ -12,6 +12,10 @@ class Setting extends Model implements TranslatableContract
 {
     use HasFactory, Translatable;
 
+    protected $table = 'erp_settings';
+
+    public $translationForeignKey = 'setting_id';
+
     /**
      * Cache key for singleton settings instance.
      */
