@@ -50,6 +50,26 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::match(['put', 'patch'], 'fiscal-years/{fiscal_year}', [FiscalYearController::class, 'update'])->name('fiscal-years.update');
     });
     Route::delete('fiscal-years/{fiscal_year}', [FiscalYearController::class, 'destroy'])->name('fiscal-years.destroy')->middleware('permission:accounting.fiscal-years.delete');
+
+    // Recurring entries (القيود المتكررة والاستحقاقات الشهرية)
+    Route::prefix('recurring-entries')->as('recurring-entries.')->group(function () {
+        Route::get('/', [\Modules\Accounting\Http\Controllers\RecurringEntryController::class, 'index'])
+            ->name('index')->middleware('permission:accounting.journal-entries.view');
+        Route::post('{entityId}', [\Modules\Accounting\Http\Controllers\RecurringEntryController::class, 'store'])
+            ->whereNumber('entityId')->name('store')->middleware('permission:accounting.journal-entries.create');
+        Route::put('{entityId}/{id}', [\Modules\Accounting\Http\Controllers\RecurringEntryController::class, 'update'])
+            ->whereNumber('entityId')->whereNumber('id')->name('update')->middleware('permission:accounting.journal-entries.edit');
+        Route::post('{entityId}/{id}/toggle', [\Modules\Accounting\Http\Controllers\RecurringEntryController::class, 'toggle'])
+            ->whereNumber('entityId')->whereNumber('id')->name('toggle')->middleware('permission:accounting.journal-entries.edit');
+        Route::delete('{entityId}/{id}', [\Modules\Accounting\Http\Controllers\RecurringEntryController::class, 'destroy'])
+            ->whereNumber('entityId')->whereNumber('id')->name('destroy')->middleware('permission:accounting.journal-entries.delete');
+    });
+
+    // Year-end closing (إقفال السنة المالية)
+    Route::get('fiscal-years/{fiscal_year}/closing', [\Modules\Accounting\Http\Controllers\FiscalYearClosingController::class, 'preview'])
+        ->whereNumber('fiscal_year')->name('fiscal-years.closing')->middleware('permission:accounting.fiscal-years.view');
+    Route::post('fiscal-years/{fiscal_year}/closing', [\Modules\Accounting\Http\Controllers\FiscalYearClosingController::class, 'store'])
+        ->whereNumber('fiscal_year')->name('fiscal-years.closing.store')->middleware('permission:accounting.fiscal-years.edit');
     Route::post('fiscal-years/{id}/toggle-status', [FiscalYearController::class, 'toggleStatus'])->name('fiscal-years.toggle-status')->middleware('permission:accounting.fiscal-years.toggle-status');
 
     // Lock Dates and Exceptions (تواريخ الإقفال وحماية الفترات)
@@ -57,6 +77,56 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
     Route::put('lock-dates/{entityId}', [LockDateController::class, 'update'])->name('lock-dates.update')->middleware('permission:accounting.lock-dates.edit');
     Route::post('lock-dates/exceptions', [LockDateController::class, 'storeException'])->name('lock-dates.exceptions.store')->middleware('permission:accounting.lock-dates.exceptions.create');
     Route::post('lock-dates/exceptions/{id}/revoke', [LockDateController::class, 'revokeException'])->name('lock-dates.exceptions.revoke')->middleware('permission:accounting.lock-dates.exceptions.revoke');
+
+    // Account Routing / Posting Rules Settings (إعدادات التوجيه المحاسبي)
+    Route::get('posting-rules', [\Modules\Accounting\Http\Controllers\PostingRuleController::class, 'index'])
+        ->name('posting-rules.index')->middleware('permission:accounting.posting-rules.view');
+    Route::put('posting-rules/{entityId}', [\Modules\Accounting\Http\Controllers\PostingRuleController::class, 'update'])
+        ->whereNumber('entityId')->name('posting-rules.update')->middleware('permission:accounting.posting-rules.edit');
+    Route::post('posting-rules/{entityId}/run', [\Modules\Accounting\Http\Controllers\PostingRuleController::class, 'run'])
+        ->whereNumber('entityId')->name('posting-rules.run')->middleware('permission:accounting.posting-rules.edit');
+
+    // Deferred Revenue Recognition Settings (إعدادات تحويل الإيرادات المقدمة)
+    Route::prefix('deferred-revenues')->as('deferred-revenues.')->group(function () {
+        Route::get('/', [\Modules\Accounting\Http\Controllers\DeferredRevenueController::class, 'index'])
+            ->name('index')->middleware('permission:accounting.deferred-revenues.view');
+        Route::post('/', [\Modules\Accounting\Http\Controllers\DeferredRevenueController::class, 'store'])
+            ->name('store')->middleware('permission:accounting.deferred-revenues.create');
+        Route::put('/{deferredRevenue}', [\Modules\Accounting\Http\Controllers\DeferredRevenueController::class, 'update'])
+            ->whereNumber('deferredRevenue')->name('update')->middleware('permission:accounting.deferred-revenues.edit');
+        Route::delete('/{deferredRevenue}', [\Modules\Accounting\Http\Controllers\DeferredRevenueController::class, 'destroy'])
+            ->whereNumber('deferredRevenue')->name('destroy')->middleware('permission:accounting.deferred-revenues.delete');
+        Route::post('/{deferredRevenue}/toggle-status', [\Modules\Accounting\Http\Controllers\DeferredRevenueController::class, 'toggleStatus'])
+            ->whereNumber('deferredRevenue')->name('toggle-status')->middleware('permission:accounting.deferred-revenues.edit');
+        Route::get('/{deferredRevenue}/preview', [\Modules\Accounting\Http\Controllers\DeferredRevenueController::class, 'preview'])
+            ->whereNumber('deferredRevenue')->name('preview')->middleware('permission:accounting.deferred-revenues.view');
+        Route::post('/{deferredRevenue}/execute', [\Modules\Accounting\Http\Controllers\DeferredRevenueController::class, 'execute'])
+            ->whereNumber('deferredRevenue')->name('execute')->middleware('permission:accounting.deferred-revenues.execute');
+        Route::post('/run-due', [\Modules\Accounting\Http\Controllers\DeferredRevenueController::class, 'runDue'])
+            ->name('run-due')->middleware('permission:accounting.deferred-revenues.execute');
+        Route::post('/seed-defaults', [\Modules\Accounting\Http\Controllers\DeferredRevenueController::class, 'seedDefaults'])
+            ->name('seed-defaults')->middleware('permission:accounting.deferred-revenues.create');
+    });
+
+    // Fixed Assets & Automatic Depreciation (الأصول الثابتة والإهلاك التلقائي)
+    Route::prefix('fixed-assets')->as('fixed-assets.')->group(function () {
+        Route::get('/data', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'data'])
+            ->name('data')->middleware('permission:accounting.fixed-assets.view');
+        Route::get('/', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'index'])
+            ->name('index')->middleware('permission:accounting.fixed-assets.view');
+        Route::get('/create', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'create'])
+            ->name('create')->middleware('permission:accounting.fixed-assets.create');
+        Route::post('/', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'store'])
+            ->name('store')->middleware('permission:accounting.fixed-assets.create');
+        Route::get('/{fixedAsset}', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'show'])
+            ->whereNumber('fixedAsset')->name('show')->middleware('permission:accounting.fixed-assets.view');
+        Route::post('/{fixedAsset}/toggle-pause', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'togglePause'])
+            ->whereNumber('fixedAsset')->name('toggle-pause')->middleware('permission:accounting.fixed-assets.edit');
+        Route::post('/{fixedAsset}/dispose', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'dispose'])
+            ->whereNumber('fixedAsset')->name('dispose')->middleware('permission:accounting.fixed-assets.dispose');
+        Route::delete('/{fixedAsset}', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'destroy'])
+            ->whereNumber('fixedAsset')->name('destroy')->middleware('permission:accounting.fixed-assets.delete');
+    });
 
     // Cost Centers (مراكز التكلفة)
     Route::middleware('permission:accounting.cost-centers.view')->group(function () {
@@ -258,6 +328,51 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('cost-center-report', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'costCenterReport'])->name('cost-center-report')->middleware('permission:accounting.reports.cost-center');
         Route::get('cost-center-report/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printCostCenterReport'])->name('cost-center-report.print')->middleware('permission:accounting.reports.print');
         Route::get('cost-center-report/export', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'exportCostCenterReport'])->name('cost-center-report.export')->middleware('permission:accounting.reports.export');
+
+        // Reports for the modules added on 2026-12-16 (fixed assets, purchases, deferred revenue)
+        // تقارير الوحدات الجديدة: الأصول الثابتة، المشتريات والموردين، الإيرادات المتقدمة
+        Route::get('fixed-asset-register', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'fixedAssetRegister'])->name('fixed-asset-register')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('fixed-asset-register/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printFixedAssetRegister'])->name('fixed-asset-register.print')->middleware('permission:accounting.reports.print');
+        Route::get('fixed-asset-register/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportFixedAssetRegister'])->name('fixed-asset-register.export')->middleware('permission:accounting.reports.export');
+        Route::get('depreciation-schedule', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'depreciationSchedule'])->name('depreciation-schedule')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('depreciation-schedule/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printDepreciationSchedule'])->name('depreciation-schedule.print')->middleware('permission:accounting.reports.print');
+        Route::get('depreciation-schedule/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportDepreciationSchedule'])->name('depreciation-schedule.export')->middleware('permission:accounting.reports.export');
+        Route::get('purchases-payables', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'purchasesPayables'])->name('purchases-payables')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('purchases-payables/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printPurchasesPayables'])->name('purchases-payables.print')->middleware('permission:accounting.reports.print');
+        Route::get('purchases-payables/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportPurchasesPayables'])->name('purchases-payables.export')->middleware('permission:accounting.reports.export');
+        Route::get('deferred-revenue', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'deferredRevenue'])->name('deferred-revenue')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('deferred-revenue/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printDeferredRevenue'])->name('deferred-revenue.print')->middleware('permission:accounting.reports.print');
+        Route::get('deferred-revenue/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportDeferredRevenue'])->name('deferred-revenue.export')->middleware('permission:accounting.reports.export');
+
+        // Student collection reports (read-only over the other system's tables)
+        $studentReports = [
+            'students-overdue' => ['overdue', 'printOverdue', 'exportOverdue'],
+            'students-collections-by-fee' => ['collectionsByFeeType', 'printCollectionsByFeeType', 'exportCollectionsByFeeType'],
+            'students-balances' => ['balances', 'printBalances', 'exportBalances'],
+            'students-by-payment-method' => ['byPaymentMethod', 'printByPaymentMethod', 'exportByPaymentMethod'],
+        ];
+
+        foreach ($studentReports as $prefix => [$index, $print, $export]) {
+            Route::get($prefix, [\Modules\Accounting\Http\Controllers\StudentReportsController::class, $index])
+                ->name($prefix)->middleware('permission:accounting.reports.general-ledger');
+            Route::get($prefix . '/print', [\Modules\Accounting\Http\Controllers\StudentReportsController::class, $print])
+                ->name($prefix . '.print')->middleware('permission:accounting.reports.print');
+            Route::get($prefix . '/export', [\Modules\Accounting\Http\Controllers\StudentReportsController::class, $export])
+                ->name($prefix . '.export')->middleware('permission:accounting.reports.export');
+        }
+
+        // Management reports: aging, item card, manager dashboard (no tax anywhere)
+        // تقارير إدارية: أعمار الديون، كارت الصنف وحركة المخزون، لوحة المدير
+        Route::get('aging', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'aging'])->name('aging')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('aging/print', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'printAging'])->name('aging.print')->middleware('permission:accounting.reports.print');
+        Route::get('aging/export', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'exportAging'])->name('aging.export')->middleware('permission:accounting.reports.export');
+
+        Route::get('item-card', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'itemCard'])->name('item-card')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('item-card/print', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'printItemCard'])->name('item-card.print')->middleware('permission:accounting.reports.print');
+        Route::get('item-card/export', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'exportItemCard'])->name('item-card.export')->middleware('permission:accounting.reports.export');
+
+        Route::get('manager-dashboard', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'managerDashboard'])->name('manager-dashboard')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('manager-dashboard/export', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'exportManagerDashboard'])->name('manager-dashboard.export')->middleware('permission:accounting.reports.export');
     });
 
     // Accounting Audit Trail & Activity Log (سجل النشاط والرقابة المالية)

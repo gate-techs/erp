@@ -61,6 +61,14 @@ class InventoryServiceProvider extends ModuleServiceProvider
         $this->app->bind(ItemCategoryRepositoryInterface::class, ItemCategoryRepository::class);
         $this->app->bind(UnitRepositoryInterface::class, UnitRepository::class);
         $this->app->bind(ItemRepositoryInterface::class, ItemRepository::class);
+        $this->app->bind(
+            \Modules\Inventory\Repositories\Contracts\SupplierRepositoryInterface::class,
+            \Modules\Inventory\Repositories\SupplierRepository::class
+        );
+        $this->app->bind(
+            \Modules\Inventory\Repositories\Contracts\PurchaseInvoiceRepositoryInterface::class,
+            \Modules\Inventory\Repositories\PurchaseInvoiceRepository::class
+        );
     }
 
     //------------------------------------------

@@ -60,6 +60,21 @@ class InventoryPermissionSeeder extends Seeder
                 'inventory.warehouses.delete'        => 'حذف مستودع',
                 'inventory.warehouses.toggle-status' => 'تفعيل/تعطيل المستودع',
             ],
+
+            // 5. الموردين
+            'inventory_suppliers' => [
+                'inventory.suppliers.view'   => 'عرض قائمة الموردين',
+                'inventory.suppliers.create' => 'إضافة مورد جديد',
+                'inventory.suppliers.edit'   => 'تعديل بيانات المورد',
+                'inventory.suppliers.delete' => 'حذف مورد',
+            ],
+
+            // 6. فواتير المشتريات
+            'inventory_purchases' => [
+                'inventory.purchases.view'   => 'عرض فواتير المشتريات',
+                'inventory.purchases.create' => 'إنشاء فاتورة مشتريات',
+                'inventory.purchases.pay'    => 'تسجيل دفعة سداد لمورد',
+            ],
         ];
 
         $allPermissionNames = [];

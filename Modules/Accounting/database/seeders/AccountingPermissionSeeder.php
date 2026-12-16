@@ -51,6 +51,30 @@ class AccountingPermissionSeeder extends Seeder
                 'accounting.lock-dates.exceptions.revoke' => 'إلغاء وسحب استثناء الفترة المقفلة',
             ],
 
+            // 4b. إعدادات تحويل الإيرادات المقدمة
+            'accounting_deferred_revenues' => [
+                'accounting.deferred-revenues.view'    => 'عرض إعدادات تحويل الإيرادات المقدمة',
+                'accounting.deferred-revenues.create'  => 'إضافة قاعدة تحويل إيراد مقدم',
+                'accounting.deferred-revenues.edit'    => 'تعديل قاعدة تحويل إيراد مقدم',
+                'accounting.deferred-revenues.delete'  => 'حذف قاعدة تحويل إيراد مقدم',
+                'accounting.deferred-revenues.execute' => 'تنفيذ تحويل الإيرادات المقدمة إلى إيراد فعلي',
+            ],
+
+            // 4c. الأصول الثابتة والإهلاك التلقائي
+            'accounting_fixed_assets' => [
+                'accounting.fixed-assets.view'    => 'عرض سجل الأصول الثابتة وجداول الإهلاك',
+                'accounting.fixed-assets.create'  => 'إضافة وتسجيل أصل ثابت جديد',
+                'accounting.fixed-assets.edit'    => 'تعديل أو إيقاف إهلاك أصل ثابت',
+                'accounting.fixed-assets.dispose' => 'بيع أو استبعاد أصل ثابت',
+                'accounting.fixed-assets.delete'  => 'حذف أصل ثابت بدون قيود',
+            ],
+
+            // 4d. إعدادات التوجيه المحاسبي
+            'accounting_posting_rules' => [
+                'accounting.posting-rules.view' => 'عرض شاشة إعدادات التوجيه المحاسبي',
+                'accounting.posting-rules.edit' => 'تعديل وحفظ قواعد التوجيه المحاسبي',
+            ],
+
             // 5. مراكز التكلفة
             'accounting_cost_centers' => [
                 'accounting.cost-centers.view'          => 'عرض شجرة مراكز التكلفة',

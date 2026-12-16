@@ -7,7 +7,6 @@
             "url": "/",
             "permission": "dashboard.view"
         },
-
         {
             "name": "Nurseries",
             "icon": "menu-icon icon-base bx bx-buildings",
@@ -60,7 +59,6 @@
                     "url": "/academic/dashboard",
                     "permission": "academic.dashboard.view"
                 },
-
                 {
                     "name": "Academic Years",
                     "icon": "menu-icon icon-base bx bx-calendar",
@@ -330,14 +328,18 @@
             "icon": "menu-icon icon-base bx bx-package",
             "slug": [
                 "inventory",
-                "inventory.dashboard"
+                "inventory.dashboard",
+                "inventory.suppliers",
+                "inventory.purchases"
             ],
             "permission": [
                 "inventory.dashboard.view",
                 "inventory.items.view",
                 "inventory.categories.view",
                 "inventory.units.view",
-                "inventory.warehouses.view"
+                "inventory.warehouses.view",
+                "inventory.suppliers.view",
+                "inventory.purchases.view"
             ],
             "submenu": [
                 {
@@ -374,6 +376,20 @@
                     "slug": "inventory.index",
                     "url": "/warehouses",
                     "permission": "inventory.warehouses.view"
+                },
+                {
+                    "name": "Suppliers",
+                    "icon": "menu-icon icon-base bx bx-store-alt",
+                    "slug": "inventory.suppliers",
+                    "url": "/suppliers",
+                    "permission": "inventory.suppliers.view"
+                },
+                {
+                    "name": "Purchase Invoices",
+                    "icon": "menu-icon icon-base bx bx-cart-alt",
+                    "slug": "inventory.purchases",
+                    "url": "/purchases",
+                    "permission": "inventory.purchases.view"
                 }
             ]
         },
@@ -721,6 +737,9 @@
                 "accounting.entities",
                 "accounting.fiscal-years",
                 "accounting.lock-dates",
+                "accounting.deferred-revenues",
+                "accounting.posting-rules",
+                "accounting.fixed-assets",
                 "accounting.cost-centers",
                 "accounting.journals",
                 "accounting.cash-accounts",
@@ -753,6 +772,9 @@
                 "accounting.cost-centers.view",
                 "accounting.fiscal-years.view",
                 "accounting.lock-dates.view",
+                "accounting.deferred-revenues.view",
+                "accounting.posting-rules.view",
+                "accounting.fixed-assets.view",
                 "accounting.audit-logs.view",
                 "accounting.guide.view",
                 "accounting.ai-assistant.view"
@@ -785,6 +807,13 @@
                     "slug": "accounting.payrolls.index",
                     "url": "/accounting/payrolls",
                     "permission": "accounting.journal-entries.view"
+                },
+                {
+                    "name": "Fixed Assets",
+                    "icon": "menu-icon icon-base bx bx-buildings",
+                    "slug": "accounting.fixed-assets",
+                    "url": "/accounting/fixed-assets",
+                    "permission": "accounting.fixed-assets.view"
                 },
                 {
                     "name": "Reconciliations",
@@ -902,6 +931,116 @@
                             ]
                         },
                         {
+                            "name": "Fixed Asset Register",
+                            "icon": "menu-icon icon-base bx bx-buildings",
+                            "slug": "accounting.reports.fixed-asset-register",
+                            "url": "/accounting/reports/fixed-asset-register",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "Depreciation Schedule",
+                            "icon": "menu-icon icon-base bx bx-calendar-minus",
+                            "slug": "accounting.reports.depreciation-schedule",
+                            "url": "/accounting/reports/depreciation-schedule",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "المشتريات وأرصدة الموردين",
+                            "icon": "menu-icon icon-base bx bx-cart-alt",
+                            "slug": "accounting.reports.purchases-payables",
+                            "url": "/accounting/reports/purchases-payables",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "Deferred Revenue Balances",
+                            "icon": "menu-icon icon-base bx bx-time-five",
+                            "slug": "accounting.reports.deferred-revenue",
+                            "url": "/accounting/reports/deferred-revenue",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "متأخرات الطلاب",
+                            "icon": "menu-icon icon-base bx bx-time-five",
+                            "slug": "accounting.reports.students-overdue",
+                            "url": "/accounting/reports/students-overdue",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "التحصيل حسب نوع الرسوم",
+                            "icon": "menu-icon icon-base bx bx-category",
+                            "slug": "accounting.reports.students-collections-by-fee",
+                            "url": "/accounting/reports/students-collections-by-fee",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "أرصدة الطلاب وأولياء الأمور",
+                            "icon": "menu-icon icon-base bx bx-wallet",
+                            "slug": "accounting.reports.students-balances",
+                            "url": "/accounting/reports/students-balances",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "التحصيل حسب طريقة الدفع",
+                            "icon": "menu-icon icon-base bx bx-credit-card",
+                            "slug": "accounting.reports.students-by-payment-method",
+                            "url": "/accounting/reports/students-by-payment-method",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "أعمار الذمم المدينة والدائنة",
+                            "icon": "menu-icon icon-base bx bx-hourglass",
+                            "slug": "accounting.reports.aging",
+                            "url": "/accounting/reports/aging",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "كارت الصنف وحركة المخزون",
+                            "icon": "menu-icon icon-base bx bx-package",
+                            "slug": "accounting.reports.item-card",
+                            "url": "/accounting/reports/item-card",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
+                            "name": "Manager Dashboard",
+                            "icon": "menu-icon icon-base bx bx-gauge",
+                            "slug": "accounting.reports.manager-dashboard",
+                            "url": "/accounting/reports/manager-dashboard",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.general-ledger"
+                            ]
+                        },
+                        {
                             "name": "Cost Center Performance",
                             "icon": "menu-icon icon-base bx bx-target-lock",
                             "slug": "accounting.reports.cost-center-report",
@@ -920,6 +1059,8 @@
                         "accounting.entities",
                         "accounting.fiscal-years",
                         "accounting.lock-dates",
+                        "accounting.deferred-revenues",
+                        "accounting.posting-rules",
                         "accounting.journals",
                         "accounting.cost-centers",
                         "accounting.cash-accounts",
@@ -934,6 +1075,8 @@
                         "accounting.cost-centers.view",
                         "accounting.fiscal-years.view",
                         "accounting.lock-dates.view",
+                        "accounting.deferred-revenues.view",
+                        "accounting.posting-rules.view",
                         "accounting.audit-logs.view"
                     ],
                     "submenu": [
@@ -985,6 +1128,20 @@
                             "slug": "accounting.lock-dates.index",
                             "url": "/accounting/lock-dates",
                             "permission": "accounting.lock-dates.view"
+                        },
+                        {
+                            "name": "Deferred Revenue Settings",
+                            "icon": "menu-icon icon-base bx bx-transfer-alt",
+                            "slug": "accounting.deferred-revenues.index",
+                            "url": "/accounting/deferred-revenues",
+                            "permission": "accounting.deferred-revenues.view"
+                        },
+                        {
+                            "name": "Account Routing Settings",
+                            "icon": "menu-icon icon-base bx bx-git-compare",
+                            "slug": "accounting.posting-rules.index",
+                            "url": "/accounting/posting-rules",
+                            "permission": "accounting.posting-rules.view"
                         },
                         {
                             "name": "Audit Trail",
