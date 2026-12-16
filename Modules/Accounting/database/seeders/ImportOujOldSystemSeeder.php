@@ -5,7 +5,6 @@ namespace Modules\Accounting\Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use RuntimeException;
@@ -335,6 +334,8 @@ class ImportOujOldSystemSeeder extends Seeder
 
         $defs = [
             ['GJ',  JournalType::GENERAL, 'GJ/%Y/',  null,          false, 'قيود اليومية العامة', 'General Journal', 'الدفتر العام لقيود اليومية والقيود المستوردة من النظام القديم.'],
+            ['INV', JournalType::SALE,    'INV/%Y/', '4111111001', false, 'فواتير المبيعات والرسوم', 'Customer Invoices & Fees', 'فواتير المبيعات والرسوم الدراسية وإشعارات الدائن.'],
+            ['BILL', JournalType::PURCHASE, 'BILL/%Y/', '5211151005', false, 'فواتير الموردين والمشتريات', 'Vendor Bills & Purchases', 'فواتير الموردين والمشتريات وإشعارات المدين.'],
             ['PAY', JournalType::GENERAL, 'PAY/%Y/', null,          false, 'قيود الرواتب', 'Payroll Journal', 'دفتر قيود استحقاق وصرف الرواتب.'],
             ['CSH', JournalType::CASH,    'CSH/%Y/', '1111161001', true,  'الصندوق', 'Cash', 'نقدية بالصندوق.'],
             ['BYN', JournalType::BANK,    'BYN/%Y/', '1111151007', true,  'بنك بوبيان - ماي ورلد', 'Boubyan - My World', 'حساب 0973110001.'],
