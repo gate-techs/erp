@@ -48,7 +48,7 @@ class RoleController extends Controller
 
     public function edit(int $id): View
     {
-        $role = Role::with('permissions')->findOrFail($id);
+        $role = Role::where('guard_name', 'web')->with('permissions')->findOrFail($id);
         $rolePermissions = $role->permissions->pluck('name')->toArray();
         $permissionMatrix = $this->accessControlService->getPermissionsMatrix();
 
@@ -57,7 +57,7 @@ class RoleController extends Controller
 
     public function update(Request $request, int $id): RedirectResponse
     {
-        $role = Role::findOrFail($id);
+        $role = Role::where('guard_name', 'web')->findOrFail($id);
         $data = $this->validated($request, $id);
 
         $this->accessControlService->updateRole($role, $data);
@@ -70,7 +70,7 @@ class RoleController extends Controller
 
     public function destroy(int $id): RedirectResponse
     {
-        $role = Role::findOrFail($id);
+        $role = Role::where('guard_name', 'web')->findOrFail($id);
         if ($role->isSystem()) {
             return redirect()->route('settings.roles.index')->with('error', __('System roles cannot be deleted.'));
         }

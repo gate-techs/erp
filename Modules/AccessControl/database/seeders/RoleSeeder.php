@@ -12,6 +12,7 @@ class RoleSeeder extends Seeder
         $roles = [
             'super_admin'        => ['ar' => 'السوبر ادمن', 'en' => 'Super Administrator'],
             'admin'              => ['ar' => 'مدير النظام', 'en' => 'System Administrator'],
+            'manager'            => ['ar' => 'مدير', 'en' => 'Manager'],
             'employee'           => ['ar' => 'موظف إداري', 'en' => 'Administrative Employee'],
             'guardian'           => ['ar' => 'ولي أمر', 'en' => 'Guardian'],
             'student'            => ['ar' => 'طالب', 'en' => 'Student'],
