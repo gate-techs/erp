@@ -81,9 +81,19 @@ class SyncEmployeeEmailFromUserSeeder extends Seeder
      */
     public function run(): void
     {
+        // Never overwrite emails for a user_id shared across multiple employees
+        $sharedUserIds = DB::table('employees')
+            ->whereNull('deleted_at')
+            ->whereNotNull('user_id')
+            ->groupBy('user_id')
+            ->havingRaw('COUNT(*) > 1')
+            ->pluck('user_id')
+            ->all();
+
         $rows = DB::table('employees as e')
             ->join('users as u', 'u.id', '=', 'e.user_id')
             ->whereIn('e.employee_code', $this->employeeCodes)
+            ->when(!empty($sharedUserIds), fn ($q) => $q->whereNotIn('e.user_id', $sharedUserIds))
             ->whereNull('e.deleted_at')
             ->whereNotNull('u.email')
             ->where('u.email', '!=', '')
