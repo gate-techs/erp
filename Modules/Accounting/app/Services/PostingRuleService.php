@@ -1,0 +1,493 @@
+<?php
+
+namespace Modules\Accounting\Services;
+
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Modules\Accounting\Enums\JournalType;
+use Modules\Accounting\Exceptions\PostingRuleException;
+use Modules\Accounting\Models\Account;
+use Modules\Accounting\Models\Journal;
+use Modules\Accounting\Models\PostingRule;
+use Modules\Accounting\Repositories\Contracts\PostingRuleRepositoryInterface;
+
+class PostingRuleService
+{
+    //--------------------------------------------------
+    // Purchase rules (existing)
+    //--------------------------------------------------
+    public const RULE_PURCHASE_CREDIT = 'purchase_credit';
+    public const RULE_PURCHASE_CASH = 'purchase_cash';
+    public const RULE_PURCHASE_DISCOUNT = 'purchase_discount';
+    public const RULE_SUPPLIER_PAYMENT = 'supplier_payment';
+
+    //--------------------------------------------------
+    // Students & collections rules
+    //--------------------------------------------------
+    public const RULE_STUDENT_FEE_FULL = 'student_fee_full';
+    public const RULE_STUDENT_FEE_INSTALLMENT = 'student_fee_installment';
+    public const RULE_ACTIVITY_SUBSCRIPTION = 'activity_subscription';
+    public const RULE_PACKAGE_SUBSCRIPTION = 'package_subscription';
+
+    //--------------------------------------------------
+    // Store rules
+    //--------------------------------------------------
+    public const RULE_PRODUCT_ORDER_SALE = 'product_order_sale';
+    public const RULE_PRODUCT_ORDER_COGS = 'product_order_cogs';
+
+    //--------------------------------------------------
+    // Year-end closing
+    //--------------------------------------------------
+    public const RULE_FISCAL_YEAR_CLOSING = 'fiscal_year_closing';
+
+    public const MODULE_PURCHASES = 'purchases';
+    public const MODULE_STUDENTS = 'students';
+    public const MODULE_STORE = 'store';
+    public const MODULE_CLOSING = 'closing';
+
+    public const MODULE_LABELS = [
+        self::MODULE_PURCHASES => 'المشتريات والموردون',
+        self::MODULE_STUDENTS => 'الطلاب والتحصيل',
+        self::MODULE_STORE => 'المتجر',
+        self::MODULE_CLOSING => 'الإقفال والسنة المالية',
+    ];
+
+    /**
+     * Chart codes proposed as a starting point for the new rules.
+     *
+     * Nothing here is written to the rule automatically: the accountant picks
+     * the accounts himself. The map only powers the "fill suggestions" button
+     * and the hint shown under each empty select.
+     */
+    protected const SUGGESTED_CODES = [
+        self::RULE_STUDENT_FEE_FULL => ['debit' => '11040101', 'credit' => '41010101'],
+        self::RULE_STUDENT_FEE_INSTALLMENT => ['debit' => '11040101', 'credit' => '41010101'],
+        self::RULE_ACTIVITY_SUBSCRIPTION => ['debit' => '11040101', 'credit' => '41020101'],
+        self::RULE_PACKAGE_SUBSCRIPTION => ['debit' => '11040101', 'credit' => '410301'],
+        self::RULE_PRODUCT_ORDER_SALE => ['debit' => '11040101', 'credit' => '41020201'],
+        self::RULE_PRODUCT_ORDER_COGS => ['debit' => null, 'credit' => '11080101'],
+    ];
+
+    public function __construct(
+        protected PostingRuleRepositoryInterface $repository
+    ) {}
+
+    public function getRulesForEntity(int $entityId, ?string $module = self::MODULE_PURCHASES): Collection
+    {
+        $this->ensureDefaultRulesForEntity($entityId);
+
+        return $this->repository->getForEntity($entityId, $module);
+    }
+
+    /**
+     * All rules for the entity, grouped per module, ready for the settings screen.
+     *
+     * @return array<string, array{module: string, title: string, rules: Collection, incomplete: int}>
+     */
+    public function getRulesGroupedForEntity(int $entityId): array
+    {
+        $this->ensureDefaultRulesForEntity($entityId);
+
+        $all = $this->repository->getForEntity($entityId);
+        $groups = [];
+
+        foreach (self::MODULE_LABELS as $module => $title) {
+            $rules = $all->where('module', $module)->values();
+
+            if ($rules->isEmpty()) {
+                continue;
+            }
+
+            $groups[$module] = [
+                'module' => $module,
+                'title' => $title,
+                'rules' => $rules,
+                'incomplete' => $rules->filter(fn (PostingRule $rule) => $this->isIncomplete($rule))->count(),
+            ];
+        }
+
+        // Never hide a rule stored under a module we do not know about.
+        foreach ($all->groupBy('module') as $module => $rules) {
+            if (isset($groups[$module])) {
+                continue;
+            }
+
+            $groups[$module] = [
+                'module' => $module,
+                'title' => (string) $module,
+                'rules' => $rules->values(),
+                'incomplete' => $rules->filter(fn (PostingRule $rule) => $this->isIncomplete($rule))->count(),
+            ];
+        }
+
+        return $groups;
+    }
+
+    public function getRule(int $entityId, string $ruleKey): ?PostingRule
+    {
+        $this->ensureDefaultRulesForEntity($entityId);
+
+        return $this->repository->findByKey($entityId, $ruleKey);
+    }
+
+    /**
+     * Return the rule that must drive a posting, or refuse with a message the
+     * accountant can act on. This is the single gate every automatic posting
+     * goes through, so no account code is ever hardcoded at the call site.
+     */
+    public function requireRule(int $entityId, string $ruleKey): PostingRule
+    {
+        $rule = $this->getRule($entityId, $ruleKey);
+        $title = $rule?->title_ar ?: (self::ruleTitles()[$ruleKey] ?? $ruleKey);
+
+        if (!$rule) {
+            throw PostingRuleException::missing($ruleKey, $title);
+        }
+
+        if (!$rule->is_active) {
+            throw PostingRuleException::inactive($ruleKey, $title);
+        }
+
+        $missing = [];
+        if (!$rule->debit_account_id) {
+            $missing[] = __('الحساب المدين');
+        }
+        if (!$rule->credit_account_id) {
+            $missing[] = __('الحساب الدائن');
+        }
+        if (!$rule->journal_id) {
+            $missing[] = __('دفتر اليومية');
+        }
+
+        if (!empty($missing)) {
+            throw PostingRuleException::incomplete($ruleKey, $title, $missing);
+        }
+
+        return $rule;
+    }
+
+    /**
+     * The closing rule only needs the retained earnings account (credit side)
+     * and a journal: the debit side is optional and defaults to the same
+     * account when the year ends with a loss.
+     */
+    public function requireClosingRule(int $entityId): PostingRule
+    {
+        $ruleKey = self::RULE_FISCAL_YEAR_CLOSING;
+        $rule = $this->getRule($entityId, $ruleKey);
+        $title = $rule?->title_ar ?: (self::ruleTitles()[$ruleKey] ?? $ruleKey);
+
+        if (!$rule) {
+            throw PostingRuleException::missing($ruleKey, $title);
+        }
+
+        if (!$rule->is_active) {
+            throw PostingRuleException::inactive($ruleKey, $title);
+        }
+
+        $missing = [];
+        if (!$rule->credit_account_id) {
+            $missing[] = __('حساب الأرباح المحتجزة (الطرف الدائن)');
+        }
+        if (!$rule->journal_id) {
+            $missing[] = __('دفتر اليومية');
+        }
+
+        if (!empty($missing)) {
+            throw PostingRuleException::incomplete($ruleKey, $title, $missing);
+        }
+
+        return $rule;
+    }
+
+    public function isIncomplete(PostingRule $rule): bool
+    {
+        return !$rule->debit_account_id || !$rule->credit_account_id || !$rule->journal_id;
+    }
+
+    /**
+     * Suggested routing for the new rules, resolved against the entity chart.
+     *
+     * @return array<string, array{debit: int|null, credit: int|null, journal: int|null}>
+     */
+    public function suggestedRouting(int $entityId): array
+    {
+        $codes = [];
+        foreach (self::SUGGESTED_CODES as $map) {
+            foreach ($map as $code) {
+                if ($code) {
+                    $codes[$code] = true;
+                }
+            }
+        }
+
+        // Only real posting accounts may be proposed: a group header or a
+        // deprecated account would be rejected by the journal entry validator.
+        $accounts = Account::where('entity_id', $entityId)
+            ->whereIn('code', array_keys($codes))
+            ->posting()
+            ->active()
+            ->where('is_group', false)
+            ->pluck('id', 'code');
+
+        $journal = Journal::where('entity_id', $entityId)
+            ->where('is_active', true)
+            ->orderByRaw("CASE WHEN type = ? THEN 0 WHEN type = ? THEN 1 ELSE 2 END", [
+                JournalType::SALE->value,
+                JournalType::GENERAL->value,
+            ])
+            ->first();
+
+        $suggestions = [];
+        foreach (self::SUGGESTED_CODES as $ruleKey => $map) {
+            $suggestions[$ruleKey] = [
+                'debit' => $map['debit'] ? ($accounts[$map['debit']] ?? null) : null,
+                'credit' => $map['credit'] ? ($accounts[$map['credit']] ?? null) : null,
+                'journal' => $journal?->id,
+            ];
+        }
+
+        return $suggestions;
+    }
+
+    public function bulkUpdate(int $entityId, array $rulesPayload, ?int $userId = null): void
+    {
+        DB::transaction(function () use ($entityId, $rulesPayload, $userId) {
+            $existing = $this->repository->getForEntity($entityId)->keyBy('id');
+
+            foreach ($rulesPayload as $ruleId => $data) {
+                $rule = $existing->get((int) $ruleId);
+                if (!$rule) {
+                    continue;
+                }
+
+                $this->repository->updateRule($rule, [
+                    'debit_account_id' => !empty($data['debit_account_id']) ? (int) $data['debit_account_id'] : null,
+                    'credit_account_id' => !empty($data['credit_account_id']) ? (int) $data['credit_account_id'] : null,
+                    'journal_id' => !empty($data['journal_id']) ? (int) $data['journal_id'] : null,
+                    'auto_post' => !empty($data['auto_post']),
+                    'is_active' => !empty($data['is_active']),
+                    'updated_by' => $userId ?? auth()->id(),
+                ]);
+            }
+        });
+    }
+
+    /**
+     * Arabic titles per rule key, usable even before the rule row exists.
+     *
+     * @return array<string, string>
+     */
+    public static function ruleTitles(): array
+    {
+        return [
+            self::RULE_PURCHASE_CREDIT => 'فاتورة شراء بضاعة - آجل (استحقاق الموردين)',
+            self::RULE_PURCHASE_CASH => 'فاتورة شراء بضاعة - نقدي',
+            self::RULE_PURCHASE_DISCOUNT => 'خصم مكتسب وتخفيضات من موردي البضاعة',
+            self::RULE_SUPPLIER_PAYMENT => 'سداد مستحقات الموردين',
+            self::RULE_STUDENT_FEE_FULL => 'سداد رسوم دراسية كاملة',
+            self::RULE_STUDENT_FEE_INSTALLMENT => 'سداد قسط من الرسوم الدراسية',
+            self::RULE_ACTIVITY_SUBSCRIPTION => 'اشتراك نشاط',
+            self::RULE_PACKAGE_SUBSCRIPTION => 'اشتراك باقة',
+            self::RULE_PRODUCT_ORDER_SALE => 'طلب شراء منتج - إيراد',
+            self::RULE_PRODUCT_ORDER_COGS => 'طلب شراء منتج - تكلفة المبيعات',
+            self::RULE_FISCAL_YEAR_CLOSING => 'إقفال السنة المالية',
+        ];
+    }
+
+    public function ensureDefaultRulesForEntity(int $entityId): void
+    {
+        $accountsByCode = Account::where('entity_id', $entityId)
+            ->whereIn('code', ['11080101', '21010101', '11010101', '410301'])
+            ->posting()
+            ->active()
+            ->where('is_group', false)
+            ->pluck('id', 'code');
+
+        $purchaseJournal = Journal::where('entity_id', $entityId)
+            ->where('is_active', true)
+            ->orderByRaw("CASE WHEN type = ? THEN 0 WHEN type = ? THEN 1 ELSE 2 END", [
+                JournalType::PURCHASE->value,
+                JournalType::GENERAL->value,
+            ])
+            ->first();
+
+        $paymentJournal = Journal::where('entity_id', $entityId)
+            ->where('is_active', true)
+            ->orderByRaw("CASE WHEN type IN (?, ?) THEN 0 WHEN type = ? THEN 1 ELSE 2 END", [
+                JournalType::CASH->value,
+                JournalType::BANK->value,
+                JournalType::GENERAL->value,
+            ])
+            ->first();
+
+        $defaults = [
+            [
+                'rule_key' => self::RULE_PURCHASE_CREDIT,
+                'module' => self::MODULE_PURCHASES,
+                'title_ar' => 'فاتورة شراء بضاعة - آجل (استحقاق الموردين)',
+                'title_en' => 'Purchase Invoice - Credit (Supplier Payable)',
+                'description_ar' => 'يثبت إضافة البضاعة للمخزون (مدين) واستحقاق قيمة الفاتورة لحساب الموردين (دائن).',
+                'description_en' => 'Debits inventory stock and credits accounts payable (suppliers).',
+                'debit_account_id' => $accountsByCode['11080101'] ?? null,
+                'credit_account_id' => $accountsByCode['21010101'] ?? null,
+                'journal_id' => $purchaseJournal?->id,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 1,
+            ],
+            [
+                'rule_key' => self::RULE_PURCHASE_CASH,
+                'module' => self::MODULE_PURCHASES,
+                'title_ar' => 'فاتورة شراء بضاعة - نقدي',
+                'title_en' => 'Purchase Invoice - Cash',
+                'description_ar' => 'يثبت إضافة البضاعة للمخزون (مدين) مع خروج النقدية من الصندوق/البنك (دائن).',
+                'description_en' => 'Debits inventory stock and credits cash or bank account directly.',
+                'debit_account_id' => $accountsByCode['11080101'] ?? null,
+                'credit_account_id' => $accountsByCode['11010101'] ?? null,
+                'journal_id' => $purchaseJournal?->id,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 2,
+            ],
+            [
+                'rule_key' => self::RULE_PURCHASE_DISCOUNT,
+                'module' => self::MODULE_PURCHASES,
+                'title_ar' => 'خصم مكتسب وتخفيضات من موردي البضاعة',
+                'title_en' => 'Earned Purchase Discount from Suppliers',
+                'description_ar' => 'يثبت الخصم الممنوح لنا من المورد كإيراد تخفيض (دائن) ويخفض استحقاق المورد (مدين).',
+                'description_en' => 'Records supplier discount as other income (credit) and reduces supplier payable (debit).',
+                'debit_account_id' => $accountsByCode['21010101'] ?? null,
+                'credit_account_id' => $accountsByCode['410301'] ?? null,
+                'journal_id' => $purchaseJournal?->id,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 3,
+            ],
+            [
+                'rule_key' => self::RULE_SUPPLIER_PAYMENT,
+                'module' => self::MODULE_PURCHASES,
+                'title_ar' => 'سداد مستحقات الموردين',
+                'title_en' => 'Supplier Payment Settlement',
+                'description_ar' => 'يثبت سداد دفعة للمورد بتخفيض حساب الموردين (مدين) وخروج النقدية من الصندوق/البنك (دائن).',
+                'description_en' => 'Debits supplier payable and credits cash or bank upon invoice payment.',
+                'debit_account_id' => $accountsByCode['21010101'] ?? null,
+                'credit_account_id' => $accountsByCode['11010101'] ?? null,
+                'journal_id' => $paymentJournal?->id ?? $purchaseJournal?->id,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 4,
+            ],
+
+            //--------------------------------------------------
+            // Students & collections: accounts start empty on purpose.
+            // The accountant decides the receivable and revenue accounts;
+            // until he does, posting is refused with a clear message.
+            //--------------------------------------------------
+            [
+                'rule_key' => self::RULE_STUDENT_FEE_FULL,
+                'module' => self::MODULE_STUDENTS,
+                'title_ar' => 'سداد رسوم دراسية كاملة',
+                'title_en' => 'Full Tuition Fee Collection',
+                'description_ar' => 'تحصيل كامل قيمة رسوم الطالب: مدين ذمم الطلاب (أو الصندوق/البنك) ودائن إيراد الرسوم الدراسية. لم تُحدد الحسابات بعد.',
+                'description_en' => 'Collects the full tuition fee: debits the student receivable and credits tuition revenue. Accounts not set yet.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 5,
+            ],
+            [
+                'rule_key' => self::RULE_STUDENT_FEE_INSTALLMENT,
+                'module' => self::MODULE_STUDENTS,
+                'title_ar' => 'سداد قسط من الرسوم الدراسية',
+                'title_en' => 'Tuition Fee Installment Collection',
+                'description_ar' => 'تحصيل قسط جزئي من رسوم الطالب: مدين ذمم الطلاب ودائن إيراد الرسوم الدراسية. يمكن ربطه بحساب إيراد مختلف عن السداد الكامل. لم تُحدد الحسابات بعد.',
+                'description_en' => 'Collects a partial installment: debits the student receivable and credits tuition revenue. Accounts not set yet.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 6,
+            ],
+            [
+                'rule_key' => self::RULE_ACTIVITY_SUBSCRIPTION,
+                'module' => self::MODULE_STUDENTS,
+                'title_ar' => 'اشتراك نشاط',
+                'title_en' => 'Activity Subscription',
+                'description_ar' => 'تحصيل اشتراك نشاط لطالب: مدين ذمم الطلاب ودائن إيراد الأنشطة. لم تُحدد الحسابات بعد.',
+                'description_en' => 'Activity subscription collection: debits the student receivable and credits activity revenue. Accounts not set yet.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 7,
+            ],
+            [
+                'rule_key' => self::RULE_PACKAGE_SUBSCRIPTION,
+                'module' => self::MODULE_STUDENTS,
+                'title_ar' => 'اشتراك باقة',
+                'title_en' => 'Package Subscription',
+                'description_ar' => 'تحصيل اشتراك باقة لطالب: مدين ذمم الطلاب ودائن إيراد الباقات. لم تُحدد الحسابات بعد.',
+                'description_en' => 'Package subscription collection: debits the student receivable and credits package revenue. Accounts not set yet.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 8,
+            ],
+            [
+                'rule_key' => self::RULE_PRODUCT_ORDER_SALE,
+                'module' => self::MODULE_STORE,
+                'title_ar' => 'طلب شراء منتج - إيراد',
+                'title_en' => 'Product Order - Revenue',
+                'description_ar' => 'بيع منتج من المتجر: مدين ذمم ولي الأمر/الطالب ودائن إيراد مبيعات المنتجات. لم تُحدد الحسابات بعد.',
+                'description_en' => 'Store product sale: debits the customer receivable and credits product sales revenue. Accounts not set yet.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 9,
+            ],
+            [
+                'rule_key' => self::RULE_PRODUCT_ORDER_COGS,
+                'module' => self::MODULE_STORE,
+                'title_ar' => 'طلب شراء منتج - تكلفة المبيعات',
+                'title_en' => 'Product Order - Cost of Goods Sold',
+                'description_ar' => 'إخراج تكلفة المنتجات من المخزون: مدين تكلفة المبيعات ودائن المخزون. لم تُحدد الحسابات بعد، وشجرة الحسابات الحالية لا تحتوي حساب تكلفة مبيعات.',
+                'description_en' => 'Moves the product cost out of inventory: debits cost of goods sold and credits inventory. Accounts not set yet.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 10,
+            ],
+            [
+                'rule_key' => self::RULE_FISCAL_YEAR_CLOSING,
+                'module' => self::MODULE_CLOSING,
+                'title_ar' => 'إقفال السنة المالية',
+                'title_en' => 'Fiscal Year Closing',
+                'description_ar' => 'قيد الإقفال: تُصفّر أرصدة الإيرادات والمصروفات ويُحوّل الصافي إلى الأرباح المحتجزة. الحساب الدائن: يُقفل إليه صافي الربح. الحساب المدين: يُقفل إليه صافي الخسارة (اتركه فاضي لو نفس الحساب). لم تُحدد الحسابات بعد.',
+                'description_en' => 'Closing entry: zeroes revenue and expense balances and moves the net to retained earnings. Credit side receives the profit; debit side receives the loss (leave empty when it is the same account). Accounts not set yet.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 11,
+            ],
+        ];
+
+        foreach ($defaults as $item) {
+            $ruleKey = $item['rule_key'];
+            unset($item['rule_key']);
+            $this->repository->upsertRule($entityId, $ruleKey, $item);
+        }
+    }
+}

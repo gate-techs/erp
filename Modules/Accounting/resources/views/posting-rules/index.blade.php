@@ -1,0 +1,401 @@
+@extends('layouts/contentNavbarLayout')
+
+@section('title', __('Account Routing Settings') . ' - ' . config('variables.templateName'))
+
+@section('content')
+@php
+    $locale = app()->getLocale();
+    $accountLabel = function ($acc) use ($locale) {
+        if (!$acc) return '-';
+        $name = $acc->translate($locale)?->name ?? $acc->translate('ar')?->name ?? $acc->code;
+        return '[' . $acc->code . '] ' . $name;
+    };
+    $journalLabel = function ($j) use ($locale) {
+        if (!$j) return '-';
+        $name = $j->translate($locale)?->name ?? $j->translate('ar')?->name ?? $j->code;
+        return '[' . $j->code . '] ' . $name;
+    };
+    $accountById = $accounts->keyBy('id');
+    $journalById = $journals->keyBy('id');
+    $incompleteTotal = collect($ruleGroups)->sum('incomplete');
+@endphp
+
+<!-- Page Header -->
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
+            <i class="icon-base bx bx-git-compare text-primary font-24"></i>
+            <span>{{ __('Account Routing Settings') }}</span>
+        </h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url('/') }}">{{ __('Dashboard') }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('accounting.dashboard') }}">{{ __('Accounting') }}</a></li>
+                <li class="breadcrumb-item active">{{ __('Account Routing Settings') }}</li>
+            </ol>
+        </nav>
+    </div>
+
+    @if($entities->count() > 1)
+        <div style="min-width: 260px;">
+            <form method="GET" action="{{ route('accounting.posting-rules.index') }}" id="entityFilterForm" class="m-0">
+                <select name="entity_id" id="header_entity_id" class="form-select select2" data-control="select2">
+                    @foreach($entities as $entity)
+                        <option value="{{ $entity->id }}" @selected($selectedEntity?->id === $entity->id)>
+                            {{ $entity->translate($locale)?->name ?? $entity->translate('ar')?->name ?? $entity->code }} ({{ $entity->code }})
+                        </option>
+                    @endforeach
+                </select>
+            </form>
+        </div>
+    @endif
+</div>
+
+@if(session('success'))
+    <div class="alert alert-success alert-dismissible d-flex align-items-center mb-4" role="alert">
+        <i class="icon-base bx bx-check-circle me-2 font-20"></i>
+        <div>{{ session('success') }}</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
+@if(isset($errors) && $errors->any())
+    <div class="alert alert-danger alert-dismissible d-flex align-items-center mb-4" role="alert">
+        <i class="icon-base bx bx-error-circle me-2 font-20"></i>
+        <div>
+            <ul class="mb-0 ps-3">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
+@if(!$selectedEntity)
+    <div class="alert alert-info">{{ __('Please create an accounting entity first.') }}</div>
+@else
+    <div class="alert alert-warning d-flex align-items-start mb-4" role="alert">
+        <i class="icon-base bx bx-info-circle me-2 font-20"></i>
+        <div>
+            <div class="fw-semibold mb-1">{{ __('How automatic posting works') }}</div>
+            <div class="small">
+                {{ __('Every financial movement looks up its rule here and posts a journal entry with the accounts set below. No account is written into the code, so a rule that is stopped, missing, or missing one of its sides stops the operation with a clear message instead of posting to the wrong account.') }}
+            </div>
+            @if($incompleteTotal > 0)
+                <div class="small mt-2 fw-semibold text-danger">
+                    <i class="icon-base bx bx-error me-1"></i>
+                    {{ __(':count rule(s) still need setup before their movements can be posted.', ['count' => $incompleteTotal]) }}
+                </div>
+            @endif
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge bg-label-{{ $pending['blocked'] > 0 ? 'warning' : 'success' }} fs-6">
+                    <i class="icon-base bx {{ $pending['blocked'] > 0 ? 'bx-error' : 'bx-check-circle' }} me-1"></i>
+                    {{ __('Movements needing setup') }}: {{ $pending['blocked'] }}
+                </span>
+                @if($pending['ready'] > 0)
+                    <span class="badge bg-label-info fs-6">{{ __('Ready to post') }}: {{ $pending['ready'] }}</span>
+                @endif
+                <span class="badge bg-label-secondary fs-6">{{ __('Already posted') }}: {{ $pending['posted'] }}</span>
+                <small class="text-muted">{{ __('The sweep runs automatically every ten minutes; the button runs it now.') }}</small>
+            </div>
+
+            @can('accounting.posting-rules.edit')
+                <form method="POST" action="{{ route('accounting.posting-rules.run', $selectedEntity->id) }}" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        <i class="icon-base bx bx-play-circle me-1"></i>
+                        {{ __('Run posting now') }}
+                    </button>
+                </form>
+            @endcan
+        </div>
+
+        @if(session('routing_run'))
+            @php
+                $run = session('routing_run');
+            @endphp
+            <div class="card-body border-top pt-3">
+                <div class="small">
+                    <strong>{{ __('Run result') }}:</strong>
+                    {{ __(':posted entries posted, :blocked movements needing setup, :skipped skipped.', ['posted' => $run['posted'], 'blocked' => $run['blocked'], 'skipped' => $run['skipped']]) }}
+                </div>
+                @if(!empty($run['warnings']))
+                    <ul class="small text-danger mb-0 ps-3 mt-1">
+                        @foreach($run['warnings'] as $warning)
+                            <li>{{ $warning }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        @endif
+    </div>
+
+    <form method="POST" action="{{ route('accounting.posting-rules.update', $selectedEntity->id) }}" id="routingForm">
+        @csrf
+        @method('PUT')
+
+        <!-- Toolbar -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <label class="form-label mb-0 small fw-semibold text-muted" for="moduleFilter">{{ __('Filter by module') }}</label>
+                    <select id="moduleFilter" class="form-select form-select-sm" style="min-width: 220px;">
+                        <option value="all">{{ __('All modules') }}</option>
+                        @foreach($ruleGroups as $group)
+                            <option value="{{ $group['module'] }}">{{ __($group['title']) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    @can('accounting.posting-rules.edit')
+                        <button type="button" id="fillSuggestions" class="btn btn-outline-secondary btn-sm">
+                            <i class="icon-base bx bx-wand-2 me-1"></i>
+                            {{ __('Fill suggested accounts') }}
+                        </button>
+                        <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                            <i class="icon-base bx bx-save me-1"></i>
+                            {{ __('Save Settings') }}
+                        </button>
+                    @endcan
+                </div>
+            </div>
+        </div>
+
+        @foreach($ruleGroups as $module => $group)
+            <div class="routing-section mb-4" data-module="{{ $module }}">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
+                        <i class="icon-base bx {{ $module === 'purchases' ? 'bx-shopping-bag text-success' : ($module === 'students' ? 'bx-graduation text-primary' : 'bx-store text-warning') }}"></i>
+                        <span>{{ __($group['title']) }}</span>
+                        <span class="badge bg-label-secondary">{{ __(':count rules', ['count' => $group['rules']->count()]) }}</span>
+                        @if($group['incomplete'] > 0)
+                            <span class="badge bg-label-warning">{{ __(':count need setup', ['count' => $group['incomplete']]) }}</span>
+                        @endif
+                    </h5>
+                </div>
+
+                @foreach($group['rules'] as $rule)
+                    @php
+                        $suggestion = $suggestions[$rule->rule_key] ?? ['debit' => null, 'credit' => null, 'journal' => null];
+                        $suggestedDebit = $suggestion['debit'] ? $accountById->get($suggestion['debit']) : null;
+                        $suggestedCredit = $suggestion['credit'] ? $accountById->get($suggestion['credit']) : null;
+                        $suggestedJournal = $suggestion['journal'] ? $journalById->get($suggestion['journal']) : null;
+                        $isIncomplete = !$rule->debit_account_id || !$rule->credit_account_id || !$rule->journal_id;
+                    @endphp
+
+                    <div class="card shadow-sm border-0 mb-3 routing-rule"
+                         data-rule-key="{{ $rule->rule_key }}"
+                         data-module="{{ $module }}"
+                         data-suggested-debit="{{ $suggestion['debit'] }}"
+                         data-suggested-credit="{{ $suggestion['credit'] }}"
+                         data-suggested-journal="{{ $suggestion['journal'] }}">
+                        <div class="card-header bg-transparent border-bottom py-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
+                            <div>
+                                <h6 class="fw-bold mb-1 d-flex align-items-center gap-2 flex-wrap">
+                                    <span>{{ $rule->title }}</span>
+                                    <code class="small text-muted">{{ $rule->rule_key }}</code>
+                                    @if($isIncomplete)
+                                        <span class="badge bg-label-warning">{{ __('Needs setup') }}</span>
+                                    @elseif(!$rule->is_active)
+                                        <span class="badge bg-label-secondary">{{ __('Stopped') }}</span>
+                                    @else
+                                        <span class="badge bg-label-success">{{ __('Active') }}</span>
+                                    @endif
+                                </h6>
+                                @if($rule->description)
+                                    <small class="text-muted">{{ $rule->description }}</small>
+                                @endif
+                            </div>
+
+                            <div class="d-flex align-items-center gap-3 flex-shrink-0">
+                                <div class="form-check form-switch m-0 d-flex align-items-center gap-2">
+                                    <input class="form-check-input m-0"
+                                           type="checkbox"
+                                           name="rules[{{ $rule->id }}][auto_post]"
+                                           id="auto_post_{{ $rule->id }}"
+                                           value="1"
+                                           @checked($rule->auto_post)>
+                                    <label class="form-check-label small fw-semibold" for="auto_post_{{ $rule->id }}">
+                                        {{ __('Auto-Post') }}
+                                    </label>
+                                </div>
+
+                                <span class="text-muted opacity-50">|</span>
+
+                                <div class="form-check form-switch m-0 d-flex align-items-center gap-2">
+                                    <input class="form-check-input m-0"
+                                           type="checkbox"
+                                           name="rules[{{ $rule->id }}][is_active]"
+                                           id="is_active_{{ $rule->id }}"
+                                           value="1"
+                                           @checked($rule->is_active)>
+                                    <label class="form-check-label small fw-semibold" for="is_active_{{ $rule->id }}">
+                                        {{ __('Active') }}
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-body py-3">
+                            <div class="row g-3">
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label fw-semibold small text-success mb-1 d-flex align-items-center gap-1">
+                                        <i class="icon-base bx bx-plus-circle"></i>
+                                        <span>{{ __('Debit Side (Debit)') }}</span>
+                                    </label>
+                                    <select name="rules[{{ $rule->id }}][debit_account_id]"
+                                            id="debit_{{ $rule->id }}"
+                                            class="form-select select2"
+                                            data-control="select2"
+                                            data-allow-clear="true"
+                                            data-placeholder="{{ __('Select Debit Account') }}">
+                                        <option value="">{{ __('Select Debit Account') }}</option>
+                                        @foreach($accounts as $acc)
+                                            <option value="{{ $acc->id }}" @selected($rule->debit_account_id === $acc->id)>
+                                                {{ $accountLabel($acc) }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if(!$rule->debit_account_id)
+                                        <div class="form-text">
+                                            {{ __('Not set yet') }}@if($suggestedDebit) — {{ __('suggested') }}: {{ $accountLabel($suggestedDebit) }}@endif
+                                        </div>
+                                    @endif
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label fw-semibold small text-danger mb-1 d-flex align-items-center gap-1">
+                                        <i class="icon-base bx bx-minus-circle"></i>
+                                        <span>{{ __('Credit Side (Credit)') }}</span>
+                                    </label>
+                                    <select name="rules[{{ $rule->id }}][credit_account_id]"
+                                            id="credit_{{ $rule->id }}"
+                                            class="form-select select2"
+                                            data-control="select2"
+                                            data-allow-clear="true"
+                                            data-placeholder="{{ __('Select Credit Account') }}">
+                                        <option value="">{{ __('Select Credit Account') }}</option>
+                                        @foreach($accounts as $acc)
+                                            <option value="{{ $acc->id }}" @selected($rule->credit_account_id === $acc->id)>
+                                                {{ $accountLabel($acc) }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if(!$rule->credit_account_id)
+                                        <div class="form-text">
+                                            {{ __('Not set yet') }}@if($suggestedCredit) — {{ __('suggested') }}: {{ $accountLabel($suggestedCredit) }}@endif
+                                        </div>
+                                    @endif
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label fw-semibold small text-heading mb-1">
+                                        {{ __('Dedicated Journal') }}
+                                    </label>
+                                    <select name="rules[{{ $rule->id }}][journal_id]"
+                                            id="journal_{{ $rule->id }}"
+                                            class="form-select select2"
+                                            data-control="select2"
+                                            data-allow-clear="true"
+                                            data-placeholder="{{ __('Select Journal') }}">
+                                        <option value="">{{ __('Select Journal') }}</option>
+                                        @foreach($journals as $j)
+                                            <option value="{{ $j->id }}" @selected($rule->journal_id === $j->id)>
+                                                {{ $journalLabel($j) }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @if(!$rule->journal_id)
+                                        <div class="form-text">
+                                            {{ __('Not set yet') }}@if($suggestedJournal) — {{ __('suggested') }}: {{ $journalLabel($suggestedJournal) }}@endif
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endforeach
+
+        @can('accounting.posting-rules.edit')
+            <div class="d-flex justify-content-end mt-3 mb-4">
+                <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                    <i class="icon-base bx bx-save me-1"></i>
+                    {{ __('Save Settings') }}
+                </button>
+            </div>
+        @endcan
+    </form>
+@endif
+@endsection
+
+@section('page-script')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const $ = window.jQuery || window.$;
+    const form = document.getElementById('routingForm');
+
+    if ($ && $('#header_entity_id').length) {
+        $('#header_entity_id').on('change', function () {
+            $('#entityFilterForm').trigger('submit');
+        });
+    }
+
+    // Module filter: hides whole sections, never disables them, so a save
+    // always submits every rule.
+    const moduleFilter = document.getElementById('moduleFilter');
+    if (moduleFilter) {
+        moduleFilter.addEventListener('change', function () {
+            const selected = this.value;
+            document.querySelectorAll('.routing-section').forEach(function (section) {
+                section.style.display = (selected === 'all' || section.dataset.module === selected) ? '' : 'none';
+            });
+        });
+    }
+
+    // Fill only the empty selects with the suggested accounts. Nothing is saved
+    // until the accountant reviews the values and presses save.
+    const fillButton = document.getElementById('fillSuggestions');
+    if (fillButton && form) {
+        const fields = {
+            debit: { suffix: '[debit_account_id]', data: 'suggestedDebit' },
+            credit: { suffix: '[credit_account_id]', data: 'suggestedCredit' },
+            journal: { suffix: '[journal_id]', data: 'suggestedJournal' }
+        };
+
+        fillButton.addEventListener('click', function () {
+            let filled = 0;
+
+            form.querySelectorAll('.routing-rule').forEach(function (card) {
+                Object.keys(fields).forEach(function (side) {
+                    const field = fields[side];
+                    const select = card.querySelector('select[name$="' + field.suffix + '"]');
+                    const value = card.dataset[field.data];
+
+                    if (!select || !value || select.value) {
+                        return;
+                    }
+
+                    select.value = value;
+                    if ($) { $(select).trigger('change'); }
+                    filled++;
+                });
+            });
+
+            if (filled > 0) {
+                fillButton.classList.add('disabled');
+            }
+        });
+    }
+});
+</script>
+@endsection

@@ -88,4 +88,38 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('items/{id}/toggle-status', [ItemController::class, 'toggleStatus'])
         ->middleware('permission:inventory.items.toggle-status')
         ->name('inventory.items.toggle-status');
+
+    // 5. Suppliers (الموردين)
+    Route::prefix('suppliers')->as('inventory.suppliers.')->group(function () {
+        Route::get('/data', [\Modules\Inventory\Http\Controllers\SupplierController::class, 'data'])
+            ->name('data')->middleware('permission:inventory.suppliers.view');
+        Route::get('/', [\Modules\Inventory\Http\Controllers\SupplierController::class, 'index'])
+            ->name('index')->middleware('permission:inventory.suppliers.view');
+        Route::get('/create', [\Modules\Inventory\Http\Controllers\SupplierController::class, 'create'])
+            ->name('create')->middleware('permission:inventory.suppliers.create');
+        Route::post('/', [\Modules\Inventory\Http\Controllers\SupplierController::class, 'store'])
+            ->name('store')->middleware('permission:inventory.suppliers.create');
+        Route::get('/{supplier}/edit', [\Modules\Inventory\Http\Controllers\SupplierController::class, 'edit'])
+            ->whereNumber('supplier')->name('edit')->middleware('permission:inventory.suppliers.edit');
+        Route::put('/{supplier}', [\Modules\Inventory\Http\Controllers\SupplierController::class, 'update'])
+            ->whereNumber('supplier')->name('update')->middleware('permission:inventory.suppliers.edit');
+        Route::delete('/{supplier}', [\Modules\Inventory\Http\Controllers\SupplierController::class, 'destroy'])
+            ->whereNumber('supplier')->name('destroy')->middleware('permission:inventory.suppliers.delete');
+    });
+
+    // 6. Purchase Invoices (فواتير المشتريات)
+    Route::prefix('purchases')->as('inventory.purchases.')->group(function () {
+        Route::get('/data', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'data'])
+            ->name('data')->middleware('permission:inventory.purchases.view');
+        Route::get('/', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'index'])
+            ->name('index')->middleware('permission:inventory.purchases.view');
+        Route::get('/create', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'create'])
+            ->name('create')->middleware('permission:inventory.purchases.create');
+        Route::post('/', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'store'])
+            ->name('store')->middleware('permission:inventory.purchases.create');
+        Route::get('/{purchase}', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'show'])
+            ->whereNumber('purchase')->name('show')->middleware('permission:inventory.purchases.view');
+        Route::post('/{purchase}/pay', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'pay'])
+            ->whereNumber('purchase')->name('pay')->middleware('permission:inventory.purchases.pay');
+    });
 });

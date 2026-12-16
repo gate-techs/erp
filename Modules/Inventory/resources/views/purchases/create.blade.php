@@ -1,0 +1,302 @@
+@extends('layouts/contentNavbarLayout')
+
+@section('title', __('New Purchase Invoice') . ' - ' . config('variables.templateName'))
+
+@section('content')
+@php
+    $locale = app()->getLocale();
+    $currency = $selectedEntity?->currency ?? 'KWD';
+    $accLabel = fn ($a) => '[' . $a->code . '] ' . ($a->translate($locale)?->name ?? $a->translate('ar')?->name ?? $a->code);
+@endphp
+
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
+            <i class="icon-base bx bx-cart-add text-primary font-24"></i>
+            <span>{{ __('New Purchase Invoice') }}</span>
+        </h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ route('inventory.dashboard') }}">{{ __('Inventory') }}</a></li>
+                <li class="breadcrumb-item"><a href="{{ route('inventory.purchases.index') }}">{{ __('Purchase Invoices') }}</a></li>
+                <li class="breadcrumb-item active">{{ __('New Purchase Invoice') }}</li>
+            </ol>
+        </nav>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        @if($entities->count() > 1)
+            <form method="GET" action="{{ route('inventory.purchases.create') }}" id="entitySwitchForm" class="m-0" style="min-width: 240px;">
+                <select name="entity_id" id="header_entity_id" class="form-select select2" data-control="select2">
+                    @foreach($entities as $entity)
+                        <option value="{{ $entity->id }}" @selected($selectedEntity?->id === $entity->id)>
+                            {{ $entity->translate($locale)?->name ?? $entity->translate('ar')?->name ?? $entity->code }} ({{ $entity->code }})
+                        </option>
+                    @endforeach
+                </select>
+            </form>
+        @endif
+
+        <a href="{{ route('inventory.purchases.index', ['entity_id' => $selectedEntity?->id]) }}" class="btn btn-outline-secondary">
+            <i class="icon-base bx bx-arrow-back me-1"></i> {{ __('Back') }}
+        </a>
+    </div>
+</div>
+
+@if(isset($errors) && $errors->any())
+    <div class="alert alert-danger alert-dismissible d-flex align-items-center mb-4" role="alert">
+        <i class="icon-base bx bx-error-circle me-2 font-20"></i>
+        <ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
+
+@if(!$selectedEntity)
+    <div class="alert alert-info">{{ __('Please create an accounting entity first.') }}</div>
+@else
+    <form method="POST" action="{{ route('inventory.purchases.store') }}" id="purchaseInvoiceForm">
+        @csrf
+        <input type="hidden" name="entity_id" value="{{ $selectedEntity->id }}">
+
+        <!-- 1. Invoice Header -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header border-bottom py-3">
+                <h6 class="card-title mb-0 fw-bold">{{ __('Invoice Information') }}</h6>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">{{ __('Invoice #') }} <span class="text-danger">*</span></label>
+                        <input type="text" name="invoice_number" class="form-control" value="{{ old('invoice_number', $suggestedNumber) }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">{{ __('Supplier Invoice #') }}</label>
+                        <input type="text" name="supplier_invoice_number" class="form-control" value="{{ old('supplier_invoice_number') }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">{{ __('Supplier') }} <span class="text-danger">*</span></label>
+                        <select name="supplier_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('Select Supplier') }}" required>
+                            <option value="">{{ __('Select Supplier') }}</option>
+                            @foreach($suppliers as $sup)
+                                <option value="{{ $sup->id }}" @selected(old('supplier_id') == $sup->id)>{{ $sup->code }} — {{ $sup->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">{{ __('Invoice Date') }} <span class="text-danger">*</span></label>
+                        <input type="date" name="invoice_date" class="form-control" value="{{ old('invoice_date', now()->toDateString()) }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">{{ __('Due Date') }}</label>
+                        <input type="date" name="due_date" class="form-control" value="{{ old('due_date') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">{{ __('Payment Type') }} <span class="text-danger">*</span></label>
+                        <select name="payment_type" id="pi_payment_type" class="form-select select2" data-control="select2" data-hide-search="true" required>
+                            <option value="credit" @selected(old('payment_type', 'credit') === 'credit')>{{ __('Credit (Supplier Payable)') }}</option>
+                            <option value="cash" @selected(old('payment_type') === 'cash')>{{ __('Cash (Paid Immediately)') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">{{ __('Default Warehouse') }}</label>
+                        <select name="warehouse_id" id="pi_default_warehouse" class="form-select select2" data-control="select2" data-allow-clear="true" data-placeholder="{{ __('Select Warehouse') }}">
+                            <option value="">{{ __('Select Warehouse') }}</option>
+                            @foreach($warehouses as $wh)
+                                <option value="{{ $wh->id }}" @selected(old('warehouse_id') == $wh->id)>
+                                    {{ $wh->translate($locale)?->name ?? $wh->translate('ar')?->name ?? ('#' . $wh->id) }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 d-none" id="pi_cash_account_wrapper">
+                        <label class="form-label fw-semibold">{{ __('Cash / Bank Account (Optional Override)') }}</label>
+                        <select name="payment_account_id" class="form-select select2" data-control="select2" data-allow-clear="true" data-placeholder="{{ __('Use Default from Routing Settings') }}">
+                            <option value="">{{ __('Use Default from Routing Settings') }}</option>
+                            @foreach($cashAccounts as $acc)
+                                <option value="{{ $acc->id }}">{{ $accLabel($acc) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">{{ __('Cost Center (Optional)') }}</label>
+                        <select name="cost_center_id" class="form-select select2" data-control="select2" data-allow-clear="true" data-placeholder="{{ __('None') }}">
+                            <option value="">{{ __('None') }}</option>
+                            @foreach($costCenters as $cc)
+                                <option value="{{ $cc->id }}">{{ $cc->code }} — {{ $cc->translate($locale)?->name ?? $cc->translate('ar')?->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Invoice Items -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="card-title mb-0 fw-bold">{{ __('Invoice Items') }}</h6>
+                    <small class="text-muted">{{ __('Selected items will automatically increase warehouse stock upon saving.') }}</small>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddItemRow">
+                    <i class="icon-base bx bx-plus me-1"></i> {{ __('Add Line') }}
+                </button>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0" id="invoiceItemsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width:260px">{{ __('Inventory Item') }} <span class="text-danger">*</span></th>
+                                <th style="min-width:200px">{{ __('Warehouse') }}</th>
+                                <th style="width:120px">{{ __('Qty') }}</th>
+                                <th style="width:140px">{{ __('Unit Price') }}</th>
+                                <th style="width:140px" class="text-end">{{ __('Line Total') }}</th>
+                                <th style="width:50px"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsTableBody">
+                            <!-- Initial row added via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top p-4">
+                <div class="row g-3 align-items-end justify-content-between">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">{{ __('Notes') }}</label>
+                        <textarea name="notes" rows="2" class="form-control">{{ old('notes') }}</textarea>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">{{ __('Subtotal') }}:</span>
+                            <strong id="summarySubtotal">0.000 {{ $currency }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted">{{ __('Earned Discount') }}:</span>
+                            <input type="number" step="0.001" min="0" name="discount_amount" id="pi_discount_amount" class="form-control form-control-sm text-end" style="width: 140px;" value="{{ old('discount_amount', 0) }}">
+                        </div>
+                        <div class="d-flex justify-content-between border-top pt-2">
+                            <span class="fw-bold fs-6">{{ __('Net Total') }}:</span>
+                            <strong class="fs-5 text-primary" id="summaryTotal">0.000 {{ $currency }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <a href="{{ route('inventory.purchases.index', ['entity_id' => $selectedEntity->id]) }}" class="btn btn-outline-secondary">{{ __('Cancel') }}</a>
+            <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                <i class="icon-base bx bx-save me-1"></i>
+                {{ __('Save Purchase Invoice') }}
+            </button>
+        </div>
+    </form>
+@endif
+@endsection
+
+@section('page-script')
+@php
+    $itemsOptionsHtml = '<option value="">' . e(__('Select Item')) . '</option>';
+    foreach ($items as $it) {
+        $n = $it->translate($locale)?->name ?? $it->translate('ar')?->name ?? $it->code;
+        $itemsOptionsHtml .= '<option value="' . $it->id . '" data-price="' . (float)$it->cost_price . '">' . e($it->code . ' — ' . $n) . '</option>';
+    }
+    $warehousesOptionsHtml = '<option value="">' . e(__('Default Warehouse')) . '</option>';
+    foreach ($warehouses as $wh) {
+        $n = $wh->translate($locale)?->name ?? $wh->translate('ar')?->name ?? ('#' . $wh->id);
+        $warehousesOptionsHtml .= '<option value="' . $wh->id . '">' . e($n) . '</option>';
+    }
+@endphp
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const $ = window.jQuery || window.$;
+    const currency = "{{ $currency }}";
+    const itemsOptions = @json($itemsOptionsHtml);
+    const warehousesOptions = @json($warehousesOptionsHtml);
+    let rowIdx = 0;
+
+    if ($) {
+        $('#header_entity_id').on('change', function () {
+            $('#entitySwitchForm').trigger('submit');
+        });
+
+        function syncPaymentType() {
+            if ($('#pi_payment_type').val() === 'cash') {
+                $('#pi_cash_account_wrapper').removeClass('d-none');
+            } else {
+                $('#pi_cash_account_wrapper').addClass('d-none');
+            }
+        }
+        $('#pi_payment_type').on('change', syncPaymentType);
+        syncPaymentType();
+    }
+
+    function recalcTotals() {
+        let subtotal = 0;
+        document.querySelectorAll('#itemsTableBody tr').forEach(tr => {
+            const qty = parseFloat(tr.querySelector('.js-qty')?.value || 0) || 0;
+            const price = parseFloat(tr.querySelector('.js-price')?.value || 0) || 0;
+            const lineTotal = qty * price;
+            subtotal += lineTotal;
+            tr.querySelector('.js-line-total').textContent = lineTotal.toFixed(3);
+        });
+        const discount = parseFloat(document.getElementById('pi_discount_amount')?.value || 0) || 0;
+        const net = Math.max(0, subtotal - discount);
+        document.getElementById('summarySubtotal').textContent = subtotal.toFixed(3) + ' ' + currency;
+        document.getElementById('summaryTotal').textContent = net.toFixed(3) + ' ' + currency;
+    }
+
+    function addRow() {
+        const idx = rowIdx++;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>
+                <select name="items[${idx}][item_id]" class="form-select form-select-sm select2 js-item-select" data-control="select2" required>
+                    ${itemsOptions}
+                </select>
+            </td>
+            <td>
+                <select name="items[${idx}][warehouse_id]" class="form-select form-select-sm select2" data-control="select2" data-allow-clear="true">
+                    ${warehousesOptions}
+                </select>
+            </td>
+            <td><input type="number" step="0.001" min="0.001" name="items[${idx}][quantity]" class="form-control form-control-sm js-qty" value="1" required></td>
+            <td><input type="number" step="0.001" min="0" name="items[${idx}][unit_price]" class="form-control form-control-sm js-price" value="0" required></td>
+            <td class="text-end fw-semibold js-line-total">0.000</td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-icon btn-label-danger js-remove-row"><i class="icon-base bx bx-trash"></i></button>
+            </td>
+        `;
+        document.getElementById('itemsTableBody').appendChild(tr);
+
+        if ($ && $.fn.select2) {
+            $(tr).find('select.select2').select2({ width: '100%' });
+            $(tr).find('.js-item-select').on('change', function () {
+                const price = parseFloat($(this).find(':selected').data('price') || 0);
+                if (price > 0) {
+                    $(tr).find('.js-price').val(price);
+                    recalcTotals();
+                }
+            });
+        }
+
+        tr.querySelector('.js-qty').addEventListener('input', recalcTotals);
+        tr.querySelector('.js-price').addEventListener('input', recalcTotals);
+        tr.querySelector('.js-remove-row').addEventListener('click', function () {
+            if (document.querySelectorAll('#itemsTableBody tr').length > 1) {
+                tr.remove();
+                recalcTotals();
+            }
+        });
+    }
+
+    document.getElementById('btnAddItemRow')?.addEventListener('click', addRow);
+    document.getElementById('pi_discount_amount')?.addEventListener('input', recalcTotals);
+    addRow();
+});
+</script>
+@endsection
