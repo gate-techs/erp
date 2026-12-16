@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('warehouses', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('branch_id')->nullable()->constrained('nursery_branches')->nullOnDelete();
+            $table->unsignedBigInteger('branch_id')->nullable()->index();
             $table->string('code', 50)->unique();
             $table->string('type', 20)->default('branch')->index();
             $table->string('status', 20)->default('active')->index();

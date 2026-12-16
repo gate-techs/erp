@@ -12,7 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('category_id')->constrained('item_categories')->restrictOnDelete();
             $table->foreignId('unit_id')->nullable()->constrained('units')->nullOnDelete();
-            $table->string('code', 50)->unique();
+            $table->string('code', 120)->unique();
             $table->string('barcode')->nullable()->unique();
             $table->string('image_path')->nullable();
             $table->decimal('cost_price', 15, 4)->default(0);
