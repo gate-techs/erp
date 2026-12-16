@@ -321,7 +321,7 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('cash-flow/export', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'exportCashFlow'])->name('cash-flow.export')->middleware('permission:accounting.reports.export');
 
         // Journal Book (دفتر اليومية) — full entries with their lines, printable
-        Route::get('journal-book', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'journalBook'])->name('journal-book')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('journal-book', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'journalBook'])->name('journal-book')->middleware('permission:accounting.reports.journal-book');
         Route::get('journal-book/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printJournalBook'])->name('journal-book.print')->middleware('permission:accounting.reports.print');
         Route::get('journal-book/export', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'exportJournalBook'])->name('journal-book.export')->middleware('permission:accounting.reports.export');
 
@@ -331,16 +331,16 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
 
         // Reports for the modules added on 2026-12-16 (fixed assets, purchases, deferred revenue)
         // تقارير الوحدات الجديدة: الأصول الثابتة، المشتريات والموردين، الإيرادات المتقدمة
-        Route::get('fixed-asset-register', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'fixedAssetRegister'])->name('fixed-asset-register')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('fixed-asset-register', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'fixedAssetRegister'])->name('fixed-asset-register')->middleware('permission:accounting.reports.fixed-asset-register');
         Route::get('fixed-asset-register/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printFixedAssetRegister'])->name('fixed-asset-register.print')->middleware('permission:accounting.reports.print');
         Route::get('fixed-asset-register/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportFixedAssetRegister'])->name('fixed-asset-register.export')->middleware('permission:accounting.reports.export');
-        Route::get('depreciation-schedule', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'depreciationSchedule'])->name('depreciation-schedule')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('depreciation-schedule', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'depreciationSchedule'])->name('depreciation-schedule')->middleware('permission:accounting.reports.depreciation-schedule');
         Route::get('depreciation-schedule/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printDepreciationSchedule'])->name('depreciation-schedule.print')->middleware('permission:accounting.reports.print');
         Route::get('depreciation-schedule/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportDepreciationSchedule'])->name('depreciation-schedule.export')->middleware('permission:accounting.reports.export');
-        Route::get('purchases-payables', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'purchasesPayables'])->name('purchases-payables')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('purchases-payables', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'purchasesPayables'])->name('purchases-payables')->middleware('permission:accounting.reports.purchases-payables');
         Route::get('purchases-payables/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printPurchasesPayables'])->name('purchases-payables.print')->middleware('permission:accounting.reports.print');
         Route::get('purchases-payables/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportPurchasesPayables'])->name('purchases-payables.export')->middleware('permission:accounting.reports.export');
-        Route::get('deferred-revenue', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'deferredRevenue'])->name('deferred-revenue')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('deferred-revenue', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'deferredRevenue'])->name('deferred-revenue')->middleware('permission:accounting.reports.deferred-revenue');
         Route::get('deferred-revenue/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printDeferredRevenue'])->name('deferred-revenue.print')->middleware('permission:accounting.reports.print');
         Route::get('deferred-revenue/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportDeferredRevenue'])->name('deferred-revenue.export')->middleware('permission:accounting.reports.export');
 
@@ -354,7 +354,7 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
 
         foreach ($studentReports as $prefix => [$index, $print, $export]) {
             Route::get($prefix, [\Modules\Accounting\Http\Controllers\StudentReportsController::class, $index])
-                ->name($prefix)->middleware('permission:accounting.reports.general-ledger');
+                ->name($prefix)->middleware('permission:accounting.reports.' . $prefix);
             Route::get($prefix . '/print', [\Modules\Accounting\Http\Controllers\StudentReportsController::class, $print])
                 ->name($prefix . '.print')->middleware('permission:accounting.reports.print');
             Route::get($prefix . '/export', [\Modules\Accounting\Http\Controllers\StudentReportsController::class, $export])
@@ -363,15 +363,15 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
 
         // Management reports: aging, item card, manager dashboard (no tax anywhere)
         // تقارير إدارية: أعمار الديون، كارت الصنف وحركة المخزون، لوحة المدير
-        Route::get('aging', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'aging'])->name('aging')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('aging', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'aging'])->name('aging')->middleware('permission:accounting.reports.aging');
         Route::get('aging/print', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'printAging'])->name('aging.print')->middleware('permission:accounting.reports.print');
         Route::get('aging/export', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'exportAging'])->name('aging.export')->middleware('permission:accounting.reports.export');
 
-        Route::get('item-card', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'itemCard'])->name('item-card')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('item-card', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'itemCard'])->name('item-card')->middleware('permission:accounting.reports.item-card');
         Route::get('item-card/print', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'printItemCard'])->name('item-card.print')->middleware('permission:accounting.reports.print');
         Route::get('item-card/export', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'exportItemCard'])->name('item-card.export')->middleware('permission:accounting.reports.export');
 
-        Route::get('manager-dashboard', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'managerDashboard'])->name('manager-dashboard')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('manager-dashboard', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'managerDashboard'])->name('manager-dashboard')->middleware('permission:accounting.reports.manager-dashboard');
         Route::get('manager-dashboard/export', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'exportManagerDashboard'])->name('manager-dashboard.export')->middleware('permission:accounting.reports.export');
     });
 

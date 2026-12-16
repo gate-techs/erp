@@ -321,9 +321,21 @@
         "accounting.reports.general-ledger",
         "accounting.reports.account-statement",
         "accounting.reports.trial-balance",
+        "accounting.reports.journal-book",
         "accounting.reports.income-statement",
         "accounting.reports.balance-sheet",
         "accounting.reports.cash-flow",
+        "accounting.reports.fixed-asset-register",
+        "accounting.reports.depreciation-schedule",
+        "accounting.reports.purchases-payables",
+        "accounting.reports.deferred-revenue",
+        "accounting.reports.students-overdue",
+        "accounting.reports.students-collections-by-fee",
+        "accounting.reports.students-balances",
+        "accounting.reports.students-by-payment-method",
+        "accounting.reports.aging",
+        "accounting.reports.item-card",
+        "accounting.reports.manager-dashboard",
         "accounting.reports.cost-center",
         "accounting.entities.view",
         "accounting.opening-balances.view",
@@ -414,9 +426,21 @@
             "accounting.reports.general-ledger",
             "accounting.reports.account-statement",
             "accounting.reports.trial-balance",
+            "accounting.reports.journal-book",
             "accounting.reports.income-statement",
             "accounting.reports.balance-sheet",
             "accounting.reports.cash-flow",
+            "accounting.reports.fixed-asset-register",
+            "accounting.reports.depreciation-schedule",
+            "accounting.reports.purchases-payables",
+            "accounting.reports.deferred-revenue",
+            "accounting.reports.students-overdue",
+            "accounting.reports.students-collections-by-fee",
+            "accounting.reports.students-balances",
+            "accounting.reports.students-by-payment-method",
+            "accounting.reports.aging",
+            "accounting.reports.item-card",
+            "accounting.reports.manager-dashboard",
             "accounting.reports.cost-center"
           ],
           "submenu": [
@@ -457,7 +481,7 @@
               "url": "/accounting/reports/journal-book",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.journal-book"
               ]
             },
             {
@@ -497,7 +521,7 @@
               "url": "/accounting/reports/fixed-asset-register",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.fixed-asset-register"
               ]
             },
             {
@@ -507,7 +531,7 @@
               "url": "/accounting/reports/depreciation-schedule",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.depreciation-schedule"
               ]
             },
             {
@@ -517,7 +541,7 @@
               "url": "/accounting/reports/purchases-payables",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.purchases-payables"
               ]
             },
             {
@@ -527,7 +551,7 @@
               "url": "/accounting/reports/deferred-revenue",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.deferred-revenue"
               ]
             },
             {
@@ -537,7 +561,7 @@
               "url": "/accounting/reports/students-overdue",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.students-overdue"
               ]
             },
             {
@@ -547,7 +571,7 @@
               "url": "/accounting/reports/students-collections-by-fee",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.students-collections-by-fee"
               ]
             },
             {
@@ -557,7 +581,7 @@
               "url": "/accounting/reports/students-balances",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.students-balances"
               ]
             },
             {
@@ -567,7 +591,7 @@
               "url": "/accounting/reports/students-by-payment-method",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.students-by-payment-method"
               ]
             },
             {
@@ -577,7 +601,7 @@
               "url": "/accounting/reports/aging",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.aging"
               ]
             },
             {
@@ -587,7 +611,7 @@
               "url": "/accounting/reports/item-card",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.item-card"
               ]
             },
             {
@@ -597,7 +621,7 @@
               "url": "/accounting/reports/manager-dashboard",
               "permission": [
                 "accounting.reports.view",
-                "accounting.reports.general-ledger"
+                "accounting.reports.manager-dashboard"
               ]
             },
             {
