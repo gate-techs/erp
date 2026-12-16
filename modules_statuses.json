@@ -5,6 +5,7 @@
     "AccessControl": true,
     "AuditLog": true,
     "Accounting": true,
+    "Inventory": true,
     "AI": true,
     "EmployeePortal": true,
     "SiteManagement": true

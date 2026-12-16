@@ -574,6 +574,58 @@
       ]
     },
     {
+      "name": "Inventory",
+      "icon": "menu-icon icon-base bx bx-package",
+      "slug": [
+        "inventory",
+        "inventory.dashboard"
+      ],
+      "permission": [
+        "inventory.dashboard.view",
+        "inventory.items.view",
+        "inventory.categories.view",
+        "inventory.units.view",
+        "inventory.warehouses.view"
+      ],
+      "submenu": [
+        {
+          "name": "Dashboard",
+          "icon": "menu-icon icon-base bx bx-store",
+          "slug": "inventory.dashboard",
+          "url": "/inventory-dashboard",
+          "permission": "inventory.dashboard.view"
+        },
+        {
+          "name": "Items",
+          "icon": "menu-icon icon-base bx bx-box",
+          "slug": "inventory.items.index",
+          "url": "/items",
+          "permission": "inventory.items.view"
+        },
+        {
+          "name": "Item Categories",
+          "icon": "menu-icon icon-base bx bx-category",
+          "slug": "inventory.categories.index",
+          "url": "/item-categories",
+          "permission": "inventory.categories.view"
+        },
+        {
+          "name": "Units",
+          "icon": "menu-icon icon-base bx bx-ruler",
+          "slug": "inventory.units.index",
+          "url": "/units",
+          "permission": "inventory.units.view"
+        },
+        {
+          "name": "Warehouses",
+          "icon": "menu-icon icon-base bx bx-package",
+          "slug": "inventory.index",
+          "url": "/warehouses",
+          "permission": "inventory.warehouses.view"
+        }
+      ]
+    },
+    {
       "name": "User Management",
       "icon": "menu-icon icon-base bx bx-user-check",
       "slug": [
