@@ -261,9 +261,25 @@ class PostingRuleService
                     continue;
                 }
 
+                $commissionType = in_array($data['commission_type'] ?? 'none', ['none', 'fixed', 'percentage'], true)
+                    ? ($data['commission_type'] ?? 'none')
+                    : 'none';
+                $commissionAccountId = !empty($data['commission_account_id']) ? (int) $data['commission_account_id'] : null;
+                $commissionValue = ($commissionType !== 'none' && $commissionAccountId)
+                    ? max(0, (float) ($data['commission_value'] ?? 0))
+                    : 0.0;
+
+                if ($commissionType === 'none' || !$commissionAccountId) {
+                    $commissionType = 'none';
+                    $commissionValue = 0.0;
+                }
+
                 $this->repository->updateRule($rule, [
                     'debit_account_id' => !empty($data['debit_account_id']) ? (int) $data['debit_account_id'] : null,
                     'credit_account_id' => !empty($data['credit_account_id']) ? (int) $data['credit_account_id'] : null,
+                    'commission_account_id' => $commissionAccountId,
+                    'commission_type' => $commissionType,
+                    'commission_value' => $commissionValue,
                     'journal_id' => !empty($data['journal_id']) ? (int) $data['journal_id'] : null,
                     'auto_post' => !empty($data['auto_post']),
                     'is_active' => !empty($data['is_active']),

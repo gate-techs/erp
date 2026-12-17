@@ -199,7 +199,7 @@
                          data-suggested-journal="{{ $suggestion['journal'] }}">
                         <div class="card-header bg-transparent border-bottom py-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
                             <div>
-                                <h6 class="fw-bold mb-1 d-flex align-items-center gap-2 flex-wrap">
+                                <h6 class="fw-bold mb-0 d-flex align-items-center gap-2 flex-wrap">
                                     <span>{{ $rule->title }}</span>
                                     <code class="small text-muted">{{ $rule->rule_key }}</code>
                                     @if($isIncomplete)
@@ -210,9 +210,6 @@
                                         <span class="badge bg-label-success">{{ __('Active') }}</span>
                                     @endif
                                 </h6>
-                                @if($rule->description)
-                                    <small class="text-muted">{{ $rule->description }}</small>
-                                @endif
                             </div>
 
                             <div class="d-flex align-items-center gap-3 flex-shrink-0">
@@ -320,6 +317,87 @@
                                     @endif
                                 </div>
                             </div>
+
+                            @php
+                                $showCommission = (in_array($module, ['students', 'store'], true) && $rule->rule_key !== 'product_order_cogs')
+                                    || !empty($rule->commission_account_id);
+                                $commType = $rule->commission_type ?: 'none';
+                                $commActive = $commType !== 'none' && !empty($rule->commission_account_id);
+                                $commVal = $commType !== 'none' ? rtrim(rtrim(number_format((float) ($rule->commission_value ?? 0), 4, '.', ''), '0'), '.') : '0';
+                                if ($commVal === '') { $commVal = '0'; }
+                            @endphp
+
+                            @if($showCommission)
+                                <div class="commission-box mt-3 p-3 rounded-2 border bg-body-tertiary" data-rule-id="{{ $rule->id }}">
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                        <div class="fw-semibold small text-info d-flex align-items-center gap-1">
+                                            <i class="icon-base bx bx-receipt"></i>
+                                            <span>{{ __('عمولة التحصيل / بوابة الدفع (طرف مدين إضافي - اختياري)') }}</span>
+                                        </div>
+                                        <span class="badge commission-status-badge {{ $commActive ? 'bg-label-info' : 'bg-label-secondary' }}">
+                                            {{ $commActive ? __('عمولة مفعّلة') : __('بدون عمولة') }}
+                                        </span>
+                                    </div>
+
+                                    <div class="row g-3 align-items-end">
+                                        <div class="col-12 col-md-6">
+                                            <label class="form-label fw-semibold small mb-1" for="commission_account_{{ $rule->id }}">
+                                                {{ __('حساب العمولة (مدين)') }}
+                                            </label>
+                                            <select name="rules[{{ $rule->id }}][commission_account_id]"
+                                                    id="commission_account_{{ $rule->id }}"
+                                                    class="form-select select2 commission-account-select"
+                                                    data-control="select2"
+                                                    data-allow-clear="true"
+                                                    data-placeholder="{{ __('اختر حساب العمولة (اختياري)') }}">
+                                                <option value="">{{ __('اختر حساب العمولة (اختياري)') }}</option>
+                                                @foreach($accounts as $acc)
+                                                    <option value="{{ $acc->id }}" @selected($rule->commission_account_id === $acc->id)>
+                                                        {{ $accountLabel($acc) }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+
+                                        <div class="col-12 col-sm-6 col-md-3">
+                                            <label class="form-label fw-semibold small mb-1" for="commission_type_{{ $rule->id }}">
+                                                {{ __('نوع العمولة') }}
+                                            </label>
+                                            <select name="rules[{{ $rule->id }}][commission_type]"
+                                                    id="commission_type_{{ $rule->id }}"
+                                                    class="form-select commission-type-select">
+                                                <option value="none" @selected($commType === 'none')>{{ __('بدون عمولة') }}</option>
+                                                <option value="fixed" @selected($commType === 'fixed')>{{ __('مبلغ ثابت') }}</option>
+                                                <option value="percentage" @selected($commType === 'percentage')>{{ __('نسبة مئوية %') }}</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="col-12 col-sm-6 col-md-3">
+                                            <label class="form-label fw-semibold small mb-1" for="commission_value_{{ $rule->id }}">
+                                                {{ __('قيمة العمولة') }}
+                                            </label>
+                                            <div class="input-group">
+                                                <input type="number"
+                                                       step="0.001"
+                                                       min="0"
+                                                       name="rules[{{ $rule->id }}][commission_value]"
+                                                       id="commission_value_{{ $rule->id }}"
+                                                       class="form-control commission-value-input"
+                                                       value="{{ $commVal }}"
+                                                       @disabled($commType === 'none')>
+                                                <span class="input-group-text commission-unit-addon">
+                                                    {{ $commType === 'percentage' ? '%' : ($selectedEntity->currency ?? 'KWD') }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="commission-hint small text-muted mt-2 {{ $commActive ? '' : 'd-none' }}">
+                                        <i class="icon-base bx bx-transfer-alt me-1 text-info"></i>
+                                        {{ __('عند الترحيل: يُسجّل الصافي (الإجمالي − العمولة) في الطرف المدين، والعمولة في حساب العمولة، والإجمالي في الطرف الدائن.') }}
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     </div>
                 @endforeach
@@ -396,6 +474,65 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // Dynamic commission box controls
+    const entityCurrency = @json($selectedEntity?->currency ?? 'KWD');
+
+    function syncCommissionBox(box) {
+        const typeSelect = box.querySelector('.commission-type-select');
+        const accountSelect = box.querySelector('.commission-account-select');
+        const valueInput = box.querySelector('.commission-value-input');
+        const unitAddon = box.querySelector('.commission-unit-addon');
+        const badge = box.querySelector('.commission-status-badge');
+        const hint = box.querySelector('.commission-hint');
+
+        if (!typeSelect || !valueInput) return;
+
+        const type = typeSelect.value;
+        const hasAccount = accountSelect && accountSelect.value !== '';
+        const isActive = type !== 'none' && hasAccount;
+
+        valueInput.disabled = (type === 'none');
+        if (type === 'none') {
+            valueInput.value = '0';
+        }
+
+        if (unitAddon) {
+            unitAddon.textContent = (type === 'percentage') ? '%' : entityCurrency;
+        }
+
+        if (badge) {
+            badge.className = 'badge commission-status-badge ' + (isActive ? 'bg-label-info' : 'bg-label-secondary');
+            badge.textContent = isActive ? @json(__('عمولة مفعّلة')) : @json(__('بدون عمولة'));
+        }
+
+        if (hint) {
+            hint.classList.toggle('d-none', !isActive);
+        }
+    }
+
+    document.querySelectorAll('.commission-box').forEach(function (box) {
+        const typeSelect = box.querySelector('.commission-type-select');
+        const accountSelect = box.querySelector('.commission-account-select');
+
+        if (typeSelect) {
+            typeSelect.addEventListener('change', function () {
+                syncCommissionBox(box);
+            });
+        }
+
+        if (accountSelect) {
+            if ($) {
+                $(accountSelect).on('change', function () {
+                    syncCommissionBox(box);
+                });
+            } else {
+                accountSelect.addEventListener('change', function () {
+                    syncCommissionBox(box);
+                });
+            }
+        }
+    });
 });
 </script>
 @endsection

@@ -130,6 +130,20 @@ class PostingRuleController extends Controller
                 'integer',
                 Rule::exists('accounts', 'id')->where(fn ($q) => $q->where('entity_id', $entityId)),
             ],
+            'rules.*.commission_account_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('accounts', 'id')->where(fn ($q) => $q->where('entity_id', $entityId)),
+            ],
+            'rules.*.commission_type' => [
+                'nullable',
+                Rule::in(['none', 'fixed', 'percentage']),
+            ],
+            'rules.*.commission_value' => [
+                'nullable',
+                'numeric',
+                'min:0',
+            ],
             'rules.*.journal_id' => [
                 'nullable',
                 'integer',
