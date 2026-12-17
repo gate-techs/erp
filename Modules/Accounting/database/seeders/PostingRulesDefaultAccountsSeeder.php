@@ -37,33 +37,48 @@ class PostingRulesDefaultAccountsSeeder extends Seeder
             'journal' => 'CSH',
         ],
 
-        // 2. Students & Collections
+        // 2. Students & Collections (UPayments online collection + 0.200 KWD gateway fee)
         PostingRuleService::RULE_STUDENT_FEE_FULL => [
-            'debit'   => '1113111001', // رسوم الطالب مستحقة القبض
-            'credit'  => '4111111001', // دخل الرسوم الدراسية
-            'journal' => 'GJ',
+            'debit'            => '1111141001', // منصة يوباي
+            'credit'           => '1113111001', // رسوم الطالب مستحقة القبض (إقفال الذمة)
+            'commission'       => '5411131003', // عمولة رسوم تحصيل يوباي
+            'commission_type'  => 'fixed',
+            'commission_value' => 0.2000,
+            'journal'          => 'GJ',
         ],
         PostingRuleService::RULE_STUDENT_FEE_INSTALLMENT => [
-            'debit'   => '1113111001', // رسوم الطالب مستحقة القبض
-            'credit'  => '4111111001', // دخل الرسوم الدراسية
-            'journal' => 'GJ',
+            'debit'            => '1111141001', // منصة يوباي
+            'credit'           => '1113111001', // رسوم الطالب مستحقة القبض (إقفال الذمة)
+            'commission'       => '5411131003', // عمولة رسوم تحصيل يوباي
+            'commission_type'  => 'fixed',
+            'commission_value' => 0.2000,
+            'journal'          => 'GJ',
         ],
         PostingRuleService::RULE_ACTIVITY_SUBSCRIPTION => [
-            'debit'   => '1113111001', // رسوم الطالب مستحقة القبض
-            'credit'  => '4112211001', // دخل رسوم الرحلات / الأنشطة
-            'journal' => 'GJ',
+            'debit'            => '1111141001', // منصة يوباي
+            'credit'           => '4112211001', // دخل رسوم الرحلات / الأنشطة
+            'commission'       => '5411131003', // عمولة رسوم تحصيل يوباي
+            'commission_type'  => 'fixed',
+            'commission_value' => 0.2000,
+            'journal'          => 'GJ',
         ],
         PostingRuleService::RULE_PACKAGE_SUBSCRIPTION => [
-            'debit'   => '1113111001', // رسوم الطالب مستحقة القبض
-            'credit'  => '4112381001', // دخل نادي بعد المدرسة / الباقات
-            'journal' => 'GJ',
+            'debit'            => '1111141001', // منصة يوباي
+            'credit'           => '4112381001', // دخل نادي بعد المدرسة / الباقات
+            'commission'       => '5411131003', // عمولة رسوم تحصيل يوباي
+            'commission_type'  => 'fixed',
+            'commission_value' => 0.2000,
+            'journal'          => 'GJ',
         ],
 
         // 3. Store
         PostingRuleService::RULE_PRODUCT_ORDER_SALE => [
-            'debit'   => '1113111001', // رسوم الطالب مستحقة القبض
-            'credit'  => '4112111001', // دخل المبيعات الموحدة (الحالية)
-            'journal' => 'GJ',
+            'debit'            => '1111141001', // منصة يوباي
+            'credit'           => '4112111001', // دخل المبيعات الموحدة (الحالية)
+            'commission'       => '5411131003', // عمولة رسوم تحصيل يوباي
+            'commission_type'  => 'fixed',
+            'commission_value' => 0.2000,
+            'journal'          => 'GJ',
         ],
         PostingRuleService::RULE_PRODUCT_ORDER_COGS => [
             'debit'   => '4112121001', // تكلفة الزي الرسمي / COGS
@@ -108,16 +123,20 @@ class PostingRulesDefaultAccountsSeeder extends Seeder
                     continue;
                 }
 
-                $debitId   = $accountsByCode[$map['debit']] ?? $rule->debit_account_id;
-                $creditId  = $accountsByCode[$map['credit']] ?? $rule->credit_account_id;
-                $journalId = $journalsByCode[$map['journal']] ?? $fallbackJournalId ?? $rule->journal_id;
+                $debitId      = $accountsByCode[$map['debit']] ?? $rule->debit_account_id;
+                $creditId     = $accountsByCode[$map['credit']] ?? $rule->credit_account_id;
+                $commissionId = !empty($map['commission']) ? ($accountsByCode[$map['commission']] ?? $rule->commission_account_id) : null;
+                $journalId    = $journalsByCode[$map['journal']] ?? $fallbackJournalId ?? $rule->journal_id;
 
                 $rule->update([
-                    'debit_account_id'  => $debitId,
-                    'credit_account_id' => $creditId,
-                    'journal_id'        => $journalId,
-                    'auto_post'         => true,
-                    'is_active'         => true,
+                    'debit_account_id'      => $debitId,
+                    'credit_account_id'     => $creditId,
+                    'commission_account_id' => $commissionId,
+                    'commission_type'       => $commissionId ? ($map['commission_type'] ?? 'none') : 'none',
+                    'commission_value'      => $commissionId ? (float) ($map['commission_value'] ?? 0) : 0,
+                    'journal_id'            => $journalId,
+                    'auto_post'             => true,
+                    'is_active'             => true,
                 ]);
             }
 

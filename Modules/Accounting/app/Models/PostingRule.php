@@ -23,6 +23,9 @@ class PostingRule extends Model
         'description_en',
         'debit_account_id',
         'credit_account_id',
+        'commission_account_id',
+        'commission_type',
+        'commission_value',
         'journal_id',
         'auto_post',
         'is_active',
@@ -34,6 +37,8 @@ class PostingRule extends Model
         'entity_id' => 'integer',
         'debit_account_id' => 'integer',
         'credit_account_id' => 'integer',
+        'commission_account_id' => 'integer',
+        'commission_value' => 'float',
         'journal_id' => 'integer',
         'auto_post' => 'boolean',
         'is_active' => 'boolean',
@@ -54,6 +59,32 @@ class PostingRule extends Model
     public function creditAccount(): BelongsTo
     {
         return $this->belongsTo(Account::class, 'credit_account_id');
+    }
+
+    public function commissionAccount(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'commission_account_id');
+    }
+
+    public function calculateCommission(float $grossAmount): float
+    {
+        if (!$this->commission_account_id || $grossAmount <= 0) {
+            return 0.0;
+        }
+
+        $type = $this->commission_type ?: 'none';
+        $value = (float) ($this->commission_value ?? 0);
+
+        if ($value <= 0 || $type === 'none') {
+            return 0.0;
+        }
+
+        $commission = $type === 'percentage'
+            ? round(($grossAmount * $value) / 100, 4)
+            : round($value, 4);
+
+        // Commission can never exceed or equal the gross amount
+        return ($commission > 0 && $commission < $grossAmount) ? $commission : 0.0;
     }
 
     public function journal(): BelongsTo

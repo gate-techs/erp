@@ -701,25 +701,57 @@ class StudentBillingPostingService
         $this->lastEntryWasDuplicate = false;
         $partner = $data['partner'] ?? null;
 
-        $lines = [
-            [
-                'account_id' => $rule->debit_account_id,
-                'partner_id' => $partner['id'] ?? null,
-                'partner_type' => $partner['type'] ?? null,
-                'partner_name' => $partner['name'] ?? null,
-                'description' => $narration,
-                'debit' => $amount,
-                'credit' => 0,
-                'line_order' => 1,
-            ],
-            [
-                'account_id' => $rule->credit_account_id,
-                'description' => $narration,
-                'debit' => 0,
-                'credit' => $amount,
-                'line_order' => 2,
-            ],
-        ];
+        $commission = $rule->calculateCommission($amount);
+        $netDebit = round($amount - $commission, 4);
+
+        if ($commission > 0 && $rule->commission_account_id) {
+            $lines = [
+                [
+                    'account_id' => $rule->debit_account_id,
+                    'description' => $narration,
+                    'debit' => $netDebit,
+                    'credit' => 0,
+                    'line_order' => 0,
+                ],
+                [
+                    'account_id' => $rule->commission_account_id,
+                    'description' => __('عمولة تحصيل بوابة الدفع') . ' — ' . $data['reference'],
+                    'debit' => $commission,
+                    'credit' => 0,
+                    'line_order' => 1,
+                ],
+                [
+                    'account_id' => $rule->credit_account_id,
+                    'partner_id' => $partner['id'] ?? null,
+                    'partner_type' => $partner['type'] ?? null,
+                    'partner_name' => $partner['name'] ?? null,
+                    'description' => $narration,
+                    'debit' => 0,
+                    'credit' => $amount,
+                    'line_order' => 2,
+                ],
+            ];
+        } else {
+            $lines = [
+                [
+                    'account_id' => $rule->debit_account_id,
+                    'partner_id' => $partner['id'] ?? null,
+                    'partner_type' => $partner['type'] ?? null,
+                    'partner_name' => $partner['name'] ?? null,
+                    'description' => $narration,
+                    'debit' => $amount,
+                    'credit' => 0,
+                    'line_order' => 0,
+                ],
+                [
+                    'account_id' => $rule->credit_account_id,
+                    'description' => $narration,
+                    'debit' => 0,
+                    'credit' => $amount,
+                    'line_order' => 1,
+                ],
+            ];
+        }
 
         try {
             return $this->journalEntries->create([
