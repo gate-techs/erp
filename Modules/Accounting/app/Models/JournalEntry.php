@@ -26,6 +26,7 @@ class JournalEntry extends Model
         'entry_date',
         'accounting_date',
         'reference',
+        'source_reference',
         'entry_type',
         'currency',
         'exchange_rate',

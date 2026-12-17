@@ -62,8 +62,10 @@ class RoleRepository implements RoleRepositoryInterface
 
     private function query(array $filters)
     {
+        $guard = $filters['guard_name'] ?? 'web';
+
         return Role::query()
-            ->when($filters['guard_name'] ?? null, fn ($query, $guard) => $query->where('guard_name', $guard))
+            ->where('guard_name', $guard)
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->where('name', 'like', "%{$search}%"))
             ->orderBy('name');
     }

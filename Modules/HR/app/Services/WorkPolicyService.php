@@ -42,7 +42,7 @@ class WorkPolicyService
                 'clearance'   => $decodeChain('custom_approval_chain_clearance'),
             ],
             'approvalUsers'              => User::select('id', 'name', 'email')->orderBy('name')->get(),
-            'approvalRoles'              => Role::select('id', 'name')->orderBy('name')->get(),
+            'approvalRoles'              => Role::where('guard_name', 'web')->select('id', 'name')->orderBy('name')->get(),
         ];
     }
 

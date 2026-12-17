@@ -1,0 +1,76 @@
+@extends('settings::layouts.printable')
+
+@section('title', __('Journal Book'))
+@section('report_title', __('Journal Book'))
+
+@section('report_meta')
+    <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 11px; margin-top: 4px;">
+        <span><strong>{{ __('Period:') }}</strong> {{ $filters['from_date'] }} {{ __('to') }} {{ $filters['to_date'] }}</span>
+        <span>•</span>
+        <span><strong>{{ __('Entries:') }}</strong> {{ $summary['entries_count'] }}</span>
+        <span>•</span>
+        <span><strong>{{ __('Total Debit:') }}</strong> {{ number_format($summary['total_debit'], 2) }}</span>
+        <span>•</span>
+        <span><strong>{{ __('Total Credit:') }}</strong> {{ number_format($summary['total_credit'], 2) }}</span>
+        <span>•</span>
+        <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
+    </div>
+@endsection
+
+@section('content')
+    @forelse($journals as $group)
+        <div style="margin-bottom: 14px;">
+            <div style="background:#f1f5f9;padding:6px 10px;font-weight:bold;font-size:12px;display:flex;justify-content:space-between;">
+                <span>{{ $group['name'] }}</span>
+                <span>{{ __('Entries') }}: {{ $group['entries_count'] }} — {{ __('Debit') }}: {{ number_format($group['total_debit'], 2) }} — {{ __('Credit') }}: {{ number_format($group['total_credit'], 2) }}</span>
+            </div>
+            <table class="report-table" style="width:100%;border-collapse:collapse;font-size:10.5px;">
+                <thead>
+                    <tr style="background:#f8fafc;text-align:center;">
+                        <th style="width:95px;text-align:start;">{{ __('Entry Number') }}</th>
+                        <th style="width:70px;">{{ __('Date') }}</th>
+                        <th style="width:90px;text-align:start;">{{ __('Account Code') }}</th>
+                        <th style="text-align:start;">{{ __('Account') }}</th>
+                        <th style="text-align:start;">{{ __('Description') }}</th>
+                        <th style="width:85px;text-align:end;">{{ __('Debit') }}</th>
+                        <th style="width:85px;text-align:end;">{{ __('Credit') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($group['entries'] as $entry)
+                        @foreach($entry->lines as $index => $line)
+                            <tr>
+                                <td style="text-align:start;white-space:nowrap;">{{ $index === 0 ? $entry->entry_number : '' }}</td>
+                                <td style="text-align:center;white-space:nowrap;">{{ $index === 0 ? $entry->entry_date?->format('Y-m-d') : '' }}</td>
+                                <td style="text-align:start;font-family:monospace;">{{ $line->account?->code }}</td>
+                                <td style="text-align:start;">{{ $line->account?->name }}</td>
+                                <td style="text-align:start;color:#475569;">{{ $line->description ?: ($index === 0 ? $entry->narration : '') }}</td>
+                                <td style="text-align:end;">{{ (float) $line->debit > 0 ? number_format((float) $line->debit, 2) : '—' }}</td>
+                                <td style="text-align:end;">{{ (float) $line->credit > 0 ? number_format((float) $line->credit, 2) : '—' }}</td>
+                            </tr>
+                        @endforeach
+                        <tr style="background:#fcfdff;font-weight:600;">
+                            <td colspan="5" style="text-align:end;padding:3px 10px;font-size:10px;color:#475569;">
+                                {{ __('Entry Total') }} — {{ $entry->narration }}
+                            </td>
+                            <td style="text-align:end;">{{ number_format((float) $entry->total_debit, 2) }}</td>
+                            <td style="text-align:end;">{{ number_format((float) $entry->total_credit, 2) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @empty
+        <p style="text-align:center;color:#64748b;">{{ __('No journal entries in this period.') }}</p>
+    @endforelse
+
+    <table class="report-table" style="width:100%;border-collapse:collapse;font-size:11px;margin-top:8px;">
+        <tfoot>
+            <tr style="background:#f1f5f9;font-weight:bold;">
+                <td style="text-align:start;padding:7px 10px;" colspan="5">{{ __('Grand Total') }}</td>
+                <td style="text-align:end;padding:7px 10px;width:85px;">{{ number_format($summary['total_debit'], 2) }}</td>
+                <td style="text-align:end;padding:7px 10px;width:85px;">{{ number_format($summary['total_credit'], 2) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+@endsection

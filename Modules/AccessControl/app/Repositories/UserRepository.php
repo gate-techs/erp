@@ -78,7 +78,11 @@ class UserRepository implements UserRepositoryInterface
     public function syncRoles(int|User $user, array|string $roles): User
     {
         $user = $user instanceof User ? $user : User::findOrFail($user);
-        $user->syncRoles((array) $roles);
+        $roleNames = array_filter((array) $roles);
+        $webRoleIds = Role::where('guard_name', 'web')->whereIn('name', $roleNames)->pluck('id')->all();
+        $otherGuardRoleIds = $user->roles()->where('guard_name', '!=', 'web')->pluck('roles.id')->all();
+        $user->roles()->sync(array_merge($otherGuardRoleIds, $webRoleIds));
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         return $user->fresh('roles');
     }

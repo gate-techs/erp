@@ -32,7 +32,12 @@ class AccountingServiceProvider extends ModuleServiceProvider
      *
      * @var string[]
      */
-    // protected array $commands = [];
+    protected array $commands = [
+        \Modules\Accounting\Console\RecognizeDeferredRevenuesCommand::class,
+        \Modules\Accounting\Console\DepreciateFixedAssetsCommand::class,
+        \Modules\Accounting\Console\PostStudentBillingCommand::class,
+        \Modules\Accounting\Console\PostRecurringEntriesCommand::class,
+    ];
 
     /**
      * Provider classes to register.
@@ -46,13 +51,27 @@ class AccountingServiceProvider extends ModuleServiceProvider
 
     /**
      * Define module schedules.
-     * 
+     *
      * @param $schedule
      */
-    // protected function configureSchedules(Schedule $schedule): void
-    // {
-    //     $schedule->command('inspire')->hourly();
-    // }
+    protected function configureSchedules(Schedule $schedule): void
+    {
+        $schedule->command('accounting:recognize-deferred-revenues')->dailyAt('01:00');
+        $schedule->command('accounting:depreciate-fixed-assets')->dailyAt('01:30');
+
+        // Student / parent collections: a short sweep so a payment recorded in
+        // the other system reaches the books within minutes. Every movement is
+        // guarded by its unique source reference, so re-running is harmless.
+        $schedule->command('accounting:post-student-billing')
+            ->everyTenMinutes()
+            ->withoutOverlapping();
+
+        // Recurring templates (rent, subscriptions, accruals): once a day is
+        // enough, and each period is guarded by its unique source reference.
+        $schedule->command('accounting:post-recurring-entries')
+            ->dailyAt('00:30')
+            ->withoutOverlapping();
+    }
 
     //--------------------------------------------------
     public function register(): void
@@ -99,6 +118,14 @@ class AccountingServiceProvider extends ModuleServiceProvider
         $this->app->bind(
             \Modules\Accounting\Repositories\Contracts\AccountingAuditLogRepositoryInterface::class,
             \Modules\Accounting\Repositories\AccountingAuditLogRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\FixedAssetRepositoryInterface::class,
+            \Modules\Accounting\Repositories\FixedAssetRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\PostingRuleRepositoryInterface::class,
+            \Modules\Accounting\Repositories\PostingRuleRepository::class
         );
     }
 

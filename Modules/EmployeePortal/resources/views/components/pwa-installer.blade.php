@@ -30,7 +30,8 @@
             <div class="ios-step-item">
                 <div class="step-num">1</div>
                 <div class="step-text">
-                    {{ __('Tap the Share button') }} <strong>(Share <span class="share-icon-symbol">⎋</span>)</strong> {{ __("in Safari's bottom bar.") }}
+                    {{ __('Tap the Share button') }} <strong>(Share <span class="share-icon-symbol">⎋</span>)</strong>
+                    {{ __("in Safari's bottom bar.") }}
                 </div>
             </div>
             <div class="ios-step-item">
@@ -42,7 +43,8 @@
             <div class="ios-step-item">
                 <div class="step-num">3</div>
                 <div class="step-text">
-                    {{ __('Tap') }} <strong>"{{ __('Add') }}"</strong> {{ __('at the top to add the app to your home screen!') }}
+                    {{ __('Tap') }} <strong>"{{ __('Add') }}"</strong>
+                    {{ __('at the top to add the app to your home screen!') }}
                 </div>
             </div>
         </div>
@@ -51,14 +53,24 @@
 </div>
 
 @auth
-<div id="pushPermissionBanner" class="push-permission-banner" role="status">
-    <div class="push-permission-icon"><i class="bx bxs-bell-ring"></i></div>
-    <div class="push-permission-content">
-        <div class="push-permission-title">{{ __('Enable notifications') }}</div>
-        <div class="push-permission-desc">{{ __('Receive leave requests, tasks and important updates.') }}</div>
+<div id="pushPermissionBanner" class="push-permission-modal" role="dialog" aria-modal="true" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,25,40,0.55);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:20px;">
+    <div style="background:#fff;border-radius:18px;max-width:360px;width:100%;padding:24px 20px 20px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,0.22);">
+        <div style="width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#00334B,#0A6C8F);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px;">
+            <i class="bx bxs-bell-ring"></i>
+        </div>
+        <div class="push-permission-title" style="font-size:17px;font-weight:800;color:#00334B;margin-bottom:8px;">
+            {{ __('Enable notifications') }}
+        </div>
+        <div class="push-permission-desc" style="font-size:13.5px;color:#4B5563;line-height:1.6;margin-bottom:18px;">
+            {{ __('Receive leave requests, tasks and important updates.') }}
+        </div>
+        <button type="button" id="btnEnablePush" style="width:100%;padding:12px 16px;border:none;border-radius:12px;background:linear-gradient(135deg,#00334B,#0A6C8F);color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;">
+            {{ __('Enable notifications') }}
+        </button>
+        <button type="button" id="btnDismissPush" style="width:100%;padding:9px 14px;border:1px solid #E5E7EB;border-radius:10px;background:#F9FAFB;color:#6B7280;font-size:13px;font-weight:600;cursor:pointer;">
+            {{ __('Later') }}
+        </button>
     </div>
-    <button type="button" id="btnEnablePush" class="btn-enable-push">{{ __('Enable') }}</button>
-    <button type="button" id="btnDismissPush" class="btn-dismiss-push" aria-label="{{ __('Close') }}">&times;</button>
 </div>
 @endauth
 
@@ -76,12 +88,12 @@
 
                         // Register Background Sync if supported (Android & Desktop Chromium)
                         if ('sync' in reg) {
-                            reg.sync.register('sync-portal-data').catch(() => {});
+                            reg.sync.register('sync-portal-data').catch(() => { });
                         }
                         if ('periodicSync' in reg) {
                             reg.periodicSync.register('update-notifications', {
                                 minInterval: 24 * 60 * 60 * 1000 // 1 day
-                            }).catch(() => {});
+                            }).catch(() => { });
                         }
 
                         return reg;
@@ -101,81 +113,110 @@
         }
 
         @auth
-        // Push permission is requested only after the user clicks Enable.
-        const pushBanner = document.getElementById('pushPermissionBanner');
-        const enablePushBtn = document.getElementById('btnEnablePush');
-        const dismissPushBtn = document.getElementById('btnDismissPush');
-        const pushPublicKey = @json(config('services.vapid.public_key'));
+                        // Push permission is requested only after the user clicks Enable.
+                        const pushBanner = document.getElementById('pushPermissionBanner');
+            const enablePushBtn = document.getElementById('btnEnablePush');
+            const dismissPushBtn = document.getElementById('btnDismissPush');
+            const pushPublicKey = @json(config('services.vapid.public_key'));
 
-        function urlBase64ToUint8Array(base64String) {
-            const padding = '='.repeat((4 - base64String.length % 4) % 4);
-            const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
-            const rawData = window.atob(base64);
-            return Uint8Array.from([...rawData].map((character) => character.charCodeAt(0)));
+            function urlBase64ToUint8Array(base64String) {
+                const padding = '='.repeat((4 - base64String.length % 4) % 4);
+                const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+                const rawData = window.atob(base64);
+                return Uint8Array.from([...rawData].map((character) => character.charCodeAt(0)));
+            }
+
+            async function savePushSubscription() {
+                if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+                    throw new Error('{{ __('Push notifications are not supported on this device.') }}');
+                }
+
+                if (Notification.permission !== 'granted') {
+                    const permission = await Notification.requestPermission();
+                    if (permission !== 'granted') return false;
+                }
+
+                const registration = await (window.portalServiceWorkerRegistration || navigator.serviceWorker.ready);
+                if (!registration || !registration.pushManager) {
+                    throw new Error('{{ __('The notification service is not ready. Please reload the app and try again.') }}');
+                }
+                const options = { userVisibleOnly: true };
+                if (!pushPublicKey) {
+                    throw new Error('{{ __('VAPID public key is not configured.') }}');
+                }
+                options.applicationServerKey = urlBase64ToUint8Array(pushPublicKey);
+                const subscription = await registration.pushManager.subscribe(options);
+                const json = subscription.toJSON();
+                const response = await fetch(@json(route('portal.push.subscribe')), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                    },
+                    body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys, content_encoding: 'aes128gcm' })
+                });
+
+                if (!response.ok) {
+                    let details = '';
+                    try { details = await response.text(); } catch (error) { }
+                    throw new Error(`{{ __('Could not save notification subscription.') }} (${response.status}) ${details}`);
+                }
+                localStorage.setItem('astro_push_enabled', '1');
+                return true;
+            }
+
+        const forcePromptAfterLogin = @json((bool) session('portal_prompt_push', false));
+
+        function showPushModal() {
+            if (pushBanner) {
+                pushBanner.style.display = 'flex';
+                pushBanner.classList.add('show');
+            }
         }
 
-        async function savePushSubscription() {
-            if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-                throw new Error('{{ __('Push notifications are not supported on this device.') }}');
+        function hidePushModal() {
+            if (pushBanner) {
+                pushBanner.style.display = 'none';
+                pushBanner.classList.remove('show');
             }
-
-            if (Notification.permission !== 'granted') {
-                const permission = await Notification.requestPermission();
-                if (permission !== 'granted') return false;
-            }
-
-            const registration = await (window.portalServiceWorkerRegistration || navigator.serviceWorker.ready);
-            if (!registration || !registration.pushManager) {
-                throw new Error('{{ __('The notification service is not ready. Please reload the app and try again.') }}');
-            }
-            const options = { userVisibleOnly: true };
-            if (!pushPublicKey) {
-                throw new Error('{{ __('VAPID public key is not configured.') }}');
-            }
-            options.applicationServerKey = urlBase64ToUint8Array(pushPublicKey);
-            const subscription = await registration.pushManager.subscribe(options);
-            const json = subscription.toJSON();
-            const response = await fetch(@json(route('portal.push.subscribe')), {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
-                },
-                body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys, content_encoding: 'aes128gcm' })
-            });
-
-            if (!response.ok) {
-                let details = '';
-                try { details = await response.text(); } catch (error) { }
-                throw new Error(`{{ __('Could not save notification subscription.') }} (${response.status}) ${details}`);
-            }
-            localStorage.setItem('astro_push_enabled', '1');
-            return true;
         }
 
         async function initializePushPrompt() {
-            if (!pushBanner || !enablePushBtn || !('Notification' in window)) return;
-            if (Notification.permission === 'denied' || localStorage.getItem('astro_push_dismissed_at')) return;
+            if (!('Notification' in window)) return;
 
+            // Always auto-save subscription silently whenever permission is already granted
             if (Notification.permission === 'granted') {
-                try { await savePushSubscription(); pushBanner.remove(); } catch (error) { showPushError(error); }
+                try {
+                    await savePushSubscription();
+                    pushBanner?.remove();
+                } catch (error) {
+                    showPushError(error);
+                }
                 return;
             }
 
-            pushBanner.classList.add('show');
+            if (!pushBanner || !enablePushBtn || Notification.permission === 'denied') return;
+
+            // Right after login, always prompt regardless of previous dismissal
+            if (!forcePromptAfterLogin) {
+                const dismissedAt = parseInt(localStorage.getItem('astro_push_dismissed_at') || '0', 10);
+                if (dismissedAt && (Date.now() - dismissedAt) < 86400000) return;
+            } else {
+                localStorage.removeItem('astro_push_dismissed_at');
+            }
+
+            showPushModal();
         }
 
-        enablePushBtn?.addEventListener('click', async () => {
-            enablePushBtn.disabled = true;
-            try {
-                if (await savePushSubscription()) pushBanner?.remove();
-                else enablePushBtn.disabled = false;
-            } catch (error) {
-                showPushError(error);
-                enablePushBtn.disabled = false;
+            function showPushError(error) {
+                const description = pushBanner?.querySelector('.push-permission-desc');
+                if (description) {
+                    description.textContent = error?.message || '{{ __('Could not enable notifications.') }}';
+                    description.style.color = '#B91C1C';
+                }
+                pushBanner?.classList.add('show');
             }
-        });
 
         function showPushError(error) {
             const description = pushBanner?.querySelector('.push-permission-desc');
@@ -183,15 +224,15 @@
                 description.textContent = error?.message || '{{ __('Could not enable notifications.') }}';
                 description.style.color = '#B91C1C';
             }
-            pushBanner?.classList.add('show');
+            showPushModal();
         }
 
         dismissPushBtn?.addEventListener('click', () => {
-            pushBanner?.classList.remove('show');
+            hidePushModal();
             localStorage.setItem('astro_push_dismissed_at', Date.now().toString());
         });
 
-        window.addEventListener('load', () => setTimeout(initializePushPrompt, 700));
+        window.addEventListener('load', () => setTimeout(initializePushPrompt, forcePromptAfterLogin ? 250 : 700));
         @endauth
 
         // 2. Standalone Check

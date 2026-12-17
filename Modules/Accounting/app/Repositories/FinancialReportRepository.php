@@ -151,6 +151,7 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
 
         $query = DB::table('journal_entry_lines')
             ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+->whereNull('journal_entries.deleted_at')
             ->where('journal_entry_lines.account_id', $accountId)
             ->where('journal_entries.entry_date', '<', $fromDate);
 
@@ -202,7 +203,15 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
             ->where('account_id', $accountId)
             ->when($costCenterId, fn ($q) => $q->where('cost_center_id', $costCenterId))
             ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
-            ->select('journal_entry_lines.*')
+            ->whereNull('journal_entries.deleted_at')
+            ->select([
+                'journal_entry_lines.*',
+                'journal_entries.entry_date as entry_date',
+                'journal_entries.entry_number as entry_number',
+                'journal_entries.reference as reference_number',
+                'journal_entries.narration as entry_narration',
+                'journal_entry_lines.description as line_description',
+            ])
             ->orderBy('journal_entries.entry_date', 'asc')
             ->orderBy('journal_entries.id', 'asc')
             ->orderBy('journal_entry_lines.line_order', 'asc')
@@ -263,6 +272,7 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
         // Fetch all period movements aggregated per account in one query for maximum performance
         $periodMovementsQuery = DB::table('journal_entry_lines')
             ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+->whereNull('journal_entries.deleted_at')
             ->whereBetween('journal_entries.entry_date', [$fromDate, $toDate])
             ->groupBy('journal_entry_lines.account_id')
             ->select(
@@ -385,6 +395,7 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
         // Aggregate period movements per account
         $movementsQuery = DB::table('journal_entry_lines')
             ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+->whereNull('journal_entries.deleted_at')
             ->whereBetween('journal_entries.entry_date', [$fromDate, $toDate])
             ->groupBy('journal_entry_lines.account_id')
             ->select(
@@ -515,6 +526,7 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
         // 2. Cumulative movements per account up to $toDate
         $movementsQuery = DB::table('journal_entry_lines')
             ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+->whereNull('journal_entries.deleted_at')
             ->where('journal_entries.entry_date', '<=', $toDate)
             ->groupBy('journal_entry_lines.account_id')
             ->select(
@@ -589,6 +601,7 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
         // 3. Current period net profit/loss up to $toDate (Revenue - Expenses)
         $plMovements = DB::table('journal_entry_lines')
             ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+->whereNull('journal_entries.deleted_at')
             ->join('accounts', 'journal_entry_lines.account_id', '=', 'accounts.id')
             ->where('journal_entries.entry_date', '<=', $toDate)
             ->whereIn('accounts.account_type', [AccountType::INCOME->value, AccountType::EXPENSE->value])
@@ -736,10 +749,11 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
 
             $lines[] = [
                 'id'              => $m->id,
-                'date'            => $m->entry_date,
+                'date'            => $m->entry_date ? \Illuminate\Support\Carbon::parse($m->entry_date)->toDateString() : null,
                 'entry_number'    => $m->entry_number,
                 'entry_id'        => $m->journal_entry_id,
-                'journal_name'    => $m->journal_name,
+                'journal_name'    => $m->journalEntry?->journal?->translate(app()->getLocale())?->name
+                    ?? $m->journalEntry?->journal?->code,
                 'description'     => $m->line_description ?: $m->entry_narration,
                 'reference'       => $m->reference_number,
                 'partner_name'    => $m->partner_name,
@@ -778,143 +792,118 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
     //--------------------------------------------------
 
     /**
-     * Get Cash Flow Statement data (operating, investing, financing, net change).
+     * Get Cash Flow Statement data (operating, investing, financing).
+     *
+     * The three sections are built from the movements on the classified accounts
+     * (prefixes in config('accounting.cash_flow'), matching the standard chart of
+     * accounts) and then reconciled against the real movement on the cash and bank
+     * accounts, so the statement always proves out to the treasury balances.
      */
     public function getCashFlowData(array $filters = []): array
     {
-        $entityId  = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
-        $fromDate  = $filters['from_date'] ?? now()->startOfYear()->toDateString();
-        $toDate    = $filters['to_date'] ?? now()->toDateString();
-        $status    = $filters['status'] ?? JournalEntryStatus::POSTED->value;
+        $entityId = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
+        $fromDate = $filters['from_date'] ?? now()->startOfYear()->toDateString();
+        $toDate   = $filters['to_date'] ?? now()->toDateString();
+        $status   = $filters['status'] ?? JournalEntryStatus::POSTED->value;
+        $config   = (array) config('accounting.cash_flow', []);
 
-        // 1. Cash Accounts (Code starts with 1101 or reconcile under current assets)
-        $cashAccounts = Account::query()
-            ->where('is_active', true)
-            ->where(function ($q) {
-                $q->where('code', 'like', '1101%')
-                  ->orWhere(fn ($sq) => $sq->where('account_type', AccountType::ASSET->value)->where('reconcile', true));
-            })
-            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-            ->pluck('id');
+        // 1. Cash and bank accounts
+        $cashAccountIds = $this->accountIdsByPrefix($config['cash_prefixes'] ?? ['1101'], $entityId);
 
-        // Beginning cash balance (< fromDate)
-        $beginningCash = 0.0;
-        if ($cashAccounts->isNotEmpty()) {
-            $initQuery = DB::table('journal_entry_lines')
-                ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
-                ->whereIn('journal_entry_lines.account_id', $cashAccounts)
-                ->where('journal_entries.entry_date', '<', $fromDate);
-            if ($status !== 'all') {
-                $initQuery->where('journal_entries.status', $status);
-            }
-            $initRes = $initQuery->select(
-                DB::raw('COALESCE(SUM(journal_entry_lines.debit), 0) as deb'),
-                DB::raw('COALESCE(SUM(journal_entry_lines.credit), 0) as crd')
-            )->first();
-
-            $beginningCash = (float) $initRes->deb - (float) $initRes->crd;
+        if ($cashAccountIds->isEmpty()) {
+            // Fallback: any reconcilable asset account is treated as a treasury account
+            $cashAccountIds = Account::query()
+                ->where('is_active', true)
+                ->where('account_type', AccountType::ASSET->value)
+                ->where('reconcile', true)
+                ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
+                ->pluck('id');
         }
 
-        // 2. Net Income for the period (Revenue - Expenses)
-        $plMovements = DB::table('journal_entry_lines')
-            ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
-            ->join('accounts', 'journal_entry_lines.account_id', '=', 'accounts.id')
-            ->whereBetween('journal_entries.entry_date', [$fromDate, $toDate])
-            ->whereIn('accounts.account_type', [AccountType::INCOME->value, AccountType::EXPENSE->value])
-            ->when($entityId, fn ($q) => $q->where('accounts.entity_id', $entityId))
-            ->when($status !== 'all', fn ($q) => $q->where('journal_entries.status', $status))
-            ->select(
-                'accounts.account_type',
-                DB::raw('COALESCE(SUM(journal_entry_lines.debit), 0) as deb'),
-                DB::raw('COALESCE(SUM(journal_entry_lines.credit), 0) as crd')
-            )
-            ->groupBy('accounts.account_type')
-            ->get()
-            ->keyBy('account_type');
+        $beginningSums = $this->sumsForAccounts($cashAccountIds, null, null, $status, $fromDate);
+        $endingSums    = $this->sumsForAccounts($cashAccountIds, null, $toDate, $status);
 
-        $inc = $plMovements->get(AccountType::INCOME->value);
-        $exp = $plMovements->get(AccountType::EXPENSE->value);
-        $netIncome = ($inc ? ((float) $inc->crd - (float) $inc->deb) : 0.0)
-                   - ($exp ? ((float) $exp->deb - (float) $exp->crd) : 0.0);
+        $beginningCash = round($beginningSums['debit'] - $beginningSums['credit'], 4);
+        $endingCash    = round($endingSums['debit'] - $endingSums['credit'], 4);
+        $actualChange  = round($endingCash - $beginningCash, 4);
 
-        // 3. Operating Working Capital Adjustments
-        // Accounts Receivable (Code 1102) -> increase in A/R decreases cash
-        $arQuery = DB::table('journal_entry_lines')
-            ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
-            ->join('accounts', 'journal_entry_lines.account_id', '=', 'accounts.id')
-            ->whereBetween('journal_entries.entry_date', [$fromDate, $toDate])
-            ->where('accounts.code', 'like', '1102%')
-            ->when($entityId, fn ($q) => $q->where('accounts.entity_id', $entityId))
-            ->when($status !== 'all', fn ($q) => $q->where('journal_entries.status', $status))
-            ->select(DB::raw('COALESCE(SUM(debit - credit), 0) as change_ar'))
-            ->first();
-        $changeAr = -1 * (float) ($arQuery->change_ar ?? 0.0);
+        // 2. Operating: net profit for the period
+        $incomeIds  = $this->accountIdsByType([AccountType::INCOME->value], $entityId);
+        $expenseIds = $this->accountIdsByType([AccountType::EXPENSE->value], $entityId);
 
-        // Accounts Payable (Code 2101) -> increase in A/P increases cash
-        $apQuery = DB::table('journal_entry_lines')
-            ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
-            ->join('accounts', 'journal_entry_lines.account_id', '=', 'accounts.id')
-            ->whereBetween('journal_entries.entry_date', [$fromDate, $toDate])
-            ->where('accounts.code', 'like', '2101%')
-            ->when($entityId, fn ($q) => $q->where('accounts.entity_id', $entityId))
-            ->when($status !== 'all', fn ($q) => $q->where('journal_entries.status', $status))
-            ->select(DB::raw('COALESCE(SUM(credit - debit), 0) as change_ap'))
-            ->first();
-        $changeAp = (float) ($apQuery->change_ap ?? 0.0);
+        $incomeSums  = $this->sumsForAccounts($incomeIds, $fromDate, $toDate, $status);
+        $expenseSums = $this->sumsForAccounts($expenseIds, $fromDate, $toDate, $status);
 
-        // Other working capital items
-        $otherWorkingCapital = 0.0;
-        $netOperatingCash = $netIncome + $changeAr + $changeAp + $otherWorkingCapital;
+        $netIncome = round(
+            ($incomeSums['credit'] - $incomeSums['debit']) - ($expenseSums['debit'] - $expenseSums['credit']),
+            4
+        );
 
-        // 4. Investing Activities (Fixed assets changes - Code 12)
-        $invQuery = DB::table('journal_entry_lines')
-            ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
-            ->join('accounts', 'journal_entry_lines.account_id', '=', 'accounts.id')
-            ->whereBetween('journal_entries.entry_date', [$fromDate, $toDate])
-            ->where('accounts.code', 'like', '12%')
-            ->when($entityId, fn ($q) => $q->where('accounts.entity_id', $entityId))
-            ->when($status !== 'all', fn ($q) => $q->where('journal_entries.status', $status))
-            ->select(DB::raw('COALESCE(SUM(credit - debit), 0) as net_inv'))
-            ->first();
-        $netInvestingCash = (float) ($invQuery->net_inv ?? 0.0);
+        // 3. Operating: working capital movements (cash impact, so the sign is inverted
+        //    for assets and kept for liabilities)
+        $receivableIds = $this->accountIdsByPrefix($config['receivable_prefixes'] ?? ['1104'], $entityId);
+        $payableIds    = $this->accountIdsByPrefix($config['payable_prefixes'] ?? ['2101'], $entityId);
+        $otherAssetIds = $this->accountIdsByPrefix($config['current_asset_prefixes'] ?? [], $entityId);
+        $otherLiabIds  = $this->accountIdsByPrefix($config['current_liability_prefixes'] ?? [], $entityId);
 
-        // 5. Financing Activities (Equity and Long-Term Liabilities changes - Code 3, 22)
-        $finQuery = DB::table('journal_entry_lines')
-            ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
-            ->join('accounts', 'journal_entry_lines.account_id', '=', 'accounts.id')
-            ->whereBetween('journal_entries.entry_date', [$fromDate, $toDate])
-            ->where('accounts.code', 'like', '3%')
-            ->when($entityId, fn ($q) => $q->where('accounts.entity_id', $entityId))
-            ->when($status !== 'all', fn ($q) => $q->where('journal_entries.status', $status))
-            ->select(DB::raw('COALESCE(SUM(credit - debit), 0) as net_fin'))
-            ->first();
-        $netFinancingCash = (float) ($finQuery->net_fin ?? 0.0);
+        $receivableSums = $this->sumsForAccounts($receivableIds, $fromDate, $toDate, $status);
+        $payableSums    = $this->sumsForAccounts($payableIds, $fromDate, $toDate, $status);
+        $otherAssetSums = $this->sumsForAccounts($otherAssetIds, $fromDate, $toDate, $status);
+        $otherLiabSums  = $this->sumsForAccounts($otherLiabIds, $fromDate, $toDate, $status);
 
-        $netCashChange = $netOperatingCash + $netInvestingCash + $netFinancingCash;
-        $endingCash = $beginningCash + $netCashChange;
+        $changeAr = round(-1 * ($receivableSums['debit'] - $receivableSums['credit']), 4);
+        $changeAp = round($payableSums['credit'] - $payableSums['debit'], 4);
+        $otherWorkingCapital = round(
+            -1 * ($otherAssetSums['debit'] - $otherAssetSums['credit'])
+            + ($otherLiabSums['credit'] - $otherLiabSums['debit']),
+            4
+        );
+
+        // 4. Investing and financing
+        $investingIds = $this->accountIdsByPrefix($config['investing_prefixes'] ?? ['12'], $entityId);
+        $financingIds = $this->accountIdsByPrefix($config['financing_prefixes'] ?? ['3'], $entityId);
+
+        $investingSums = $this->sumsForAccounts($investingIds, $fromDate, $toDate, $status);
+        $financingSums = $this->sumsForAccounts($financingIds, $fromDate, $toDate, $status);
+
+        $netInvesting = round($investingSums['credit'] - $investingSums['debit'], 4);
+        $netFinancing = round($financingSums['credit'] - $financingSums['debit'], 4);
+
+        // 5. Reconciliation against the real treasury movement
+        $computedChange = round($netIncome + $changeAr + $changeAp + $otherWorkingCapital + $netInvesting + $netFinancing, 4);
+        $unclassified   = round($actualChange - $computedChange, 4);
+        $isReconciled   = abs($unclassified) < 0.01;
+
+        $operatingSubtotal = round($netIncome + $changeAr + $changeAp + $otherWorkingCapital + $unclassified, 4);
+        $netCashChange     = round($operatingSubtotal + $netInvesting + $netFinancing, 4);
 
         return [
             'operating' => [
-                'net_income'           => round($netIncome, 2),
-                'change_ar'            => round($changeAr, 2),
-                'change_ap'            => round($changeAp, 2),
-                'other_working_capital'=> round($otherWorkingCapital, 2),
-                'subtotal'             => round($netOperatingCash, 2),
+                'net_income'            => round($netIncome, 2),
+                'change_ar'             => round($changeAr, 2),
+                'change_ap'             => round($changeAp, 2),
+                'other_working_capital' => round($otherWorkingCapital, 2),
+                'unclassified'          => round($unclassified, 2),
+                'subtotal'              => round($operatingSubtotal, 2),
             ],
             'investing' => [
-                'fixed_assets_change'  => round($netInvestingCash, 2),
-                'subtotal'             => round($netInvestingCash, 2),
+                'fixed_assets_change' => round($netInvesting, 2),
+                'subtotal'            => round($netInvesting, 2),
             ],
             'financing' => [
-                'equity_loans_change'  => round($netFinancingCash, 2),
-                'subtotal'             => round($netFinancingCash, 2),
+                'equity_loans_change' => round($netFinancing, 2),
+                'subtotal'            => round($netFinancing, 2),
             ],
-            'summary'   => [
-                'beginning_cash'       => round($beginningCash, 2),
-                'net_cash_change'      => round($netCashChange, 2),
-                'ending_cash'          => round($endingCash, 2),
+            'summary' => [
+                'beginning_cash'   => round($beginningCash, 2),
+                'net_cash_change'  => round($netCashChange, 2),
+                'ending_cash'      => round($endingCash, 2),
+                'actual_change'    => round($actualChange, 2),
+                'difference'       => round($unclassified, 2),
+                'is_reconciled'    => $isReconciled,
+                'cash_accounts'    => $cashAccountIds->count(),
             ],
-            'filters'   => [
+            'filters' => [
                 'entity_id' => $entityId,
                 'from_date' => $fromDate,
                 'to_date'   => $toDate,
@@ -924,6 +913,167 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
     }
 
     //--------------------------------------------------
+
+    /**
+     * Account ids whose code starts with one of the given prefixes.
+     */
+    public function accountIdsByPrefix(array $prefixes, ?int $entityId = null): Collection
+    {
+        $prefixes = array_values(array_filter((array) $prefixes));
+
+        if (empty($prefixes)) {
+            return collect();
+        }
+
+        return Account::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($prefixes) {
+                foreach ($prefixes as $prefix) {
+                    $query->orWhere('code', 'like', $prefix . '%');
+                }
+            })
+            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
+            ->pluck('id');
+    }
+
+    //--------------------------------------------------
+
+    /**
+     * Account ids for one or more account types.
+     */
+    public function accountIdsByType(array $types, ?int $entityId = null): Collection
+    {
+        return Account::query()
+            ->where('is_active', true)
+            ->whereIn('account_type', $types)
+            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
+            ->pluck('id');
+    }
+
+    //--------------------------------------------------
+
+    /**
+     * Sum debit/credit for a set of accounts inside a date window.
+     *
+     * @param string|null $beforeDate when given, only entries strictly before it are counted
+     */
+    public function sumsForAccounts(Collection $accountIds, ?string $fromDate, ?string $toDate, string $status = 'posted', ?string $beforeDate = null): array
+    {
+        if ($accountIds->isEmpty()) {
+            return ['debit' => 0.0, 'credit' => 0.0];
+        }
+
+        $query = DB::table('journal_entry_lines')
+            ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+            ->whereNull('journal_entries.deleted_at')
+            ->whereIn('journal_entry_lines.account_id', $accountIds->all());
+
+        if ($beforeDate) {
+            $query->where('journal_entries.entry_date', '<', $beforeDate);
+        }
+        if ($fromDate) {
+            $query->where('journal_entries.entry_date', '>=', $fromDate);
+        }
+        if ($toDate) {
+            $query->where('journal_entries.entry_date', '<=', $toDate);
+        }
+        if ($status !== 'all') {
+            $query->where('journal_entries.status', $status);
+        }
+
+        $result = $query->selectRaw('COALESCE(SUM(journal_entry_lines.debit), 0) as total_debit, COALESCE(SUM(journal_entry_lines.credit), 0) as total_credit')->first();
+
+        return [
+            'debit'  => (float) ($result->total_debit ?? 0),
+            'credit' => (float) ($result->total_credit ?? 0),
+        ];
+    }
+
+    //--------------------------------------------------
+
+    /**
+     * Journal Book (دفتر اليومية): every entry of a period with its lines, grouped
+     * by journal, with per-journal and grand totals.
+     */
+    public function getJournalBookData(array $filters = []): array
+    {
+        $entityId  = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
+        $journalId = !empty($filters['journal_id']) ? (int) $filters['journal_id'] : null;
+        $fromDate  = $filters['from_date'] ?? now()->startOfMonth()->toDateString();
+        $toDate    = $filters['to_date'] ?? now()->toDateString();
+        $status    = $filters['status'] ?? JournalEntryStatus::POSTED->value;
+
+        $entries = JournalEntry::query()
+            ->with([
+                'journal.translations',
+                'entity.translations',
+                'creator',
+                'lines.account.translations',
+                'lines.costCenter.translations',
+            ])
+            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
+            ->when($journalId, fn ($q) => $q->where('journal_id', $journalId))
+            ->whereBetween('entry_date', [$fromDate, $toDate])
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->orderBy('entry_date')
+            ->orderBy('journal_id')
+            ->orderBy('entry_number')
+            ->get();
+
+        $journals = [];
+        $totalDebit = 0.0;
+        $totalCredit = 0.0;
+        $linesCount = 0;
+
+        foreach ($entries as $entry) {
+            $journalKey = $entry->journal_id ?? 0;
+            $name = $entry->journal?->translate(app()->getLocale())?->name ?? $entry->journal?->code ?? __('No journal');
+
+            if (!isset($journals[$journalKey])) {
+                $journals[$journalKey] = [
+                    'journal' => $entry->journal,
+                    'name' => $name,
+                    'entries' => [],
+                    'total_debit' => 0.0,
+                    'total_credit' => 0.0,
+                    'entries_count' => 0,
+                ];
+            }
+
+            $journals[$journalKey]['entries'][] = $entry;
+            $journals[$journalKey]['total_debit'] += (float) $entry->total_debit;
+            $journals[$journalKey]['total_credit'] += (float) $entry->total_credit;
+            $journals[$journalKey]['entries_count']++;
+
+            $totalDebit += (float) $entry->total_debit;
+            $totalCredit += (float) $entry->total_credit;
+            $linesCount += $entry->lines->count();
+        }
+
+        foreach ($journals as &$group) {
+            $group['total_debit'] = round($group['total_debit'], 2);
+            $group['total_credit'] = round($group['total_credit'], 2);
+        }
+        unset($group);
+
+        return [
+            'journals' => array_values($journals),
+            'summary' => [
+                'entries_count' => $entries->count(),
+                'lines_count' => $linesCount,
+                'total_debit' => round($totalDebit, 2),
+                'total_credit' => round($totalCredit, 2),
+                'is_balanced' => abs($totalDebit - $totalCredit) < 0.01,
+            ],
+            'filters' => [
+                'entity_id' => $entityId,
+                'journal_id' => $journalId,
+                'from_date' => $fromDate,
+                'to_date' => $toDate,
+                'status' => $status,
+            ],
+        ];
+    }
 
     /**
      * Get Cost Center Performance Report data (revenues, expenses, net profit per center).
@@ -956,6 +1106,7 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
         // Query aggregations grouped by cost_center_id and account_type
         $movementsQuery = DB::table('journal_entry_lines')
             ->join('journal_entries', 'journal_entry_lines.journal_entry_id', '=', 'journal_entries.id')
+->whereNull('journal_entries.deleted_at')
             ->join('accounts', 'journal_entry_lines.account_id', '=', 'accounts.id')
             ->whereBetween('journal_entries.entry_date', [$fromDate, $toDate])
             ->whereIn('accounts.account_type', [AccountType::INCOME->value, AccountType::EXPENSE->value])

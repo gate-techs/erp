@@ -123,7 +123,9 @@ class BankReconciliationRepository implements BankReconciliationRepositoryInterf
         $reconciledLineIdsQuery = BankReconciliationItem::query()
             ->join('bank_reconciliations', 'bank_reconciliations.id', '=', 'bank_reconciliation_items.bank_reconciliation_id')
             ->where('bank_reconciliations.cash_account_id', $cashAccountId)
-            ->where('bank_reconciliations.status', '!=', BankReconciliationStatus::CANCELLED->value)
+            // Only completed reconciliations lock a line; drafts stay editable and
+            // must not hide the lines from the workspace.
+            ->where('bank_reconciliations.status', BankReconciliationStatus::COMPLETED->value)
             ->whereNotNull('bank_reconciliation_items.journal_entry_line_id');
 
         if ($excludeReconciliationId) {
@@ -149,6 +151,29 @@ class BankReconciliationRepository implements BankReconciliationRepositoryInterf
         }
 
         return $query->orderBy('journal_entries.entry_date')->orderBy('journal_entries.id')->get();
+    }
+
+    //--------------------------------------------------
+    /**
+     * Every posted movement on the cash account up to a date (used to prove the
+     * reconciliation arithmetic against the book balance).
+     */
+    public function getBookLines(int $cashAccountId, string $asOfDate): Collection
+    {
+        $cashAccount = CashAccount::find($cashAccountId);
+
+        if (!$cashAccount || !$cashAccount->account_id) {
+            return collect();
+        }
+
+        return JournalEntryLine::query()
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
+            ->where('journal_entry_lines.account_id', $cashAccount->account_id)
+            ->where('journal_entries.status', JournalEntryStatus::POSTED->value)
+            ->whereNull('journal_entries.deleted_at')
+            ->whereDate('journal_entries.entry_date', '<=', $asOfDate)
+            ->select('journal_entry_lines.*')
+            ->get();
     }
 
     //--------------------------------------------------

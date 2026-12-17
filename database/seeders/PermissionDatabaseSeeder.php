@@ -15,6 +15,7 @@ class PermissionDatabaseSeeder extends Seeder
             \Modules\AccessControl\Database\Seeders\StudentAndFeesPermissionSeeder::class,
             \Modules\AccessControl\Database\Seeders\SchedulesAndDashboardsPermissionSeeder::class,
             \Modules\Accounting\Database\Seeders\AccountingPermissionSeeder::class,
+            \Modules\Inventory\Database\Seeders\InventoryPermissionSeeder::class,
             \Modules\AuditLog\Database\Seeders\AuditLogPermissionSeeder::class,
             \Modules\Nursery\Database\Seeders\NurseryPermissionSeeder::class,
         ]);

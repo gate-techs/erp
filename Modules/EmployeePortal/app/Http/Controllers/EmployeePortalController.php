@@ -77,7 +77,8 @@ class EmployeePortalController extends Controller
         $result = $this->authService->attemptLogin($credentials, $remember);
 
         if ($result['success']) {
-            return redirect()->intended(route('portal.dashboard'));
+            return redirect()->intended(route('portal.dashboard'))
+                ->with('portal_prompt_push', true);
         }
 
         return redirect()->back()

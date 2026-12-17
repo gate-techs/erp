@@ -30,6 +30,22 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
+        // A regular user lands on their own profile; admins go to the dashboard.
+        $response->assertRedirect(route('profile.show'));
+    }
+
+    //==================================
+    public function test_administrators_are_sent_to_the_dashboard_after_login(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole(\Spatie\Permission\Models\Role::findOrCreate('admin', 'web'));
+
+        $response = $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard-analytics'));
     }
 

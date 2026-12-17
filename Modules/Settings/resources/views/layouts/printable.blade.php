@@ -1,3 +1,41 @@
+@php
+    // Never crash a print screen when no print template is configured yet:
+    // fall back to a plain A4 portrait template.
+    $template = $template ?? new \Modules\Settings\Models\PrintTemplate([
+        'code' => 'general_report',
+        'name' => __('General Report'),
+        'page_size' => 'A4',
+        'orientation' => 'portrait',
+        'margins' => ['top' => 12, 'right' => 12, 'bottom' => 12, 'left' => 12, 'unit' => 'mm'],
+        // Same shape as the seeded "General Reports Template" so a document still
+        // prints with its title, company block, footer and signatures.
+        'header_settings' => [
+            'show_header' => true,
+            'show_logo' => true,
+            'logo_position' => 'right',
+            'show_company_name' => true,
+            'show_cr' => true,
+            'show_tax' => true,
+            'show_phone' => true,
+            'show_email' => true,
+            'show_report_title' => true,
+        ],
+        'footer_settings' => [
+            'show_footer' => true,
+            'show_page_number' => true,
+            'show_timestamp' => true,
+            'show_printed_by' => true,
+            'show_qr_code' => false,
+            'footer_text' => __('تم إصدار هذا التقرير آلياً من النظام'),
+        ],
+        'signature_settings' => [
+            ['title' => __('إعداد / مسؤول الإدخال'), 'title_en' => 'Prepared By', 'name' => '', 'show' => true],
+            ['title' => __('مراجعة / رئيس القسم'), 'title_en' => 'Reviewed By', 'name' => '', 'show' => true],
+            ['title' => __('اعتماد / المدير العام'), 'title_en' => 'Approved By', 'name' => '', 'show' => true],
+        ],
+        'custom_css' => '.report-table th { background-color: #f1f3f5 !important; font-weight: 700; } .report-table td, .report-table th { padding: 6px 10px; font-size: 12px; border: 1px solid #dee2e6; }',
+    ]);
+@endphp
 <!DOCTYPE html>
 <html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>

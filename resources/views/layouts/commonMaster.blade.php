@@ -290,12 +290,12 @@
                 refreshCsrfToken(false);
             });
 
-            // Keep session & CSRF token alive every 15 minutes while open
+            // Keep session & CSRF token alive every 5 minutes while open
             setInterval(function() {
                 if (document.visibilityState === 'visible') {
                     refreshCsrfToken(true);
                 }
-            }, 15 * 60 * 1000);
+            }, 5 * 60 * 1000);
 
             // Handle 419 responses in jQuery AJAX globally
             if (window.jQuery) {

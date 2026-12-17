@@ -275,6 +275,18 @@ class BankReconciliationController extends Controller
     }
 
     //--------------------------------------------------
+    /**
+     * Update an existing reconciliation (the workspace posts to store, so this
+     * endpoint simply re-uses it with the id taken from the route).
+     */
+    public function update(Request $request, int $bank_reconciliation): JsonResponse
+    {
+        $request->merge(['id' => $bank_reconciliation]);
+
+        return $this->store($request);
+    }
+
+    //--------------------------------------------------
     public function show(int $id): View
     {
         $reconciliation = $this->service->findById($id);

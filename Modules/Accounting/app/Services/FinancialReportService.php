@@ -1069,4 +1069,147 @@ class FinancialReportService
             fclose($handle);
         }, 200, $headers);
     }
+
+    //--------------------------------------------------
+
+    /**
+     * Journal Book (دفتر اليومية): every entry of the period with its lines.
+     */
+    public function getJournalBookReport(array $filters = []): array
+    {
+        $reportData = $this->reportRepository->getJournalBookData($filters);
+        $filterOptions = $this->getFilterOptions($filters['entity_id'] ?? null);
+
+        $printTemplates = PrintTemplate::where('is_active', true)->get();
+        $defaultTemplate = $printTemplates->where('is_default', true)->first()
+            ?? $printTemplates->where('code', 'general_report')->first()
+            ?? $printTemplates->first();
+
+        $globalSetting = Setting::first();
+
+        return array_merge($reportData, [
+            'filterOptions'   => $filterOptions,
+            'printTemplates'  => $printTemplates,
+            'defaultTemplate' => $defaultTemplate,
+            'globalSetting'   => $globalSetting,
+        ]);
+    }
+
+    //--------------------------------------------------
+
+    /**
+     * Data for printing the Journal Book.
+     */
+    public function getJournalBookPrintData(array $filters = [], ?int $templateId = null): array
+    {
+        $reportData = $this->reportRepository->getJournalBookData($filters);
+
+        $availableTemplates = PrintTemplate::where('is_active', true)->get();
+        $template = null;
+
+        if ($templateId) {
+            $template = $availableTemplates->where('id', $templateId)->first();
+        }
+
+        $template = $template
+            ?? $availableTemplates->where('code', 'general_report')->first()
+            ?? $availableTemplates->where('is_default', true)->first()
+            ?? $availableTemplates->first();
+
+        $globalSetting = Setting::first();
+
+        return array_merge($reportData, [
+            'template'      => $template,
+            'globalSetting' => $globalSetting,
+            'printedAt'     => now(),
+        ]);
+    }
+
+    //--------------------------------------------------
+
+    /**
+     * Export the Journal Book to CSV (UTF-8 BOM for Excel).
+     */
+    public function exportJournalBookCsv(array $filters = []): StreamedResponse
+    {
+        $reportData = $this->reportRepository->getJournalBookData($filters);
+        $journals = $reportData['journals'];
+        $summary  = $reportData['summary'];
+
+        $filename = 'journal_book_' . now()->format('Y_m_d_His') . '.csv';
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            'Pragma'              => 'no-cache',
+            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
+            'Expires'             => '0',
+        ];
+
+        return response()->stream(function () use ($journals, $summary) {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            fputcsv($handle, [
+                __('Journal'),
+                __('Entry Number'),
+                __('Date'),
+                __('Account Code'),
+                __('Account Name'),
+                __('Description'),
+                __('Cost Center'),
+                __('Debit'),
+                __('Credit'),
+                __('Status'),
+            ]);
+
+            foreach ($journals as $group) {
+                foreach ($group['entries'] as $entry) {
+                    foreach ($entry->lines as $line) {
+                        fputcsv($handle, [
+                            $group['name'],
+                            $entry->entry_number,
+                            $entry->entry_date?->format('Y-m-d'),
+                            $line->account?->code,
+                            $line->account?->name,
+                            $line->description ?: $entry->narration,
+                            $line->costCenter?->name,
+                            number_format((float) $line->debit, 2, '.', ''),
+                            number_format((float) $line->credit, 2, '.', ''),
+                            $entry->status?->label(),
+                        ]);
+                    }
+                }
+
+                fputcsv($handle, [
+                    __('Total') . ' - ' . $group['name'],
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    '',
+                    number_format($group['total_debit'], 2, '.', ''),
+                    number_format($group['total_credit'], 2, '.', ''),
+                    '',
+                ]);
+            }
+
+            fputcsv($handle, []);
+            fputcsv($handle, [
+                __('Grand Total'),
+                '',
+                '',
+                '',
+                '',
+                '',
+                '',
+                number_format($summary['total_debit'], 2, '.', ''),
+                number_format($summary['total_credit'], 2, '.', ''),
+                '',
+            ]);
+
+            fclose($handle);
+        }, 200, $headers);
+    }
 }

@@ -51,6 +51,30 @@ class AccountingPermissionSeeder extends Seeder
                 'accounting.lock-dates.exceptions.revoke' => 'إلغاء وسحب استثناء الفترة المقفلة',
             ],
 
+            // 4b. إعدادات تحويل الإيرادات المقدمة
+            'accounting_deferred_revenues' => [
+                'accounting.deferred-revenues.view'    => 'عرض إعدادات تحويل الإيرادات المقدمة',
+                'accounting.deferred-revenues.create'  => 'إضافة قاعدة تحويل إيراد مقدم',
+                'accounting.deferred-revenues.edit'    => 'تعديل قاعدة تحويل إيراد مقدم',
+                'accounting.deferred-revenues.delete'  => 'حذف قاعدة تحويل إيراد مقدم',
+                'accounting.deferred-revenues.execute' => 'تنفيذ تحويل الإيرادات المقدمة إلى إيراد فعلي',
+            ],
+
+            // 4c. الأصول الثابتة والإهلاك التلقائي
+            'accounting_fixed_assets' => [
+                'accounting.fixed-assets.view'    => 'عرض سجل الأصول الثابتة وجداول الإهلاك',
+                'accounting.fixed-assets.create'  => 'إضافة وتسجيل أصل ثابت جديد',
+                'accounting.fixed-assets.edit'    => 'تعديل أو إيقاف إهلاك أصل ثابت',
+                'accounting.fixed-assets.dispose' => 'بيع أو استبعاد أصل ثابت',
+                'accounting.fixed-assets.delete'  => 'حذف أصل ثابت بدون قيود',
+            ],
+
+            // 4d. إعدادات التوجيه المحاسبي
+            'accounting_posting_rules' => [
+                'accounting.posting-rules.view' => 'عرض شاشة إعدادات التوجيه المحاسبي',
+                'accounting.posting-rules.edit' => 'تعديل وحفظ قواعد التوجيه المحاسبي',
+            ],
+
             // 5. مراكز التكلفة
             'accounting_cost_centers' => [
                 'accounting.cost-centers.view'          => 'عرض شجرة مراكز التكلفة',
@@ -127,16 +151,28 @@ class AccountingPermissionSeeder extends Seeder
 
             // 13. التقارير المالية والختامية
             'accounting_reports' => [
-                'accounting.reports.view'             => 'عرض مركز التقارير المالية',
-                'accounting.reports.general-ledger'   => 'تقرير دفتر الأستاذ العام',
-                'accounting.reports.trial-balance'    => 'تقرير ميزان المراجعة',
-                'accounting.reports.income-statement' => 'تقرير قائمة الدخل والأرباح والخسائر',
-                'accounting.reports.balance-sheet'    => 'تقرير الميزانية العمومية والمركز المالي',
-                'accounting.reports.cash-flow'        => 'تقرير قائمة التدفقات النقدية',
-                'accounting.reports.account-statement'=> 'تقرير كشف حساب تحليلي',
-                'accounting.reports.cost-center'      => 'تقرير أداء وربحية مراكز التكلفة',
-                'accounting.reports.export'           => 'تصدير التقارير المالية Excel',
-                'accounting.reports.print'            => 'طباعة التقارير المالية PDF',
+                'accounting.reports.view'                        => 'عرض مركز التقارير المالية',
+                'accounting.reports.general-ledger'              => 'تقرير دفتر الأستاذ العام',
+                'accounting.reports.account-statement'           => 'تقرير كشف حساب تحليلي',
+                'accounting.reports.trial-balance'               => 'تقرير ميزان المراجعة',
+                'accounting.reports.journal-book'                => 'تقرير دفتر اليومية',
+                'accounting.reports.income-statement'            => 'تقرير قائمة الدخل والأرباح والخسائر',
+                'accounting.reports.balance-sheet'               => 'تقرير الميزانية العمومية والمركز المالي',
+                'accounting.reports.cash-flow'                   => 'تقرير قائمة التدفقات النقدية',
+                'accounting.reports.fixed-asset-register'        => 'تقرير سجل الأصول الثابتة',
+                'accounting.reports.depreciation-schedule'       => 'تقرير جدول الإهلاك',
+                'accounting.reports.purchases-payables'          => 'تقرير المشتريات وأرصدة الموردين',
+                'accounting.reports.deferred-revenue'            => 'تقرير أرصدة الإيرادات المقدمة',
+                'accounting.reports.students-overdue'            => 'تقرير متأخرات الطلاب',
+                'accounting.reports.students-collections-by-fee' => 'تقرير التحصيل حسب نوع الرسوم',
+                'accounting.reports.students-balances'           => 'تقرير أرصدة الطلاب وأولياء الأمور',
+                'accounting.reports.students-by-payment-method'  => 'تقرير التحصيل حسب طريقة الدفع',
+                'accounting.reports.aging'                       => 'تقرير أعمار الذمم المدينة والدائنة',
+                'accounting.reports.item-card'                   => 'تقرير كارت الصنف وحركة المخزون',
+                'accounting.reports.manager-dashboard'           => 'لوحة المدير التنفيذية',
+                'accounting.reports.cost-center'                 => 'تقرير أداء وربحية مراكز التكلفة',
+                'accounting.reports.export'                      => 'تصدير التقارير المالية Excel',
+                'accounting.reports.print'                       => 'طباعة التقارير المالية PDF',
             ],
 
             // 14. سجل الرقابة وتدقيق الحسابات

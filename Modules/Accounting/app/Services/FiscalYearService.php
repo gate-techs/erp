@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Accounting\Models\FiscalYear;
 use Modules\Accounting\Repositories\Contracts\FiscalYearRepositoryInterface;
+use Modules\Accounting\Services\FinancialActionNotifier;
 
 class FiscalYearService
 {
@@ -88,11 +89,25 @@ class FiscalYearService
 
         $isClosing = $model->status === 'open';
 
-        return $this->repository->update($model, [
+        $updated = $this->repository->update($model, [
             'status' => $isClosing ? 'closed' : 'open',
             'closed_by' => $isClosing ? $userId : null,
             'closed_at' => $isClosing ? now() : null,
         ]);
+
+        app(FinancialActionNotifier::class)->notify(
+            $isClosing ? __('إغلاق سنة مالية') : __('إعادة فتح سنة مالية'),
+            [
+                'module' => 'accounting',
+                'entry_number' => $model->start_date?->format('Y-m-d') . ' -> ' . $model->end_date?->format('Y-m-d'),
+                'entity_name' => $model->entity?->translate(app()->getLocale())?->name ?? $model->entity?->code,
+                'action_date' => now()->format('Y-m-d'),
+                'performed_by' => auth()->user()?->name ?? __('System'),
+                'url' => route('accounting.fiscal-years.index'),
+            ]
+        );
+
+        return $updated;
     }
 
     //===============================
