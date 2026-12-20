@@ -36,9 +36,10 @@ class MarkExemptEmployeesPresentCommand extends Command
         $summary = $attendanceService->markExemptEmployeesPresent($date, $from, $to);
 
         $this->info(sprintf(
-            'Processed %d exempt employee(s): %d created, %d skipped (existing), %d skipped (holiday), %d skipped (off-day), %d skipped (before hire date).',
+            'Processed %d exempt employee(s): %d created, %d updated (from absent), %d skipped (existing), %d skipped (holiday), %d skipped (off-day), %d skipped (before hire date).',
             $summary['employees_count'],
             $summary['created'],
+            $summary['updated'] ?? 0,
             $summary['skipped_existing'],
             $summary['skipped_holiday'],
             $summary['skipped_off_day'],
