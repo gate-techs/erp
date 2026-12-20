@@ -62,7 +62,7 @@ class PurchaseInvoiceController extends Controller
 
                 return '<a href="' . e($showUrl) . '" class="fw-bold font-monospace text-primary">' . e($inv->invoice_number) . '</a>' . $ref;
             })
-            ->addColumn('supplier_name', fn (PurchaseInvoice $inv) => e($inv->supplier?->name ?? '—'))
+            ->addColumn('supplier_name', fn (PurchaseInvoice $inv) => e($inv->supplier?->name ?? ($inv->payment_type === 'cash' ? __('Cash Supplier') : '—')))
             ->editColumn('invoice_date', fn (PurchaseInvoice $inv) => $inv->invoice_date?->format('Y-m-d') ?? '—')
             ->addColumn('payment_type_badge', function (PurchaseInvoice $inv) {
                 return $inv->payment_type === 'cash'
@@ -155,7 +155,8 @@ class PurchaseInvoiceController extends Controller
         $validated = $request->validate([
             'entity_id' => ['required', 'integer', 'exists:entities,id'],
             'supplier_id' => [
-                'required',
+                'nullable',
+                'required_if:payment_type,credit',
                 'integer',
                 Rule::exists('inventory_suppliers', 'id')->where(fn ($q) => $q->where('entity_id', $entityId)),
             ],

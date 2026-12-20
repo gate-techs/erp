@@ -5600,5 +5600,6 @@
   "IBAN Changed": "تعديل الآيبان",
   "Job Title Changed": "تعديل المسمى الوظيفي",
   "Joined in :month": "انضم في :month",
-  "Not in previous month payroll": "غير موجود في مسير الشهر السابق"
+  "Not in previous month payroll": "غير موجود في مسير الشهر السابق",
+  "Cash Supplier": "مورد نقدي"
 }

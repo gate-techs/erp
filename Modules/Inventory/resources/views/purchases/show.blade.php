@@ -19,7 +19,7 @@
     <div>
         <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
             <span class="badge bg-label-primary font-monospace">{{ $purchase->invoice_number }}</span>
-            <span>{{ $purchase->supplier?->name }}</span>
+            <span>{{ $purchase->supplier?->name ?? ($purchase->payment_type === 'cash' ? __('Cash Supplier') : '—') }}</span>
             <span class="badge {{ $stClass }} fs-6">{{ $stLabel }}</span>
         </h4>
         <nav aria-label="breadcrumb">

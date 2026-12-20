@@ -63,10 +63,17 @@ class PurchaseInvoiceService
 
         return DB::transaction(function () use ($data, $items, $userId) {
             $entityId = (int) $data['entity_id'];
-            $supplierId = (int) $data['supplier_id'];
-            $supplier = Supplier::findOrFail($supplierId);
+            $supplierId = !empty($data['supplier_id']) ? (int) $data['supplier_id'] : null;
+            $supplier = $supplierId ? Supplier::findOrFail($supplierId) : null;
+            $supplierName = $supplier?->name ?? __('Cash Supplier');
+            $partnerType = $supplier ? Supplier::class : null;
             $userId = $userId ?? auth()->id();
             $paymentType = $data['payment_type'] ?? 'credit';
+            if ($paymentType === 'credit' && !$supplier) {
+                throw ValidationException::withMessages([
+                    'supplier_id' => [__('Supplier is required for credit purchase invoices.')],
+                ]);
+            }
             $defaultWarehouseId = !empty($data['warehouse_id']) ? (int) $data['warehouse_id'] : null;
 
             $normalizedItems = [];
@@ -187,7 +194,7 @@ class PurchaseInvoiceService
 
                     $narration = __('Purchase Invoice :number — :supplier', [
                         'number' => $invoice->invoice_number,
-                        'supplier' => $supplier->name,
+                        'supplier' => $supplierName,
                     ]);
 
                     // Group debit amounts by account (inventory default vs direct expense lines)
@@ -223,9 +230,9 @@ class PurchaseInvoiceService
                         $entryLines[] = [
                             'account_id' => $accId,
                             'cost_center_id' => $invoice->cost_center_id,
-                            'partner_id' => $supplier->id,
-                            'partner_type' => Supplier::class,
-                            'partner_name' => $supplier->name,
+                            'partner_id' => $supplier?->id,
+                            'partner_type' => $partnerType,
+                            'partner_name' => $supplierName,
                             'description' => $narration,
                             'debit' => $amt,
                             'credit' => 0,
@@ -237,9 +244,9 @@ class PurchaseInvoiceService
                     $entryLines[] = [
                         'account_id' => $creditAccountId,
                         'cost_center_id' => $invoice->cost_center_id,
-                        'partner_id' => $supplier->id,
-                        'partner_type' => Supplier::class,
-                        'partner_name' => $supplier->name,
+                        'partner_id' => $supplier?->id,
+                        'partner_type' => $partnerType,
+                        'partner_name' => $supplierName,
                         'description' => $narration,
                         'debit' => 0,
                         'credit' => $creditAmount,
@@ -250,9 +257,9 @@ class PurchaseInvoiceService
                         $entryLines[] = [
                             'account_id' => $discountRule->credit_account_id,
                             'cost_center_id' => $invoice->cost_center_id,
-                            'partner_id' => $supplier->id,
-                            'partner_type' => Supplier::class,
-                            'partner_name' => $supplier->name,
+                            'partner_id' => $supplier?->id,
+                            'partner_type' => $partnerType,
+                            'partner_name' => $supplierName,
                             'description' => __('Earned discount on :number', ['number' => $invoice->invoice_number]),
                             'debit' => 0,
                             'credit' => $discount,
@@ -278,7 +285,7 @@ class PurchaseInvoiceService
                         $discJournal = $this->resolveJournal($entityId, $discountRule->journal_id, JournalType::PURCHASE) ?? $journal;
                         $discNarration = __('Earned Purchase Discount :number — :supplier', [
                             'number' => $invoice->invoice_number,
-                            'supplier' => $supplier->name,
+                            'supplier' => $supplierName,
                         ]);
 
                         $discEntry = $this->journalEntryService->create([
@@ -294,9 +301,9 @@ class PurchaseInvoiceService
                             [
                                 'account_id' => $discountRule->debit_account_id,
                                 'cost_center_id' => $invoice->cost_center_id,
-                                'partner_id' => $supplier->id,
-                                'partner_type' => Supplier::class,
-                                'partner_name' => $supplier->name,
+                                'partner_id' => $supplier?->id,
+                                'partner_type' => $partnerType,
+                                'partner_name' => $supplierName,
                                 'description' => $discNarration,
                                 'debit' => $discount,
                                 'credit' => 0,
@@ -305,9 +312,9 @@ class PurchaseInvoiceService
                             [
                                 'account_id' => $discountRule->credit_account_id,
                                 'cost_center_id' => $invoice->cost_center_id,
-                                'partner_id' => $supplier->id,
-                                'partner_type' => Supplier::class,
-                                'partner_name' => $supplier->name,
+                                'partner_id' => $supplier?->id,
+                                'partner_type' => $partnerType,
+                                'partner_name' => $supplierName,
                                 'description' => $discNarration,
                                 'debit' => 0,
                                 'credit' => $discount,
