@@ -50,16 +50,26 @@ class SyncPurchaseItemsToInventorySeeder extends Seeder
             ->get([
                 'pii.id',
                 'pii.item_id',
+                'pii.warehouse_id',
                 'pii.description',
+                'pii.quantity',
                 'pii.unit_price',
             ]);
+
+        $defaultWarehouseId = null;
+        if (Schema::hasTable('warehouses')) {
+            $defaultWarehouseId = DB::table('warehouses')->where('code', 'WH-OUJ-STR')->value('id')
+                ?? DB::table('warehouses')->where('code', 'WH-OUJ-PUR')->value('id')
+                ?? DB::table('warehouses')->where('status', 'active')->orderBy('id')->value('id');
+        }
 
         $linked = 0;
         $alreadyLinked = 0;
         $unmatched = 0;
         $latestCostByItem = [];
+        $qtyByItemWarehouse = [];
 
-        DB::transaction(function () use ($rows, $itemLookup, &$linked, &$alreadyLinked, &$unmatched, &$latestCostByItem) {
+        DB::transaction(function () use ($rows, $itemLookup, $defaultWarehouseId, &$linked, &$alreadyLinked, &$unmatched, &$latestCostByItem, &$qtyByItemWarehouse) {
             foreach ($rows as $row) {
                 $itemId = $row->item_id ? (int) $row->item_id : null;
 
@@ -81,12 +91,51 @@ class SyncPurchaseItemsToInventorySeeder extends Seeder
                 if ($itemId && (float) $row->unit_price > 0) {
                     $latestCostByItem[$itemId] = round((float) $row->unit_price, 4);
                 }
+
+                $whId = $row->warehouse_id ?: $defaultWarehouseId;
+                if ($itemId && $whId && (float) $row->quantity > 0) {
+                    $k = $itemId . '|' . $whId;
+                    $qtyByItemWarehouse[$k] = ($qtyByItemWarehouse[$k] ?? 0.0) + (float) $row->quantity;
+                }
             }
 
             foreach ($latestCostByItem as $itemId => $cost) {
                 DB::table('items')
                     ->where('id', $itemId)
                     ->update(['cost_price' => $cost]);
+            }
+
+            $stockSynced = 0;
+            if (Schema::hasTable('item_stock') && ! empty($qtyByItemWarehouse)) {
+                $now = now();
+                foreach ($qtyByItemWarehouse as $k => $qty) {
+                    [$itemId, $whId] = explode('|', $k);
+                    $itemId = (int) $itemId;
+                    $whId = (int) $whId;
+                    $qty = round($qty, 4);
+
+                    $exists = DB::table('item_stock')
+                        ->where('item_id', $itemId)
+                        ->where('warehouse_id', $whId)
+                        ->exists();
+
+                    if ($exists) {
+                        DB::table('item_stock')
+                            ->where('item_id', $itemId)
+                            ->where('warehouse_id', $whId)
+                            ->update(['quantity' => $qty, 'updated_at' => $now]);
+                    } else {
+                        DB::table('item_stock')->insert([
+                            'item_id'      => $itemId,
+                            'warehouse_id' => $whId,
+                            'quantity'     => $qty,
+                            'created_at'   => $now,
+                            'updated_at'   => $now,
+                        ]);
+                    }
+                    $stockSynced++;
+                }
+                $this->command?->line(" - item_stock rows synced: {$stockSynced}");
             }
         });
 
