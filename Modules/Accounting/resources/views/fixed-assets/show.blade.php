@@ -32,6 +32,13 @@
             {{ __('Back') }}
         </a>
 
+        @can('accounting.fixed-assets.edit')
+            <a href="{{ route('accounting.fixed-assets.edit', $fixedAsset->id) }}" class="btn btn-outline-primary btn-sm">
+                <i class="icon-base bx bx-edit-alt me-1"></i>
+                {{ __('Edit') }}
+            </a>
+        @endcan
+
         @if(in_array($fixedAsset->status->value, ['active', 'paused'], true))
             @can('accounting.fixed-assets.edit')
                 <form method="POST" action="{{ route('accounting.fixed-assets.toggle-pause', $fixedAsset->id) }}" class="m-0">

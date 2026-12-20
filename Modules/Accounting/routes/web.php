@@ -120,6 +120,10 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
             ->name('store')->middleware('permission:accounting.fixed-assets.create');
         Route::get('/{fixedAsset}', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'show'])
             ->whereNumber('fixedAsset')->name('show')->middleware('permission:accounting.fixed-assets.view');
+        Route::get('/{fixedAsset}/edit', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'edit'])
+            ->whereNumber('fixedAsset')->name('edit')->middleware('permission:accounting.fixed-assets.edit');
+        Route::put('/{fixedAsset}', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'update'])
+            ->whereNumber('fixedAsset')->name('update')->middleware('permission:accounting.fixed-assets.edit');
         Route::post('/{fixedAsset}/toggle-pause', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'togglePause'])
             ->whereNumber('fixedAsset')->name('toggle-pause')->middleware('permission:accounting.fixed-assets.edit');
         Route::post('/{fixedAsset}/dispose', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'dispose'])

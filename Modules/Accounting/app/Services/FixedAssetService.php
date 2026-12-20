@@ -123,6 +123,9 @@ class FixedAssetService
                     'code' => $asset->asset_code,
                     'name' => $asset->name,
                 ]);
+                if (!empty(trim((string) ($asset->notes ?? '')))) {
+                    $narration .= ' | ' . trim((string) $asset->notes);
+                }
 
                 $entry = $this->journalEntryService->create([
                     'entity_id' => $asset->entity_id,
@@ -204,6 +207,68 @@ class FixedAssetService
         $this->repository->insertDepreciationSchedule($rows);
     }
 
+    public function updateAsset(FixedAsset $asset, array $data, ?int $userId = null): FixedAsset
+    {
+        return DB::transaction(function () use ($asset, $data, $userId) {
+            $userId = $userId ?? auth()->id();
+            $hasPostedDep = $asset->depreciations()
+                ->whereIn('status', ['posted', 'draft'])
+                ->exists();
+
+            $payload = [
+                'asset_code' => $data['asset_code'] ?? $asset->asset_code,
+                'name' => $data['name'] ?? $asset->name,
+                'serial_number' => $data['serial_number'] ?? null,
+                'cost_center_id' => !empty($data['cost_center_id']) ? (int) $data['cost_center_id'] : null,
+                'journal_id' => !empty($data['journal_id']) ? (int) $data['journal_id'] : $asset->journal_id,
+                'execution_mode' => $data['execution_mode'] ?? $asset->execution_mode,
+                'notes' => $data['notes'] ?? null,
+                'updated_by' => $userId,
+            ];
+
+            $rebuildSchedule = false;
+            if (!$hasPostedDep && $asset->status->value !== 'disposed') {
+                $newCost = isset($data['purchase_cost']) ? round((float) $data['purchase_cost'], 4) : (float) $asset->purchase_cost;
+                $newSalvage = isset($data['salvage_value']) ? round((float) $data['salvage_value'], 4) : (float) $asset->salvage_value;
+                $newOpening = isset($data['opening_accumulated_depreciation']) ? round((float) $data['opening_accumulated_depreciation'], 4) : (float) $asset->opening_accumulated_depreciation;
+                $newLife = isset($data['useful_life_months']) ? (int) $data['useful_life_months'] : (int) $asset->useful_life_months;
+                $newStart = $data['depreciation_start_date'] ?? $asset->depreciation_start_date?->toDateString();
+
+                $financialChanged =
+                    $newCost !== (float) $asset->purchase_cost ||
+                    $newSalvage !== (float) $asset->salvage_value ||
+                    $newOpening !== (float) $asset->opening_accumulated_depreciation ||
+                    $newLife !== (int) $asset->useful_life_months ||
+                    $newStart !== $asset->depreciation_start_date?->toDateString();
+
+                $payload = array_merge($payload, [
+                    'asset_account_id' => !empty($data['asset_account_id']) ? (int) $data['asset_account_id'] : $asset->asset_account_id,
+                    'accumulated_depreciation_account_id' => !empty($data['accumulated_depreciation_account_id']) ? (int) $data['accumulated_depreciation_account_id'] : $asset->accumulated_depreciation_account_id,
+                    'depreciation_expense_account_id' => !empty($data['depreciation_expense_account_id']) ? (int) $data['depreciation_expense_account_id'] : $asset->depreciation_expense_account_id,
+                    'purchase_date' => $data['purchase_date'] ?? $asset->purchase_date?->toDateString(),
+                    'depreciation_start_date' => $newStart,
+                    'purchase_cost' => $newCost,
+                    'salvage_value' => $newSalvage,
+                    'opening_accumulated_depreciation' => $newOpening,
+                    'accumulated_depreciation' => $newOpening,
+                    'useful_life_months' => $newLife,
+                ]);
+
+                $rebuildSchedule = $financialChanged;
+            }
+
+            $asset->update($payload);
+            $asset->refresh();
+
+            if ($rebuildSchedule) {
+                $asset->depreciations()->where('status', 'pending')->delete();
+                $this->buildSchedule($asset);
+            }
+
+            return $asset->fresh();
+        });
+    }
+
     public function togglePause(FixedAsset $asset, ?int $userId = null): FixedAsset
     {
         if (!in_array($asset->status, [FixedAssetStatus::ACTIVE, FixedAssetStatus::PAUSED], true)) {
@@ -281,6 +346,9 @@ class FixedAssetService
                 'num' => $line->period_number,
                 'total' => $asset->useful_life_months,
             ]);
+            if (!empty(trim((string) ($asset->notes ?? '')))) {
+                $narration .= ' | ' . trim((string) $asset->notes);
+            }
 
             $entry = $this->journalEntryService->create([
                 'entity_id' => $asset->entity_id,
@@ -371,6 +439,10 @@ class FixedAssetService
                 'code' => $asset->asset_code,
                 'name' => $asset->name,
             ]);
+            $disposalNoteText = trim((string) ($data['disposal_notes'] ?? $asset->notes ?? ''));
+            if ($disposalNoteText !== '') {
+                $narration .= ' | ' . $disposalNoteText;
+            }
 
             $lines = [];
             $order = 1;
