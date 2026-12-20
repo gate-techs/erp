@@ -411,7 +411,12 @@
         @else
             {{-- Monthly Payroll Sheet Rows --}}
             @forelse($records as $index => $row)
-                <tr>
+                @php
+                    $changeFlags = $row->change_flags ?? [];
+                    $changeHighlights = $row->change_highlights ?? [];
+                    $rowBg = !empty($changeFlags['new']) ? 'background-color: #f0fdf4;' : (!empty($changeFlags) ? 'background-color: #fffbeb;' : '');
+                @endphp
+                <tr style="{{ $rowBg }}">
                     @if(!empty($selectedColumns['index']))
                         <td style="text-align: center; color: #64748b;">{{ $index + 1 }}</td>
                     @endif
@@ -421,8 +426,17 @@
                     @if(!empty($selectedColumns['employee']))
                         <td><strong>{{ $row->employee->name ?? '-' }}</strong></td>
                     @endif
+                    @if(!empty($selectedColumns['changes']))
+                        <td style="text-align: center; font-weight: 700; font-size: 9px;">
+                            @if(!empty($changeFlags))
+                                {{ implode(', ', array_column($changeFlags, 'code')) }}
+                            @else
+                                -
+                            @endif
+                        </td>
+                    @endif
                     @if(!empty($selectedColumns['job_title']))
-                        <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
+                        <td style="{{ isset($changeHighlights['job_title']) ? 'font-weight: 700; color: #1d4ed8;' : '' }}">{{ $row->employee->jobTitle->name ?? '-' }}</td>
                     @endif
                     @if(!empty($selectedColumns['department']))
                         <td>{{ $row->employee->department->name ?? '-' }}</td>
@@ -431,13 +445,13 @@
                         <td>{{ $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-') }}</td>
                     @endif
                     @if(!empty($selectedColumns['iban']))
-                        <td style="text-align: center; font-family: monospace; direction: ltr;">{{ $row->iban ?: ($row->employee->iban ?? '-') }}</td>
+                        <td style="text-align: center; font-family: monospace; direction: ltr; {{ isset($changeHighlights['iban']) ? 'font-weight: 700; color: #0369a1;' : '' }}">{{ $row->iban ?: ($row->employee->iban ?? '-') }}</td>
                     @endif
                     @if(!empty($selectedColumns['hire_date']))
                         <td style="text-align: center; font-family: monospace; direction: ltr;">{{ $row->employee?->hire_date ? \Carbon\Carbon::parse($row->employee->hire_date)->format('Y-m-d') : '-' }}</td>
                     @endif
                     @if(!empty($selectedColumns['basic_salary']))
-                        <td style="text-align: center;">{{ number_format($row->basic_salary, 2) }}</td>
+                        <td style="text-align: center; {{ isset($changeHighlights['basic_salary']) ? 'font-weight: 700; color: #b45309;' : '' }}">{{ number_format($row->basic_salary, 2) }}</td>
                     @endif
                     @if(!empty($selectedColumns['allowances']))
                         <td style="text-align: center; color: #0284c7;">{{ number_format($row->allowances_amount, 2) }}</td>

@@ -5592,10 +5592,13 @@
   "Students:": "الطلاب:",
   "Fee": "الرسوم",
   "Payments:": "الدفعات:",
-  "API Roles": "أدوار الـ API",
-  "Select API Roles...": "اختر أدوار الـ API...",
-  "Head Office": "المقر الرئيسي",
-  "Head Office Payroll - :month": "مسير رواتب المقر الرئيسي - :month",
-  "Assign this employee to the Head Office instead of a branch. Head Office employees are automatically excluded from overtime calculation in payroll.": "تعيين هذا الموظف في المقر الرئيسي بدلاً من فرع. يُستثنى موظفو المقر الرئيسي تلقائياً من احتساب الوقت الإضافي في الرواتب.",
-  "Permission Applied": "طلب إذن / إجازة قصيرة"
+  "Permission Applied": "طلب إذن / إجازة قصيرة",
+  "Changes": "التغييرات",
+  "Changes Legend": "دليل ألوان ورموز التغييرات",
+  "New Joiner": "موظف جديد",
+  "Salary Changed": "تعديل الراتب",
+  "IBAN Changed": "تعديل الآيبان",
+  "Job Title Changed": "تعديل المسمى الوظيفي",
+  "Joined in :month": "انضم في :month",
+  "Not in previous month payroll": "غير موجود في مسير الشهر السابق"
 }

@@ -3,6 +3,8 @@
 namespace Modules\HR\Services;
 
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Modules\AuditLog\Models\ActivityLog;
 use Modules\HR\Enums\LoanStatus;
 use Modules\HR\Enums\LoanType;
 use Modules\HR\Enums\PayrollPaymentStatus;
@@ -12,6 +14,7 @@ use Modules\HR\Enums\RewardStatus;
 use Modules\HR\Models\Department;
 use Modules\HR\Models\Employee;
 use Modules\HR\Models\Payroll;
+use Modules\HR\Models\PayrollItem;
 use Modules\HR\Repositories\Contracts\PayrollReportRepositoryInterface;
 use Modules\Nursery\Models\NurseryBranch;
 use Modules\Settings\Models\PrintTemplate;
@@ -366,6 +369,12 @@ class PayrollReportService
                 'class'   => '',
                 'width'   => 'auto',
             ],
+            'changes' => [
+                'label'   => __('Changes'),
+                'default' => true,
+                'class'   => 'text-center',
+                'width'   => '120px',
+            ],
             'job_title' => [
                 'label'   => __('Job Description'),
                 'default' => true,
@@ -547,6 +556,7 @@ class PayrollReportService
         } else {
             // Default: 'payroll_sheet'
             $records = $this->reportRepository->getPayrollSheetPaginated($filters, $perPage);
+            $this->attachChangeIndicators($records->getCollection());
             $kpis    = $this->reportRepository->getPayrollSheetKPIs($filters);
         }
 
@@ -627,6 +637,7 @@ class PayrollReportService
             $kpis    = $this->reportRepository->getEosProvisionsKPIs($filters);
         } else {
             $records = $this->reportRepository->getPayrollSheetRecords($filters);
+            $this->attachChangeIndicators($records);
             $kpis    = $this->reportRepository->getPayrollSheetKPIs($filters);
         }
 
@@ -868,11 +879,13 @@ class PayrollReportService
             } else {
                 // Payroll Sheet
                 $records = $this->reportRepository->getPayrollSheetRecords($filters);
+                $this->attachChangeIndicators($records);
                 foreach ($records as $index => $row) {
                     $dataRow = [];
                     if (!empty($selectedColumns['index'])) $dataRow[] = $index + 1;
                     if (!empty($selectedColumns['code'])) $dataRow[] = $row->employee->employee_code ?? '-';
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee->name ?? '-';
+                    if (!empty($selectedColumns['changes'])) $dataRow[] = $row->change_codes ?: '-';
                     if (!empty($selectedColumns['job_title'])) $dataRow[] = $row->employee->jobTitle->name ?? '-';
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
                     if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-');
@@ -898,5 +911,181 @@ class PayrollReportService
 
             fclose($output);
         }, 200, $headers);
+    }
+
+    /**
+     * Attach change indicators (NEW, SAL, IBAN, JOB) to payroll sheet items
+     * by comparing with the previous month's payroll snapshot and Employee audit logs.
+     */
+    protected function attachChangeIndicators(Collection $items): void
+    {
+        if ($items->isEmpty()) {
+            return;
+        }
+
+        $employeeIds = $items->pluck('employee_id')->filter()->unique()->values()->all();
+        $months = $items->map(fn ($item) => $item->payroll?->payroll_month)->filter()->unique()->values();
+
+        // Map previous month payroll items: [$month][$employee_id] => PayrollItem
+        $prevMonthItems = [];
+        $hasPrevMonthPayroll = [];
+        $auditChangesByMonth = [];
+
+        foreach ($months as $month) {
+            if (!preg_match('/^\d{4}-\d{2}$/', $month)) {
+                continue;
+            }
+            $monthCarbon = Carbon::createFromFormat('Y-m', $month);
+            $prevMonth = $monthCarbon->copy()->subMonth()->format('Y-m');
+
+            $prevPayrollIds = Payroll::where('payroll_month', $prevMonth)
+                ->where('status', '!=', PayrollStatus::CANCELLED->value)
+                ->pluck('id');
+
+            $hasPrevMonthPayroll[$month] = $prevPayrollIds->isNotEmpty();
+
+            if ($prevPayrollIds->isNotEmpty() && !empty($employeeIds)) {
+                $prevItems = PayrollItem::whereIn('payroll_id', $prevPayrollIds)
+                    ->whereIn('employee_id', $employeeIds)
+                    ->orderBy('id', 'desc')
+                    ->get();
+
+                foreach ($prevItems as $pi) {
+                    if (!isset($prevMonthItems[$month][$pi->employee_id])) {
+                        $prevMonthItems[$month][$pi->employee_id] = $pi;
+                    }
+                }
+            }
+
+            // Read Employee audit logs within this payroll month for job_title_id, basic_salary, iban changes
+            $monthStart = $monthCarbon->copy()->startOfMonth()->startOfDay();
+            $monthEnd   = $monthCarbon->copy()->endOfMonth()->endOfDay();
+            $auditChangesByMonth[$month] = [];
+
+            if (!empty($employeeIds)) {
+                try {
+                    $logs = ActivityLog::where('subject_type', Employee::class)
+                        ->whereIn('subject_id', $employeeIds)
+                        ->where('event', 'updated')
+                        ->whereBetween('created_at', [$monthStart, $monthEnd])
+                        ->orderBy('id', 'asc')
+                        ->get();
+
+                    foreach ($logs as $log) {
+                        $props = $log->properties ? $log->properties->toArray() : [];
+                        $attrs = $props['attributes'] ?? [];
+                        $old   = $props['old'] ?? [];
+                        $empId = (int) $log->subject_id;
+
+                        foreach (['basic_salary', 'iban', 'job_title_id'] as $field) {
+                            if (array_key_exists($field, $attrs)) {
+                                $oldVal = $old[$field] ?? null;
+                                $newVal = $attrs[$field] ?? null;
+                                if ((string) $oldVal !== (string) $newVal) {
+                                    $auditChangesByMonth[$month][$empId][$field] = [
+                                        'old' => $oldVal,
+                                        'new' => $newVal,
+                                    ];
+                                }
+                            }
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // Gracefully skip audit log comparison if unavailable
+                }
+            }
+        }
+
+        foreach ($items as $item) {
+            $flags = [];
+            $fieldHighlights = [];
+            $month = $item->payroll?->payroll_month;
+            $emp = $item->employee;
+            $empId = (int) $item->employee_id;
+
+            if ($month && preg_match('/^\d{4}-\d{2}$/', $month)) {
+                $prev = $prevMonthItems[$month][$empId] ?? null;
+                $audits = $auditChangesByMonth[$month][$empId] ?? [];
+
+                // 1. NEW: hired in this payroll month, or absent from an existing previous month payroll
+                $hireMonth = $emp?->hire_date ? Carbon::parse($emp->hire_date)->format('Y-m') : null;
+                $isNewByHireDate = ($hireMonth === $month);
+                $isNewByPayroll = (!empty($hasPrevMonthPayroll[$month]) && !$prev);
+                if ($isNewByHireDate || $isNewByPayroll) {
+                    $flags['new'] = [
+                        'code'  => 'NEW',
+                        'label' => __('New Joiner'),
+                        'class' => 'bg-label-success',
+                        'title' => $isNewByHireDate
+                            ? __('Joined in :month', ['month' => $month]) . ' (' . $emp->hire_date->format('Y-m-d') . ')'
+                            : __('Not in previous month payroll'),
+                    ];
+                }
+
+                // 2. SAL: basic salary changed vs previous month payroll or via audit log
+                $salOld = null;
+                $salNew = (float) $item->basic_salary;
+                $salChanged = false;
+                if ($prev && round((float) $prev->basic_salary, 2) !== round($salNew, 2)) {
+                    $salChanged = true;
+                    $salOld = number_format((float) $prev->basic_salary, 2);
+                } elseif (isset($audits['basic_salary'])) {
+                    $salChanged = true;
+                    $salOld = $audits['basic_salary']['old'] !== null ? number_format((float) $audits['basic_salary']['old'], 2) : '-';
+                    $salNew = $audits['basic_salary']['new'] !== null ? (float) $audits['basic_salary']['new'] : $salNew;
+                }
+                if ($salChanged && empty($flags['new'])) {
+                    $tip = __('Salary Changed') . ($salOld !== null ? ": {$salOld} → " . number_format($salNew, 2) : '');
+                    $flags['salary'] = [
+                        'code'  => 'SAL',
+                        'label' => __('Salary Changed'),
+                        'class' => 'bg-label-warning',
+                        'title' => $tip,
+                    ];
+                    $fieldHighlights['basic_salary'] = $tip;
+                }
+
+                // 3. IBAN: IBAN changed vs previous month payroll or via audit log
+                $curIban = trim((string) ($item->iban ?: ($emp?->iban ?? '')));
+                $ibanChanged = false;
+                $ibanOld = null;
+                if ($prev) {
+                    $prevIban = trim((string) ($prev->iban ?? ''));
+                    if ($prevIban !== $curIban && ($prevIban !== '' || $curIban !== '')) {
+                        $ibanChanged = true;
+                        $ibanOld = $prevIban !== '' ? $prevIban : '-';
+                    }
+                } elseif (isset($audits['iban'])) {
+                    $ibanChanged = true;
+                    $ibanOld = !empty($audits['iban']['old']) ? (string) $audits['iban']['old'] : '-';
+                }
+                if ($ibanChanged && empty($flags['new'])) {
+                    $tip = __('IBAN Changed') . ($ibanOld !== null ? ": {$ibanOld} → " . ($curIban ?: '-') : '');
+                    $flags['iban'] = [
+                        'code'  => 'IBAN',
+                        'label' => __('IBAN Changed'),
+                        'class' => 'bg-label-info',
+                        'title' => $tip,
+                    ];
+                    $fieldHighlights['iban'] = $tip;
+                }
+
+                // 4. JOB: Job Title changed in this month (via audit log)
+                if (isset($audits['job_title_id']) && empty($flags['new'])) {
+                    $tip = __('Job Title Changed');
+                    $flags['job_title'] = [
+                        'code'  => 'JOB',
+                        'label' => __('Job Title Changed'),
+                        'class' => 'bg-label-primary',
+                        'title' => $tip,
+                    ];
+                    $fieldHighlights['job_title'] = $tip;
+                }
+            }
+
+            $item->setAttribute('change_flags', $flags);
+            $item->setAttribute('change_highlights', $fieldHighlights);
+            $item->setAttribute('change_codes', implode(', ', array_column($flags, 'code')));
+        }
     }
 }
