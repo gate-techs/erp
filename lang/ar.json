@@ -5601,5 +5601,12 @@
   "Job Title Changed": "تعديل المسمى الوظيفي",
   "Joined in :month": "انضم في :month",
   "Not in previous month payroll": "غير موجود في مسير الشهر السابق",
-  "Cash Supplier": "مورد نقدي"
+  "Cash Supplier": "مورد نقدي",
+  "Edit Fixed Asset": "تعديل الأصل الثابت",
+  "Fixed asset updated successfully.": "تم تحديث الأصل الثابت بنجاح.",
+  "Financial fields and accounts are locked because this asset already has posted depreciation entries or has been disposed. You can still update the name, code, serial number, cost center, execution mode, and notes.": "الحقول المالية والحسابات مقفولة لأن هذا الأصل لديه بالفعل قيود إهلاك مرحّلة أو تم استبعاده. لا يزال بإمكانك تعديل الاسم، الكود، الرقم التسلسلي، مركز التكلفة، وضع التنفيذ، والملاحظات.",
+  "Notes / Journal Narration": "الملاحظات / بيان القيد",
+  "Written here will appear in the asset journal entry narration...": "ما يُكتب هنا سيظهر تلقائياً في بيان قيد الأصل...",
+  "Financial & Depreciation Settings": "الإعدادات المالية والإهلاك",
+  "Save Changes": "حفظ التغييرات"
 }
