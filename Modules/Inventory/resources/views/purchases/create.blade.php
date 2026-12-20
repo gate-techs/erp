@@ -74,8 +74,8 @@
                         <input type="text" name="supplier_invoice_number" class="form-control" value="{{ old('supplier_invoice_number') }}">
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label fw-semibold">{{ __('Supplier') }} <span class="text-danger">*</span></label>
-                        <select name="supplier_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('Select Supplier') }}" required>
+                        <label class="form-label fw-semibold">{{ __('Supplier') }} <span class="text-danger" id="pi_supplier_required_mark">*</span></label>
+                        <select name="supplier_id" id="pi_supplier_id" class="form-select select2" data-control="select2" data-allow-clear="true" data-placeholder="{{ __('Select Supplier') }}" required>
                             <option value="">{{ __('Select Supplier') }}</option>
                             @foreach($suppliers as $sup)
                                 <option value="{{ $sup->id }}" @selected(old('supplier_id') == $sup->id)>{{ $sup->code }} — {{ $sup->name }}</option>
@@ -225,10 +225,15 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         function syncPaymentType() {
-            if ($('#pi_payment_type').val() === 'cash') {
+            const isCash = $('#pi_payment_type').val() === 'cash';
+            if (isCash) {
                 $('#pi_cash_account_wrapper').removeClass('d-none');
+                $('#pi_supplier_id').prop('required', false);
+                $('#pi_supplier_required_mark').addClass('d-none');
             } else {
                 $('#pi_cash_account_wrapper').addClass('d-none');
+                $('#pi_supplier_id').prop('required', true);
+                $('#pi_supplier_required_mark').removeClass('d-none');
             }
         }
         $('#pi_payment_type').on('change', syncPaymentType);
