@@ -51,32 +51,33 @@ return new class extends Migration
             FROM `entity_translations`
         ");
 
-        // 3. hr_branches -> nursery_branches
-        $this->createViewIfNotBaseTable('hr_branches', 'nursery_branches', "
+        // 3. hr_branches -> nurseries (branches where parent_id IS NOT NULL)
+        $this->createViewIfNotBaseTable('hr_branches', 'nurseries', "
             SELECT
                 `id`,
-                `nursery_id` AS `company_id`,
+                `parent_id` AS `company_id`,
                 'nursery' AS `source_type`,
                 `id` AS `source_id`,
-                `phone`,
-                CASE WHEN `status` = 'active' THEN 1 ELSE 0 END AS `is_active`,
+                `whatsapp_number` AS `phone`,
+                CASE WHEN `status` = 1 THEN 1 ELSE 0 END AS `is_active`,
                 `created_at`,
                 `updated_at`,
                 `deleted_at`
-            FROM `nursery_branches`
+            FROM `nurseries`
+            WHERE `parent_id` IS NOT NULL
         ");
 
-        // 4. hr_branch_translations -> nursery_branch_translations
-        $this->createViewIfNotBaseTable('hr_branch_translations', 'nursery_branch_translations', "
+        // 4. hr_branch_translations -> nursery_translations
+        $this->createViewIfNotBaseTable('hr_branch_translations', 'nursery_translations', "
             SELECT
                 `id`,
-                `nursery_branch_id` AS `branch_id`,
+                `nursery_id` AS `branch_id`,
                 `locale`,
-                `name`,
-                `address`,
-                NULL AS `created_at`,
-                NULL AS `updated_at`
-            FROM `nursery_branch_translations`
+                COALESCE(`name`, `title`) AS `name`,
+                NULL AS `address`,
+                `created_at`,
+                `updated_at`
+            FROM `nursery_translations`
         ");
 
         // 5. Refresh hr_departments view to include company_id for legacy Astro HR department queries
