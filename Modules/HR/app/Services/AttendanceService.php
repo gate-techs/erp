@@ -879,6 +879,7 @@ class AttendanceService
 
         $summary = [
             'created'           => 0,
+            'updated'           => 0,
             'skipped_existing'  => 0,
             'skipped_holiday'   => 0,
             'skipped_off_day'   => 0,
@@ -904,12 +905,12 @@ class AttendanceService
             })
             ->get();
 
-        // Preload existing attendance keys (including soft-deleted to respect unique constraint)
-        $existingKeys = Attendance::withTrashed()
+        // Preload existing attendance records (including soft-deleted to respect unique constraint)
+        $existingRecords = Attendance::withTrashed()
             ->whereIn('employee_id', $employees->pluck('id'))
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
-            ->get(['employee_id', 'date'])
-            ->mapWithKeys(fn ($a) => [$a->employee_id . '|' . Carbon::parse($a->date)->toDateString() => true]);
+            ->get()
+            ->keyBy(fn ($a) => $a->employee_id . '|' . Carbon::parse($a->date)->toDateString());
 
         foreach ($period as $currentDate) {
             $dateStr   = $currentDate->toDateString();
@@ -922,10 +923,24 @@ class AttendanceService
                     continue;
                 }
 
-                // 2. Skip if an attendance record already exists (preserve HR manual edits / leaves)
-                if (isset($existingKeys[$employee->id . '|' . $dateStr])) {
-                    $summary['skipped_existing']++;
-                    continue;
+                // 2. Check existing attendance record (preserve HR manual edits, leaves, and real punches;
+                //    convert auto/blank 'absent' records with no punch to Present for exempt employees)
+                $recordKey = $employee->id . '|' . $dateStr;
+                $existingRecord = $existingRecords->get($recordKey);
+                if ($existingRecord) {
+                    $existingStatus = $existingRecord->status instanceof \BackedEnum
+                        ? $existingRecord->status->value
+                        : (string) $existingRecord->status;
+                    $canConvertAbsent = !$existingRecord->trashed()
+                        && $existingStatus === AttendanceStatus::ABSENT->value
+                        && empty($existingRecord->check_in)
+                        && empty($existingRecord->check_out)
+                        && !$existingRecord->is_manual_adjusted;
+
+                    if (!$canConvertAbsent) {
+                        $summary['skipped_existing']++;
+                        continue;
+                    }
                 }
 
                 // 3. Skip if Official Holiday applies to this employee's branch
@@ -950,16 +965,14 @@ class AttendanceService
                     continue;
                 }
 
-                // 5. Resolve Shift & Working Hours
+                // 5. Resolve Shift & Working Hours (default 06:45 - 13:45 / 7h for exempt staff without shift)
                 $shift         = $scheduleDay?->shift ?? $employee->shift;
-                $checkIn       = $shift?->start_time ?? '08:00:00';
-                $checkOut      = $shift?->end_time ?? '16:00:00';
-                $requiredHours = (float) ($shift?->total_hours ?? $employee->daily_working_hours ?? 8.0);
+                $checkIn       = $shift?->start_time ?? '06:45:00';
+                $checkOut      = $shift?->end_time ?? '13:45:00';
+                $requiredHours = (float) ($shift?->total_hours ?? $employee->daily_working_hours ?? 7.0);
 
-                Attendance::create([
-                    'employee_id'         => $employee->id,
+                $payload = [
                     'shift_id'            => $shift?->id,
-                    'date'                => $dateStr,
                     'check_in'            => $checkIn,
                     'check_out'           => $checkOut,
                     'total_working_hours' => $requiredHours,
@@ -972,11 +985,20 @@ class AttendanceService
                     'check_out_source'    => AttendanceSource::AUTO_EXEMPT->value,
                     'is_manual_adjusted'  => false,
                     'adjustment_reason'   => __('Auto-marked present (Attendance Exempt)'),
-                    'created_by'          => Auth::id(),
-                ]);
+                ];
 
-                $existingKeys[$employee->id . '|' . $dateStr] = true;
-                $summary['created']++;
+                if ($existingRecord) {
+                    $existingRecord->update($payload);
+                    $summary['updated']++;
+                } else {
+                    $created = Attendance::create(array_merge($payload, [
+                        'employee_id' => $employee->id,
+                        'date'        => $dateStr,
+                        'created_by'  => Auth::id(),
+                    ]));
+                    $existingRecords->put($recordKey, $created);
+                    $summary['created']++;
+                }
             }
         }
 
