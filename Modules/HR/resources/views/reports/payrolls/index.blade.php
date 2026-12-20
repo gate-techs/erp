@@ -544,6 +544,17 @@
                 @endif
             </div>
         @endif
+        @if($reportType === 'payroll_sheet')
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 border-bottom bg-light-subtle small">
+                <span class="fw-semibold text-muted"><i class="bx bx-git-compare me-1"></i> {{ __('Changes Legend') }}:</span>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge bg-label-success">NEW</span> <span class="text-muted me-2">{{ __('New Joiner') }}</span>
+                    <span class="badge bg-label-warning">SAL</span> <span class="text-muted me-2">{{ __('Salary Changed') }}</span>
+                    <span class="badge bg-label-info">IBAN</span> <span class="text-muted me-2">{{ __('IBAN Changed') }}</span>
+                    <span class="badge bg-label-primary">JOB</span> <span class="text-muted">{{ __('Job Title Changed') }}</span>
+                </div>
+            </div>
+        @endif
         <div class="table-responsive {{ $reportType === 'deductions_penalties' ? '' : 'text-nowrap' }}">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -1100,7 +1111,17 @@
                     @else
                         {{-- 4. Monthly Payroll Sheet --}}
                         @forelse($records as $index => $row)
-                            <tr>
+                            @php
+                                $changeFlags = $row->change_flags ?? [];
+                                $changeHighlights = $row->change_highlights ?? [];
+                                $rowClass = '';
+                                if (!empty($changeFlags['new'])) {
+                                    $rowClass = 'table-success';
+                                } elseif (!empty($changeFlags)) {
+                                    $rowClass = 'table-warning';
+                                }
+                            @endphp
+                            <tr class="{{ $rowClass }}" style="--bs-table-bg-state: {{ !empty($changeFlags['new']) ? 'rgba(113, 221, 55, 0.08)' : (!empty($changeFlags) ? 'rgba(255, 171, 0, 0.08)' : 'transparent') }};">
                                 @if(!empty($selectedColumns['index']))
                                     <td class="text-center text-muted small">
                                         {{ method_exists($records, 'firstItem') ? ($records->firstItem() + $index) : ($index + 1) }}
@@ -1114,8 +1135,21 @@
                                         <div class="fw-semibold text-dark">{{ $row->employee->name ?? '-' }}</div>
                                     </td>
                                 @endif
+                                @if(!empty($selectedColumns['changes']))
+                                    <td class="text-center">
+                                        @if(!empty($changeFlags))
+                                            <div class="d-inline-flex flex-wrap justify-content-center gap-1">
+                                                @foreach($changeFlags as $flag)
+                                                    <span class="badge {{ $flag['class'] }}" title="{{ $flag['title'] }}">{{ $flag['code'] }}</span>
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <span class="text-muted small">-</span>
+                                        @endif
+                                    </td>
+                                @endif
                                 @if(!empty($selectedColumns['job_title']))
-                                    <td>{{ $row->employee->jobTitle->name ?? '-' }}</td>
+                                    <td class="{{ isset($changeHighlights['job_title']) ? 'fw-semibold text-primary' : '' }}" title="{{ $changeHighlights['job_title'] ?? '' }}">{{ $row->employee->jobTitle->name ?? '-' }}</td>
                                 @endif
                                 @if(!empty($selectedColumns['department']))
                                     <td>{{ $row->employee->department->name ?? '-' }}</td>
@@ -1124,7 +1158,7 @@
                                     <td>{{ $row->employee->primaryBranch->name ?? '-' }}</td>
                                 @endif
                                 @if(!empty($selectedColumns['basic_salary']))
-                                    <td class="text-center font-monospace">{{ number_format($row->basic_salary, 2) }}</td>
+                                    <td class="text-center font-monospace {{ isset($changeHighlights['basic_salary']) ? 'fw-bold text-warning' : '' }}" title="{{ $changeHighlights['basic_salary'] ?? '' }}">{{ number_format($row->basic_salary, 2) }}</td>
                                 @endif
                                 @if(!empty($selectedColumns['allowances']))
                                     <td class="text-center font-monospace text-info">{{ number_format($row->allowances_amount, 2) }}</td>
