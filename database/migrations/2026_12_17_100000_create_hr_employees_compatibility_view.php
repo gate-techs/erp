@@ -63,6 +63,7 @@ return new class extends Migration
                 `basic_salary` AS `base_salary`,
                 `daily_working_hours` AS `hours_per_day`,
                 `status`,
+                CASE WHEN `status` = 'active' THEN 1 ELSE 0 END AS `is_active`,
                 `created_at`,
                 `updated_at`,
                 `deleted_at`
