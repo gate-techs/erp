@@ -521,8 +521,8 @@
                     </div>
 
                     <!-- Primary Branch -->
-                    <div class="col-12 col-md-6 {{ $isHeadOffice ? 'd-none' : '' }}" id="primaryBranchWrapper">
-                        <label class="form-label small fw-semibold mb-1">{{ __('Primary Branch') }} <span class="text-danger">*</span></label>
+                    <div class="col-12 col-md-6" id="primaryBranchWrapper">
+                        <label class="form-label small fw-semibold mb-1">{{ __('Primary Branch') }} <span class="text-danger {{ $isHeadOffice ? 'd-none' : '' }}" id="primaryBranchRequiredMark">*</span></label>
                         <select name="primary_branch_id" id="primary_branch_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('Select Primary Branch...') }}" {{ $isHeadOffice ? 'disabled' : 'required' }}>
                             <option value=""></option>
                             @foreach ($branches as $branch)
@@ -535,7 +535,7 @@
                     </div>
 
                     <!-- Assigned Additional Branches -->
-                    <div class="col-12 col-md-6" id="additionalBranchesWrapper">
+                    <div class="col-12 col-md-6">
                         <label class="form-label small mb-1">{{ __('Assigned Branches (Additional)') }}</label>
                         <select name="branches[]" class="form-select select2" data-control="select2" multiple data-placeholder="{{ __('Select additional branches...') }}">
                             @foreach ($branches as $branch)
@@ -1371,35 +1371,30 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Head Office toggle handler
+    // Head Office toggle handler (keeps original branches row layout intact)
     const headOfficeSwitch = document.getElementById('isHeadOfficeSwitch');
-    const primaryBranchWrapper = document.getElementById('primaryBranchWrapper');
     const primaryBranchSelect = document.getElementById('primary_branch_id');
-    const additionalBranchesWrapper = document.getElementById('additionalBranchesWrapper');
+    const primaryBranchRequiredMark = document.getElementById('primaryBranchRequiredMark');
 
     function syncHeadOfficeState() {
-        if (!headOfficeSwitch || !primaryBranchWrapper || !primaryBranchSelect) return;
+        if (!headOfficeSwitch || !primaryBranchSelect) return;
         const isHO = headOfficeSwitch.checked;
         if (isHO) {
-            primaryBranchWrapper.classList.add('d-none');
             primaryBranchSelect.removeAttribute('required');
             primaryBranchSelect.setAttribute('disabled', 'disabled');
+            if (primaryBranchRequiredMark) {
+                primaryBranchRequiredMark.classList.add('d-none');
+            }
             if (window.jQuery && $(primaryBranchSelect).data('select2')) {
                 $(primaryBranchSelect).val(null).trigger('change');
             } else {
                 primaryBranchSelect.value = '';
             }
-            if (additionalBranchesWrapper) {
-                additionalBranchesWrapper.classList.remove('col-md-6');
-                additionalBranchesWrapper.classList.add('col-md-12');
-            }
         } else {
-            primaryBranchWrapper.classList.remove('d-none');
             primaryBranchSelect.removeAttribute('disabled');
             primaryBranchSelect.setAttribute('required', 'required');
-            if (additionalBranchesWrapper) {
-                additionalBranchesWrapper.classList.remove('col-md-12');
-                additionalBranchesWrapper.classList.add('col-md-6');
+            if (primaryBranchRequiredMark) {
+                primaryBranchRequiredMark.classList.remove('d-none');
             }
         }
     }
