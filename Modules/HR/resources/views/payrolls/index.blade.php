@@ -100,6 +100,7 @@
                 <label class="form-label fw-semibold text-heading small mb-1">{{ __('Branch') }}</label>
                 <select id="filter_branch_id" class="select2 form-select" data-placeholder="{{ __('All Branches') }}" data-allow-clear="true">
                     <option value="">{{ __('All Branches') }}</option>
+                    <option value="head_office">{{ __('Head Office') }}</option>
                     @foreach ($branches as $branch)
                         <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                     @endforeach
@@ -189,6 +190,7 @@
                 <label class="form-label fw-semibold text-heading">{{ __('Branch Scope') }}</label>
                 <select id="create_branch_id" name="branch_id" class="select2 form-select" data-placeholder="{{ __('All Branches (Company-wide)') }}" data-allow-clear="true">
                     <option value="">{{ __('All Branches (Company-wide)') }}</option>
+                    <option value="head_office">{{ __('Head Office') }}</option>
                     @foreach ($branches as $branch)
                         <option value="{{ $branch->id }}">{{ $branch->name }}</option>
                     @endforeach

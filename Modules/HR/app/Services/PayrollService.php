@@ -35,44 +35,51 @@ class PayrollService
      *
      * @throws Exception
      */
-    public function generatePayroll(string $month, ?int $branchId, ?string $title, ?string $notes, int $userId): Payroll
+    public function generatePayroll(string $month, ?int $branchId, ?string $title, ?string $notes, int $userId, bool $isHeadOffice = false): Payroll
     {
-        // 1. Check for duplicate active payroll run for the same month & branch
+        // 1. Check for duplicate active payroll run for the same month & scope
         $existsQuery = Payroll::where('payroll_month', $month)
             ->where('status', '!=', PayrollStatus::CANCELLED->value);
 
-        if ($branchId) {
-            $existsQuery->where('branch_id', $branchId);
+        if ($isHeadOffice) {
+            $existsQuery->where('is_head_office', true);
+        } elseif ($branchId) {
+            $existsQuery->where('branch_id', $branchId)->where('is_head_office', false);
         } else {
-            $existsQuery->whereNull('branch_id');
+            $existsQuery->whereNull('branch_id')->where('is_head_office', false);
         }
 
         if ($existsQuery->exists()) {
             throw new Exception(__('A payroll run for this month and branch scope already exists and is active.'));
         }
 
-        return DB::transaction(function () use ($month, $branchId, $title, $notes, $userId) {
+        return DB::transaction(function () use ($month, $branchId, $title, $notes, $userId, $isHeadOffice) {
             // 2. Determine date range
             $startDate = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->toDateString();
             $endDate   = Carbon::createFromFormat('Y-m', $month)->endOfMonth()->toDateString();
 
             // 3. Create Draft Master Payroll
-            $defaultTitle = $title ?: __('Monthly Payroll - :month', ['month' => $month]);
+            $defaultTitle = $title ?: ($isHeadOffice
+                ? __('Head Office Payroll - :month', ['month' => $month])
+                : __('Monthly Payroll - :month', ['month' => $month]));
             $payroll = $this->payrollRepo->create([
-                'payroll_month' => $month,
-                'title'         => $defaultTitle,
-                'branch_id'     => $branchId,
-                'status'        => PayrollStatus::DRAFT->value,
-                'notes'         => $notes,
-                'created_by'    => $userId,
+                'payroll_month'  => $month,
+                'title'          => $defaultTitle,
+                'branch_id'      => $isHeadOffice ? null : $branchId,
+                'is_head_office' => $isHeadOffice,
+                'status'         => PayrollStatus::DRAFT->value,
+                'notes'          => $notes,
+                'created_by'     => $userId,
             ]);
 
             // 4. Fetch eligible active employees
             $empQuery = Employee::with(['allowances.allowanceType', 'bank', 'jobTitle', 'department', 'primaryBranch'])
                 ->where('status', EmployeeStatus::ACTIVE->value);
 
-            if ($branchId) {
-                $empQuery->where('primary_branch_id', $branchId);
+            if ($isHeadOffice) {
+                $empQuery->where('is_head_office', true);
+            } elseif ($branchId) {
+                $empQuery->where('primary_branch_id', $branchId)->where('is_head_office', false);
             }
 
             $employees = $empQuery->get();
@@ -109,13 +116,19 @@ class PayrollService
                     }
                 }
 
-                // B. Overtime (from Attendances)
-                $overtimeMinutes = (int) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
-                    ->sum('overtime_minutes');
+                // B. Overtime (from Attendances — excluded for Head Office employees)
+                if ($emp->is_head_office) {
+                    $overtimeMinutes = 0;
+                    $overtimeHours = 0.0;
+                    $overtimeAmount = 0.0;
+                } else {
+                    $overtimeMinutes = (int) Attendance::where('employee_id', $emp->id)
+                        ->whereBetween('date', [$startDate, $endDate])
+                        ->sum('overtime_minutes');
 
-                $overtimeHours = round($overtimeMinutes / 60, 2);
-                $overtimeAmount = round($overtimeHours * $hourlyRate * 1.25, 2);
+                    $overtimeHours = round($overtimeMinutes / 60, 2);
+                    $overtimeAmount = round($overtimeHours * $hourlyRate * 1.25, 2);
+                }
 
                 // C. Rewards (approved & scheduled for this month or general)
                 $rewardsAmount = (float) Reward::where('employee_id', $emp->id)
@@ -143,11 +156,11 @@ class PayrollService
 
                 $lateDeduction = round(($lateMinutes / 60) * $hourlyRate, 2);
 
-                // F. Loan Installments (Pending & due this month)
+                // F. Loan Installments (Pending or Postponed & due this month)
                 $loansDeduction = (float) LoanInstallment::whereHas('loan', function ($q) use ($emp) {
                     $q->where('employee_id', $emp->id)->where('status', LoanStatus::DISBURSED->value);
                 })
-                ->where('status', InstallmentStatus::PENDING->value)
+                ->whereIn('status', [InstallmentStatus::PENDING->value, InstallmentStatus::POSTPONED->value])
                 ->whereBetween('due_date', [$startDate, $endDate])
                 ->sum('amount');
 
@@ -231,8 +244,10 @@ class PayrollService
             $empQuery = Employee::with(['allowances.allowanceType', 'bank'])
                 ->where('status', EmployeeStatus::ACTIVE->value);
 
-            if ($payroll->branch_id) {
-                $empQuery->where('primary_branch_id', $payroll->branch_id);
+            if ($payroll->is_head_office) {
+                $empQuery->where('is_head_office', true);
+            } elseif ($payroll->branch_id) {
+                $empQuery->where('primary_branch_id', $payroll->branch_id)->where('is_head_office', false);
             }
 
             $employees = $empQuery->get();
@@ -261,12 +276,18 @@ class PayrollService
                     }
                 }
 
-                $overtimeMinutes = (int) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
-                    ->sum('overtime_minutes');
+                if ($emp->is_head_office) {
+                    $overtimeMinutes = 0;
+                    $overtimeHours = 0.0;
+                    $overtimeAmount = 0.0;
+                } else {
+                    $overtimeMinutes = (int) Attendance::where('employee_id', $emp->id)
+                        ->whereBetween('date', [$startDate, $endDate])
+                        ->sum('overtime_minutes');
 
-                $overtimeHours = round($overtimeMinutes / 60, 2);
-                $overtimeAmount = round($overtimeHours * $hourlyRate * 1.25, 2);
+                    $overtimeHours = round($overtimeMinutes / 60, 2);
+                    $overtimeAmount = round($overtimeHours * $hourlyRate * 1.25, 2);
+                }
 
                 $rewardsAmount = (float) Reward::where('employee_id', $emp->id)
                     ->where('status', RewardStatus::APPROVED->value)
@@ -294,7 +315,7 @@ class PayrollService
                 $loansDeduction = (float) LoanInstallment::whereHas('loan', function ($q) use ($emp) {
                     $q->where('employee_id', $emp->id)->where('status', LoanStatus::DISBURSED->value);
                 })
-                ->where('status', InstallmentStatus::PENDING->value)
+                ->whereIn('status', [InstallmentStatus::PENDING->value, InstallmentStatus::POSTPONED->value])
                 ->whereBetween('due_date', [$startDate, $endDate])
                 ->sum('amount');
 
@@ -479,19 +500,41 @@ class PayrollService
             // 2. Mark all items as Paid
             $payroll->items()->update(['payment_status' => PayrollPaymentStatus::PAID->value]);
 
-            // 3. Mark connected loan installments as Paid
+            // 3. Mark connected loan installments as Paid & sync parent loan balances
             $empIds = $payroll->items()->pluck('employee_id')->toArray();
-            LoanInstallment::whereHas('loan', function ($q) use ($empIds) {
-                $q->whereIn('employee_id', $empIds);
+            $dueInstallmentsQuery = LoanInstallment::whereHas('loan', function ($q) use ($empIds) {
+                $q->whereIn('employee_id', $empIds)
+                    ->where('status', LoanStatus::DISBURSED->value);
             })
-            ->where('status', InstallmentStatus::PENDING->value)
-            ->whereBetween('due_date', [$startDate, $endDate])
-            ->update([
+            ->whereIn('status', [InstallmentStatus::PENDING->value, InstallmentStatus::POSTPONED->value])
+            ->whereBetween('due_date', [$startDate, $endDate]);
+
+            $affectedLoanIds = (clone $dueInstallmentsQuery)->pluck('loan_id')->unique()->toArray();
+
+            $dueInstallmentsQuery->update([
                 'status'      => InstallmentStatus::PAID->value,
                 'paid_at'     => now(),
                 'paid_amount' => DB::raw('amount'),
                 'payroll_id'  => $payroll->id,
             ]);
+
+            if (!empty($affectedLoanIds)) {
+                $loans = \Modules\HR\Models\Loan::whereIn('id', $affectedLoanIds)->get();
+                foreach ($loans as $loan) {
+                    $totalPaid = (float) LoanInstallment::where('loan_id', $loan->id)
+                        ->where('status', InstallmentStatus::PAID->value)
+                        ->sum('paid_amount');
+                    $remaining = max(0.00, round((float) $loan->amount - $totalPaid, 2));
+                    $loanUpdate = [
+                        'total_paid'       => $totalPaid,
+                        'remaining_amount' => $remaining,
+                    ];
+                    if ($remaining <= 0.00) {
+                        $loanUpdate['status'] = LoanStatus::PAID->value;
+                    }
+                    $loan->update($loanUpdate);
+                }
+            }
 
             // 4. Mark connected rewards as Paid
             Reward::whereIn('employee_id', $empIds)

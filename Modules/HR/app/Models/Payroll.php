@@ -34,6 +34,7 @@ class Payroll extends Model
         'payroll_month',
         'title',
         'branch_id',
+        'is_head_office',
         'total_basic_salary',
         'total_allowances',
         'total_overtime',
@@ -68,6 +69,7 @@ class Payroll extends Model
      */
     protected $casts = [
         'status'                    => PayrollStatus::class,
+        'is_head_office'            => 'boolean',
         'total_basic_salary'        => 'decimal:2',
         'total_allowances'          => 'decimal:2',
         'total_overtime'            => 'decimal:2',

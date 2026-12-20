@@ -384,6 +384,12 @@ class PayrollReportService
                 'class'   => '',
                 'width'   => 'auto',
             ],
+            'iban' => [
+                'label'   => __('IBAN'),
+                'default' => true,
+                'class'   => 'text-center font-monospace',
+                'width'   => '180px',
+            ],
             'basic_salary' => [
                 'label'   => __('Basic Salary'),
                 'default' => true,
@@ -735,7 +741,8 @@ class PayrollReportService
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee->name ?? '-';
                     if (!empty($selectedColumns['job_title'])) $dataRow[] = $row->employee->jobTitle->name ?? '-';
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
-                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
+                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-');
+                    if (!empty($selectedColumns['iban'])) $dataRow[] = $row->iban ?: ($row->employee->iban ?? '-');
                     if (!empty($selectedColumns['loan_type'])) $dataRow[] = $row->type?->label() ?? '-';
                     if (!empty($selectedColumns['start_date'])) $dataRow[] = $row->start_date ? Carbon::parse($row->start_date)->format('Y-m-d') : '-';
                     if (!empty($selectedColumns['amount'])) $dataRow[] = $row->amount;
@@ -756,7 +763,8 @@ class PayrollReportService
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee->name ?? '-';
                     if (!empty($selectedColumns['job_title'])) $dataRow[] = $row->employee->jobTitle->name ?? '-';
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
-                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
+                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-');
+                    if (!empty($selectedColumns['iban'])) $dataRow[] = $row->iban ?: ($row->employee->iban ?? '-');
                     if (!empty($selectedColumns['item_kind'])) $dataRow[] = $row->item_kind_label;
                     if (!empty($selectedColumns['date'])) $dataRow[] = $row->date ? Carbon::parse($row->date)->format('Y-m-d') : '-';
                     if (!empty($selectedColumns['amount'])) $dataRow[] = ($row->item_kind === 'penalty' ? '-' : '+') . $row->amount;
@@ -775,7 +783,8 @@ class PayrollReportService
                     if (!empty($selectedColumns['code'])) $dataRow[] = $row->employee_code;
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee_name;
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
-                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
+                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-');
+                    if (!empty($selectedColumns['iban'])) $dataRow[] = $row->iban ?: ($row->employee->iban ?? '-');
                     if (!empty($selectedColumns['absence'])) {
                         if ($row->absence_count > 0) {
                             $dates = $row->absence_days->map(fn($d) => "{$d->date} ({$d->day_name})")->implode(' | ');
@@ -839,7 +848,8 @@ class PayrollReportService
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee->name ?? '-';
                     if (!empty($selectedColumns['job_title'])) $dataRow[] = $row->employee->jobTitle->name ?? '-';
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
-                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
+                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-');
+                    if (!empty($selectedColumns['iban'])) $dataRow[] = $row->iban ?: ($row->employee->iban ?? '-');
                     if (!empty($selectedColumns['hire_date'])) $dataRow[] = $row->hire_date;
                     if (!empty($selectedColumns['service_duration'])) $dataRow[] = $row->service_duration_text;
                     if (!empty($selectedColumns['monthly_salary'])) $dataRow[] = $row->monthly_salary;
@@ -859,7 +869,8 @@ class PayrollReportService
                     if (!empty($selectedColumns['employee'])) $dataRow[] = $row->employee->name ?? '-';
                     if (!empty($selectedColumns['job_title'])) $dataRow[] = $row->employee->jobTitle->name ?? '-';
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
-                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee->primaryBranch->name ?? '-';
+                    if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-');
+                    if (!empty($selectedColumns['iban'])) $dataRow[] = $row->iban ?: ($row->employee->iban ?? '-');
                     if (!empty($selectedColumns['basic_salary'])) $dataRow[] = $row->basic_salary;
                     if (!empty($selectedColumns['allowances'])) $dataRow[] = $row->allowances_amount;
                     if (!empty($selectedColumns['overtime'])) $dataRow[] = $row->overtime_amount;

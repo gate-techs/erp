@@ -89,11 +89,18 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
             });
         }
 
-        // 3. Branch Filter
+        // 3. Branch Filter (supports 'head_office')
         if (!empty($filters['branch_id'])) {
-            $query->whereHas('employee', function ($q) use ($filters) {
-                $q->where('primary_branch_id', $filters['branch_id']);
-            });
+            if ($filters['branch_id'] === 'head_office') {
+                $query->whereHas('employee', function ($q) {
+                    $q->where('is_head_office', true);
+                });
+            } else {
+                $query->whereHas('employee', function ($q) use ($filters) {
+                    $q->where('primary_branch_id', $filters['branch_id'])
+                      ->where('is_head_office', false);
+                });
+            }
         }
 
         // 4. Employee Filter

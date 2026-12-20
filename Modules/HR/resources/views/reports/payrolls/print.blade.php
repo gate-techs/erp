@@ -428,7 +428,10 @@
                         <td>{{ $row->employee->department->name ?? '-' }}</td>
                     @endif
                     @if(!empty($selectedColumns['branch']))
-                        <td>{{ $row->employee->primaryBranch->name ?? '-' }}</td>
+                        <td>{{ $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-') }}</td>
+                    @endif
+                    @if(!empty($selectedColumns['iban']))
+                        <td style="text-align: center; font-family: monospace; direction: ltr;">{{ $row->iban ?: ($row->employee->iban ?? '-') }}</td>
                     @endif
                     @if(!empty($selectedColumns['basic_salary']))
                         <td style="text-align: center;">{{ number_format($row->basic_salary, 2) }}</td>

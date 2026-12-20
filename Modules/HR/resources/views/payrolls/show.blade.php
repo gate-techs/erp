@@ -120,10 +120,12 @@
 </div>
 
 <!-- Scope & Notes Alert if present -->
-@if ($payroll->notes || $payroll->branch)
+@if ($payroll->notes || $payroll->branch || $payroll->is_head_office)
     <div class="alert alert-light border d-flex align-items-center justify-content-between p-3 mb-4">
         <div>
-            @if ($payroll->branch)
+            @if ($payroll->is_head_office)
+                <span class="badge bg-label-info me-2"><i class="icon-base bx bx-buildings font-14"></i> {{ __('Head Office') }}</span>
+            @elseif ($payroll->branch)
                 <span class="badge bg-label-secondary me-2"><i class="icon-base bx bx-building font-14"></i> {{ $payroll->branch->name }}</span>
             @endif
             @if ($payroll->notes)

@@ -495,10 +495,35 @@
             </div>
             <div class="card-body">
                 <div class="row g-3">
+                    <!-- Head Office Toggle -->
+                    @php
+                        $isHeadOffice = old('is_head_office', $isEdit && $employee->is_head_office ? '1' : '0') == '1';
+                    @endphp
+                    <div class="col-12">
+                        <div class="p-3 employee-form-surface rounded-3 border d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="avatar avatar-sm bg-label-info rounded p-2 d-flex align-items-center justify-content-center">
+                                    <i class="bx bx-buildings font-20"></i>
+                                </div>
+                                <div>
+                                    <label class="form-check-label fw-semibold text-heading small mb-0 cursor-pointer" for="isHeadOfficeSwitch">
+                                        {{ __('Head Office') }}
+                                    </label>
+                                    <span class="text-muted x-small d-block">{{ __('Assign this employee to the Head Office instead of a branch. Head Office employees are automatically excluded from overtime calculation in payroll.') }}</span>
+                                </div>
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input type="hidden" name="is_head_office" value="0">
+                                <input class="form-check-input" type="checkbox" id="isHeadOfficeSwitch" name="is_head_office" value="1"
+                                       {{ $isHeadOffice ? 'checked' : '' }} style="cursor: pointer;">
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Primary Branch -->
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md-6 {{ $isHeadOffice ? 'd-none' : '' }}" id="primaryBranchWrapper">
                         <label class="form-label small fw-semibold mb-1">{{ __('Primary Branch') }} <span class="text-danger">*</span></label>
-                        <select name="primary_branch_id" id="primary_branch_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('Select Primary Branch...') }}" required>
+                        <select name="primary_branch_id" id="primary_branch_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('Select Primary Branch...') }}" {{ $isHeadOffice ? 'disabled' : 'required' }}>
                             <option value=""></option>
                             @foreach ($branches as $branch)
                                 <option value="{{ $branch->id }}" {{ old('primary_branch_id', $isEdit ? $employee->primary_branch_id : '') == $branch->id ? 'selected' : '' }}>
@@ -510,7 +535,7 @@
                     </div>
 
                     <!-- Assigned Additional Branches -->
-                    <div class="col-12 col-md-6">
+                    <div class="col-12 col-md-6" id="additionalBranchesWrapper">
                         <label class="form-label small mb-1">{{ __('Assigned Branches (Additional)') }}</label>
                         <select name="branches[]" class="form-select select2" data-control="select2" multiple data-placeholder="{{ __('Select additional branches...') }}">
                             @foreach ($branches as $branch)
@@ -1344,6 +1369,44 @@ document.addEventListener('DOMContentLoaded', function () {
         btnBadgeTranslate.addEventListener('click', function () {
             performTranslation(true);
         });
+    }
+
+    // Head Office toggle handler
+    const headOfficeSwitch = document.getElementById('isHeadOfficeSwitch');
+    const primaryBranchWrapper = document.getElementById('primaryBranchWrapper');
+    const primaryBranchSelect = document.getElementById('primary_branch_id');
+    const additionalBranchesWrapper = document.getElementById('additionalBranchesWrapper');
+
+    function syncHeadOfficeState() {
+        if (!headOfficeSwitch || !primaryBranchWrapper || !primaryBranchSelect) return;
+        const isHO = headOfficeSwitch.checked;
+        if (isHO) {
+            primaryBranchWrapper.classList.add('d-none');
+            primaryBranchSelect.removeAttribute('required');
+            primaryBranchSelect.setAttribute('disabled', 'disabled');
+            if (window.jQuery && $(primaryBranchSelect).data('select2')) {
+                $(primaryBranchSelect).val(null).trigger('change');
+            } else {
+                primaryBranchSelect.value = '';
+            }
+            if (additionalBranchesWrapper) {
+                additionalBranchesWrapper.classList.remove('col-md-6');
+                additionalBranchesWrapper.classList.add('col-md-12');
+            }
+        } else {
+            primaryBranchWrapper.classList.remove('d-none');
+            primaryBranchSelect.removeAttribute('disabled');
+            primaryBranchSelect.setAttribute('required', 'required');
+            if (additionalBranchesWrapper) {
+                additionalBranchesWrapper.classList.remove('col-md-12');
+                additionalBranchesWrapper.classList.add('col-md-6');
+            }
+        }
+    }
+
+    if (headOfficeSwitch) {
+        syncHeadOfficeState();
+        headOfficeSwitch.addEventListener('change', syncHeadOfficeState);
     }
 });
 </script>

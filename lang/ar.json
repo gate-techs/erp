@@ -5593,5 +5593,8 @@
   "Fee": "الرسوم",
   "Payments:": "الدفعات:",
   "API Roles": "أدوار الـ API",
-  "Select API Roles...": "اختر أدوار الـ API..."
+  "Select API Roles...": "اختر أدوار الـ API...",
+  "Head Office": "المقر الرئيسي",
+  "Head Office Payroll - :month": "مسير رواتب المقر الرئيسي - :month",
+  "Assign this employee to the Head Office instead of a branch. Head Office employees are automatically excluded from overtime calculation in payroll.": "تعيين هذا الموظف في المقر الرئيسي بدلاً من فرع. يُستثنى موظفو المقر الرئيسي تلقائياً من احتساب الوقت الإضافي في الرواتب."
 }
