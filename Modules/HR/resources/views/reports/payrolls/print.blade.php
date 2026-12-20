@@ -444,6 +444,12 @@
                     @if(!empty($selectedColumns['branch']))
                         <td>{{ $row->employee->primaryBranch->name ?? '-' }}</td>
                     @endif
+                    @if(!empty($selectedColumns['iban']))
+                        <td style="text-align: center; font-family: monospace; direction: ltr; {{ isset($changeHighlights['iban']) ? 'font-weight: 700; color: #0369a1;' : '' }}">{{ $row->iban ?: ($row->employee->iban ?? '-') }}</td>
+                    @endif
+                    @if(!empty($selectedColumns['hire_date']))
+                        <td style="text-align: center; font-family: monospace; direction: ltr;">{{ $row->employee?->hire_date ? \Carbon\Carbon::parse($row->employee->hire_date)->format('Y-m-d') : '-' }}</td>
+                    @endif
                     @if(!empty($selectedColumns['basic_salary']))
                         <td style="text-align: center; {{ isset($changeHighlights['basic_salary']) ? 'font-weight: 700; color: #b45309;' : '' }}">{{ number_format($row->basic_salary, 2) }}</td>
                     @endif
