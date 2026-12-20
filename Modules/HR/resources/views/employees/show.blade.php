@@ -619,7 +619,8 @@ body { background: var(--p-bg) !important; }
 
 {{-- =================== STATS SUMMARY BAR =================== --}}
 <div class="stats-summary-card">
-    <div class="stats-summary-grid">
+    <div class="stats-summary-grid" @if(!empty($isOwnProfile)) style="grid-template-columns: repeat(3, minmax(0, 1fr));" @endif>
+        @if(empty($isOwnProfile))
         {{-- Stat 1: Basic Salary --}}
         <div class="stat-summary-item">
             <div class="stat-summary-header">
@@ -632,6 +633,7 @@ body { background: var(--p-bg) !important; }
             </div>
             <div class="stat-summary-sub">{{ __('Monthly Base') }}</div>
         </div>
+        @endif
 
         {{-- Stat 2: Active Allowances --}}
         <div class="stat-summary-item">
@@ -992,6 +994,7 @@ body { background: var(--p-bg) !important; }
                     </div>
                     <div class="profile-subcard-body">
                         <div class="dl-grid">
+                            @if(empty($isOwnProfile))
                             <div class="dl-item">
                                 <span class="dl-label">{{ __('Basic Salary') }}</span>
                                 <span class="dl-value" style="font-size: 1.15rem; color: #10b981; font-weight: 800;">
@@ -1002,6 +1005,7 @@ body { background: var(--p-bg) !important; }
                                 <span class="dl-label">{{ __('Hourly Rate') }}</span>
                                 <span class="dl-value">{{ $employee->hourly_rate ? number_format($employee->hourly_rate, 3) . ' ' . __('KWD') : '—' }}</span>
                             </div>
+                            @endif
                             <div class="dl-item">
                                 <span class="dl-label">{{ __('Daily Working Hours') }}</span>
                                 <span class="dl-value">{{ $employee->daily_working_hours ? $employee->daily_working_hours . ' ' . __('Hours') : '—' }}</span>

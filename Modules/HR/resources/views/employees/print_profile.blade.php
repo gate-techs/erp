@@ -181,12 +181,14 @@
                 <i class="bx bx-money"></i> <span>{{ __('البيانات المالية والتعاقدية') }}</span>
             </div>
             <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+                @if(empty($isOwnProfile))
                 <tr style="border-bottom: 1px solid #f1f5f9;">
                     <td style="padding: 6px 10px; width: 45%; background: #f8fafc; font-weight: bold;">{{ __('الراتب الأساسي:') }}</td>
                     <td style="padding: 6px 10px; font-weight: 800; color: #15803d; font-size: 12px;">
                         {{ number_format((float)($employee->basic_salary ?? 0), 2) }} {{ $currency }}
                     </td>
                 </tr>
+                @endif
                 <tr style="border-bottom: 1px solid #f1f5f9;">
                     <td style="padding: 6px 10px; background: #f8fafc; font-weight: bold;">{{ __('إجمالي البدلات:') }}</td>
                     <td style="padding: 6px 10px; font-weight: 700; color: #0369a1;">
@@ -201,12 +203,14 @@
                         </tr>
                     @endforeach
                 @endif
+                @if(empty($isOwnProfile))
                 <tr style="background: #f1f5f9;">
                     <td style="padding: 6px 10px; font-weight: 800; color: #0f172a;">{{ __('إجمالي الراتب التعاقدي:') }}</td>
                     <td style="padding: 6px 10px; font-weight: 900; color: #0f172a; font-size: 12.5px;">
                         {{ number_format((float)($employee->basic_salary ?? 0) + $allowTotal, 2) }} {{ $currency }}
                     </td>
                 </tr>
+                @endif
             </table>
         </div>
 
