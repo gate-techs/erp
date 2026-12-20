@@ -390,6 +390,12 @@ class PayrollReportService
                 'class'   => 'text-center font-monospace',
                 'width'   => '180px',
             ],
+            'hire_date' => [
+                'label'   => __('Hire Date'),
+                'default' => true,
+                'class'   => 'text-center font-monospace',
+                'width'   => '110px',
+            ],
             'basic_salary' => [
                 'label'   => __('Basic Salary'),
                 'default' => true,
@@ -871,6 +877,7 @@ class PayrollReportService
                     if (!empty($selectedColumns['department'])) $dataRow[] = $row->employee->department->name ?? '-';
                     if (!empty($selectedColumns['branch'])) $dataRow[] = $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-');
                     if (!empty($selectedColumns['iban'])) $dataRow[] = $row->iban ?: ($row->employee->iban ?? '-');
+                    if (!empty($selectedColumns['hire_date'])) $dataRow[] = $row->employee?->hire_date ? Carbon::parse($row->employee->hire_date)->format('Y-m-d') : '-';
                     if (!empty($selectedColumns['basic_salary'])) $dataRow[] = $row->basic_salary;
                     if (!empty($selectedColumns['allowances'])) $dataRow[] = $row->allowances_amount;
                     if (!empty($selectedColumns['overtime'])) $dataRow[] = $row->overtime_amount;

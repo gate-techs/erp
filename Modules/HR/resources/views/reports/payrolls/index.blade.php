@@ -1133,6 +1133,9 @@
                                 @if(!empty($selectedColumns['iban']))
                                     <td class="text-center font-monospace" dir="ltr">{{ $row->iban ?: ($row->employee->iban ?? '-') }}</td>
                                 @endif
+                                @if(!empty($selectedColumns['hire_date']))
+                                    <td class="text-center font-monospace" dir="ltr">{{ $row->employee?->hire_date ? \Carbon\Carbon::parse($row->employee->hire_date)->format('Y-m-d') : '-' }}</td>
+                                @endif
                                 @if(!empty($selectedColumns['basic_salary']))
                                     <td class="text-center font-monospace">{{ number_format($row->basic_salary, 2) }}</td>
                                 @endif
