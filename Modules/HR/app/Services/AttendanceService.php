@@ -12,11 +12,16 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Modules\HR\Enums\AttendanceSource;
 use Modules\HR\Enums\AttendanceStatus;
+use Modules\HR\Enums\LeaveRequestStatus;
+use Modules\HR\Enums\LeaveType;
+use Modules\HR\Enums\PermissionRequestStatus;
 use Modules\HR\Enums\PunchType;
 use Modules\HR\Models\Attendance;
 use Modules\HR\Models\AttendanceRawLog;
 use Modules\HR\Models\Employee;
+use Modules\HR\Models\LeaveRequest;
 use Modules\HR\Models\OfficialHoliday;
+use Modules\HR\Models\PermissionRequest;
 use Modules\HR\Models\Shift;
 use Modules\HR\Repositories\Contracts\AttendanceRawLogRepositoryInterface;
 use Modules\HR\Repositories\Contracts\AttendanceRepositoryInterface;
@@ -112,6 +117,72 @@ class AttendanceService
             ['employee.translations', 'shift.translations']
         )->groupBy(['employee_id', fn($item) => Carbon::parse($item->date)->format('Y-m-d')]);
 
+        $employeeIds = $employees->pluck('id')->all();
+        $monthStartStr = $startDate->format('Y-m-d');
+        $monthEndStr   = $endDate->format('Y-m-d');
+
+        // Fetch active (pending / manager_approved / approved) Leave Requests overlapping this month
+        $activeLeaveStatuses = [
+            LeaveRequestStatus::PENDING->value,
+            LeaveRequestStatus::MANAGER_APPROVED->value,
+            LeaveRequestStatus::APPROVED->value,
+        ];
+        $leaveStatusRank = [
+            LeaveRequestStatus::APPROVED->value         => 3,
+            LeaveRequestStatus::MANAGER_APPROVED->value => 2,
+            LeaveRequestStatus::PENDING->value          => 1,
+        ];
+
+        $leavesByEmpDate = [];
+        if (!empty($employeeIds)) {
+            $leaveRequests = LeaveRequest::whereIn('employee_id', $employeeIds)
+                ->whereIn('status', $activeLeaveStatuses)
+                ->where('start_date', '<=', $monthEndStr)
+                ->where('end_date', '>=', $monthStartStr)
+                ->get();
+
+            foreach ($leaveRequests as $lr) {
+                $lrStart = $lr->start_date->copy()->max($startDate);
+                $lrEnd   = $lr->end_date->copy()->min($endDate);
+                $lrStatusVal = $lr->status instanceof \BackedEnum ? $lr->status->value : (string) $lr->status;
+                $lrRank = $leaveStatusRank[$lrStatusVal] ?? 0;
+
+                foreach (CarbonPeriod::create($lrStart, $lrEnd) as $lrDate) {
+                    $dk = $lrDate->format('Y-m-d');
+                    $existing = $leavesByEmpDate[$lr->employee_id][$dk] ?? null;
+                    $existingRank = $existing
+                        ? ($leaveStatusRank[$existing->status instanceof \BackedEnum ? $existing->status->value : (string) $existing->status] ?? 0)
+                        : -1;
+                    if ($lrRank >= $existingRank) {
+                        $leavesByEmpDate[$lr->employee_id][$dk] = $lr;
+                    }
+                }
+            }
+        }
+
+        // Fetch active (pending / manager_approved / approved) Permission Requests (Short Leaves) in this month
+        $activePermissionStatuses = [
+            PermissionRequestStatus::PENDING->value,
+            PermissionRequestStatus::MANAGER_APPROVED->value,
+            PermissionRequestStatus::APPROVED->value,
+        ];
+
+        $permissionsByEmpDate = [];
+        if (!empty($employeeIds)) {
+            $permissionRequests = PermissionRequest::whereIn('employee_id', $employeeIds)
+                ->whereIn('status', $activePermissionStatuses)
+                ->whereBetween('date', [$monthStartStr, $monthEndStr])
+                ->orderByRaw("FIELD(status, 'approved', 'manager_approved', 'pending')")
+                ->get();
+
+            foreach ($permissionRequests as $pr) {
+                $dk = $pr->date->format('Y-m-d');
+                if (!isset($permissionsByEmpDate[$pr->employee_id][$dk])) {
+                    $permissionsByEmpDate[$pr->employee_id][$dk] = $pr;
+                }
+            }
+        }
+
         // Build Employee Matrix Rows
         $matrixRows = [];
         foreach ($employees as $employee) {
@@ -123,41 +194,107 @@ class AttendanceService
                 $isFuture = $dayInfo['is_future'];
                 $dayOfWeek = $dayInfo['day_of_week'];
 
+                $leaveRequest = $leavesByEmpDate[$employee->id][$dateStr] ?? null;
+                $permissionRequest = $permissionsByEmpDate[$employee->id][$dateStr] ?? null;
+
+                $permissionMeta = [
+                    'has_permission'   => false,
+                    'permission_hours' => null,
+                    'permission_label' => null,
+                    'permission_title' => null,
+                ];
+                if ($permissionRequest) {
+                    $pHours = (float) $permissionRequest->hours_count;
+                    $pHoursText = rtrim(rtrim(number_format($pHours, 2, '.', ''), '0'), '.');
+                    $timeRange = ($permissionRequest->from_time && $permissionRequest->to_time)
+                        ? ' (' . substr((string) $permissionRequest->from_time, 0, 5) . ' - ' . substr((string) $permissionRequest->to_time, 0, 5) . ')'
+                        : '';
+                    $pStatusLabel = $permissionRequest->status?->label() ?? '';
+                    $permissionMeta = [
+                        'has_permission'   => true,
+                        'permission_hours' => $pHoursText,
+                        'permission_label' => 'PA',
+                        'permission_title' => __('Permission Applied') . ' - ' . $pHoursText . 'h' . $timeRange . ($pStatusLabel ? ' [' . $pStatusLabel . ']' : ''),
+                    ];
+                }
+
+                $leaveTypeVal = $leaveRequest
+                    ? ($leaveRequest->leave_type instanceof \BackedEnum ? $leaveRequest->leave_type->value : (string) $leaveRequest->leave_type)
+                    : null;
+                $isSickLeave = ($leaveTypeVal === LeaveType::SICK->value);
+
                 // 1. Check if Attendance record already exists
                 $attendance = $attendances[$employee->id][$dateStr][0] ?? null;
 
                 if ($attendance) {
-                    $rowDays[$dayInfo['day']] = [
+                    $statusVal = $attendance->status->value;
+                    $statusLabel = $attendance->status->label();
+                    $statusIcon = $attendance->status->icon();
+                    $badgeClass = $attendance->status->badgeClass();
+
+                    // Override Absent / On Leave with Sick Leave (SL) or Leave type when a leave request exists
+                    if ($leaveRequest && in_array($statusVal, [AttendanceStatus::ABSENT->value, AttendanceStatus::ON_LEAVE->value], true)) {
+                        if ($isSickLeave) {
+                            $statusVal = 'sick_leave';
+                            $statusLabel = __('Sick Leave') . ' (' . ($leaveRequest->status?->label() ?? '') . ')';
+                            $statusIcon = 'SL';
+                            $badgeClass = 'bg-label-warning text-warning';
+                        } else {
+                            $statusVal = AttendanceStatus::ON_LEAVE->value;
+                            $statusLabel = ($leaveRequest->leave_type?->label() ?? __('On Leave')) . ' (' . ($leaveRequest->status?->label() ?? '') . ')';
+                        }
+                    }
+
+                    $rowDays[$dayInfo['day']] = array_merge([
                         'date'          => $dateStr,
-                        'status'        => $attendance->status->value,
-                        'status_label'  => $attendance->status->label(),
-                        'icon'          => $attendance->status->icon(),
-                        'badge_class'   => $attendance->status->badgeClass(),
+                        'status'        => $statusVal,
+                        'status_label'  => $statusLabel,
+                        'icon'          => $statusIcon,
+                        'badge_class'   => $badgeClass,
                         'check_in'      => $attendance->check_in ? Carbon::parse($attendance->check_in)->format('h:i A') : null,
                         'check_out'     => $attendance->check_out ? Carbon::parse($attendance->check_out)->format('h:i A') : null,
                         'work_hours'    => $attendance->total_working_hours,
                         'late_minutes'  => $attendance->late_minutes,
                         'attendance_id' => $attendance->id,
                         'has_record'    => true,
-                    ];
+                    ], $permissionMeta);
                     continue;
                 }
 
-                // 2. If Future date
-                if ($isFuture) {
-                    $rowDays[$dayInfo['day']] = [
+                // 1b. Check if an active Leave Request exists (shows SL for Sick Leave instead of Absent X)
+                if ($leaveRequest) {
+                    $leaveStatusText = $leaveRequest->status?->label() ?? '';
+                    $rowDays[$dayInfo['day']] = array_merge([
                         'date'          => $dateStr,
-                        'status'        => 'future',
-                        'status_label'  => __('Future'),
-                        'icon'          => '-',
-                        'badge_class'   => 'bg-light text-muted',
+                        'status'        => $isSickLeave ? 'sick_leave' : 'on_leave',
+                        'status_label'  => ($isSickLeave ? __('Sick Leave') : ($leaveRequest->leave_type?->label() ?? __('On Leave'))) . ($leaveStatusText ? ' (' . $leaveStatusText . ')' : ''),
+                        'icon'          => $isSickLeave ? 'SL' : '🚩',
+                        'badge_class'   => $isSickLeave ? 'bg-label-warning text-warning' : 'bg-label-info text-info',
                         'check_in'      => null,
                         'check_out'     => null,
                         'work_hours'    => 0,
                         'late_minutes'  => 0,
                         'attendance_id' => null,
                         'has_record'    => false,
-                    ];
+                    ], $permissionMeta);
+                    continue;
+                }
+
+                // 2. If Future date
+                if ($isFuture) {
+                    $rowDays[$dayInfo['day']] = array_merge([
+                        'date'          => $dateStr,
+                        'status'        => $permissionRequest ? 'permission' : 'future',
+                        'status_label'  => $permissionRequest ? $permissionMeta['permission_title'] : __('Future'),
+                        'icon'          => $permissionRequest ? 'PA' : '-',
+                        'badge_class'   => $permissionRequest ? 'bg-label-info text-info' : 'bg-light text-muted',
+                        'check_in'      => null,
+                        'check_out'     => null,
+                        'work_hours'    => 0,
+                        'late_minutes'  => 0,
+                        'attendance_id' => null,
+                        'has_record'    => false,
+                    ], $permissionMeta);
                     continue;
                 }
 
@@ -169,7 +306,7 @@ class AttendanceService
                 });
 
                 if ($holiday) {
-                    $rowDays[$dayInfo['day']] = [
+                    $rowDays[$dayInfo['day']] = array_merge([
                         'date'          => $dateStr,
                         'status'        => 'holiday',
                         'status_label'  => $holiday->name ?? __('Official Holiday'),
@@ -181,7 +318,7 @@ class AttendanceService
                         'late_minutes'  => 0,
                         'attendance_id' => null,
                         'has_record'    => false,
-                    ];
+                    ], $permissionMeta);
                     continue;
                 }
 
@@ -190,7 +327,7 @@ class AttendanceService
                 $isOffDay = $scheduleDay ? (bool)$scheduleDay->is_off_day : in_array($dayOfWeek, [5, 6]); // default Fri, Sat
 
                 if ($isOffDay) {
-                    $rowDays[$dayInfo['day']] = [
+                    $rowDays[$dayInfo['day']] = array_merge([
                         'date'          => $dateStr,
                         'status'        => 'rest_day',
                         'status_label'  => __('Rest Day'),
@@ -203,12 +340,30 @@ class AttendanceService
                         'late_minutes'  => 0,
                         'attendance_id' => null,
                         'has_record'    => false,
-                    ];
+                    ], $permissionMeta);
+                    continue;
+                }
+
+                // 4b. If a Permission Request (Short Leave) exists on this day without attendance
+                if ($permissionRequest) {
+                    $rowDays[$dayInfo['day']] = array_merge([
+                        'date'          => $dateStr,
+                        'status'        => 'permission',
+                        'status_label'  => $permissionMeta['permission_title'],
+                        'icon'          => 'PA',
+                        'badge_class'   => 'bg-label-info text-info',
+                        'check_in'      => null,
+                        'check_out'     => null,
+                        'work_hours'    => 0,
+                        'late_minutes'  => 0,
+                        'attendance_id' => null,
+                        'has_record'    => false,
+                    ], $permissionMeta);
                     continue;
                 }
 
                 // 5. Default past day without record = Absent
-                $rowDays[$dayInfo['day']] = [
+                $rowDays[$dayInfo['day']] = array_merge([
                     'date'          => $dateStr,
                     'status'        => 'absent',
                     'status_label'  => __('Absent'),
@@ -220,14 +375,14 @@ class AttendanceService
                     'late_minutes'  => 0,
                     'attendance_id' => null,
                     'has_record'    => false,
-                ];
+                ], $permissionMeta);
             }
 
             // Summary stats for employee row
             $presents = collect($rowDays)->where('status', 'present')->count();
             $lates    = collect($rowDays)->where('status', 'late')->count();
             $absents  = collect($rowDays)->where('status', 'absent')->count();
-            $leaves   = collect($rowDays)->where('status', 'on_leave')->count();
+            $leaves   = collect($rowDays)->whereIn('status', ['on_leave', 'sick_leave'])->count();
 
             $matrixRows[] = [
                 'employee_id'    => $employee->id,

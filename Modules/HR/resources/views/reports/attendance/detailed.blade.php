@@ -234,6 +234,48 @@
         }
         .sym-present-check { color: #16a34a; font-weight: 700; font-size: 14px; }
         .sym-absent-cross { color: #dc2626; font-weight: 700; font-size: 13px; }
+        .sym-sick-leave {
+            display: inline-block;
+            background-color: rgba(245, 158, 11, 0.16);
+            color: #b45309;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            font-weight: 700;
+            font-size: 10px;
+            line-height: 1.2;
+            padding: 2px 5px;
+            border-radius: 4px;
+            letter-spacing: 0.3px;
+        }
+        .sym-permission-badge {
+            display: inline-block;
+            background-color: rgba(14, 165, 233, 0.15);
+            color: #0369a1;
+            border: 1px solid rgba(14, 165, 233, 0.35);
+            font-weight: 700;
+            font-size: 10px;
+            line-height: 1.2;
+            padding: 1px 4px;
+            border-radius: 4px;
+            letter-spacing: 0.3px;
+        }
+        .sym-permission-hours {
+            display: block;
+            font-size: 9px;
+            font-weight: 600;
+            color: #0284c7;
+            margin-top: 1px;
+        }
+        [data-bs-theme="dark"] .sym-sick-leave {
+            background-color: rgba(245, 158, 11, 0.22);
+            color: #fbbf24;
+            border-color: rgba(251, 191, 36, 0.4);
+        }
+        [data-bs-theme="dark"] .sym-permission-badge {
+            background-color: rgba(14, 165, 233, 0.22);
+            color: #38bdf8;
+            border-color: rgba(56, 189, 248, 0.4);
+        }
+        [data-bs-theme="dark"] .sym-permission-hours { color: #7dd3fc; }
         .sym-restday-box { color: #94a3b8; font-size: 10px; line-height: 1.1; }
         .sym-future-dash { color: var(--bs-secondary-color, #cbd5e1); }
         .cell-times {
@@ -263,6 +305,8 @@
                 <span><span class="sym-absent-cross">✕</span> {{ __('Absent') }}</span>
                 <span>½ {{ __('Half Day') }}</span>
                 <span>🚩 {{ __('On Leave') }}</span>
+                <span><span class="sym-sick-leave">SL</span> {{ __('Sick Leave') }}</span>
+                <span><span class="sym-permission-badge">PA</span> {{ __('Permission Applied') }}</span>
                 <span>⭐ {{ __('Holiday') }}</span>
                 <span>⃠ {{ __('Rest Day') }}</span>
                 <span>🕒 {{ __('Late') }}</span>
@@ -343,11 +387,14 @@
                                             'absent' => 'cell-absent',
                                             'rest_day' => 'cell-rest-day',
                                             'late' => 'cell-late',
-                                            'on_leave' => 'cell-leave',
+                                            'on_leave', 'sick_leave' => 'cell-leave',
                                             default => '',
                                         };
+                                        $hasPermission = !empty($cell['has_permission']);
+                                        $permissionTitle = $cell['permission_title'] ?? __('Permission Applied');
+                                        $permissionHours = $cell['permission_hours'] ?? null;
                                     @endphp
-                                    <td class="col-matrix-day {{ $isToday ? 'bg-warning-subtle' : $cellClass }}">
+                                    <td class="col-matrix-day {{ $isToday ? 'bg-warning-subtle' : $cellClass }}" title="{{ $cell['status_label'] ?? '' }}{{ $hasPermission ? ' | ' . $permissionTitle : '' }}">
                                         @if ($checkIn || $checkOut)
                                             <div class="time-pill">
                                                 @if ($checkIn)
@@ -359,6 +406,13 @@
                                             </div>
                                         @elseif ($status === 'present')
                                             <span class="sym-present-check">✓</span>
+                                        @elseif ($status === 'sick_leave')
+                                            <span class="sym-sick-leave" title="{{ $cell['status_label'] ?? __('Sick Leave') }}">SL</span>
+                                        @elseif ($status === 'permission')
+                                            <span class="sym-permission-badge" title="{{ $permissionTitle }}">PA</span>
+                                            @if ($permissionHours)
+                                                <span class="sym-permission-hours">{{ $permissionHours }}h</span>
+                                            @endif
                                         @elseif ($status === 'absent')
                                             <span class="sym-absent-cross">✕</span>
                                         @elseif ($status === 'rest_day')
@@ -370,9 +424,15 @@
                                         @elseif ($status === 'half_day')
                                             <span class="sym-half-day">½</span>
                                         @elseif ($status === 'on_leave')
-                                            <span class="sym-leave-flag">🚩</span>
+                                            <span class="sym-leave-flag" title="{{ $cell['status_label'] ?? __('On Leave') }}">🚩</span>
                                         @else
                                             <span class="sym-future-dash">-</span>
+                                        @endif
+
+                                        @if ($hasPermission && $status !== 'permission')
+                                            <div class="mt-1">
+                                                <span class="sym-permission-badge" title="{{ $permissionTitle }}">PA{{ $permissionHours ? ' ' . $permissionHours . 'h' : '' }}</span>
+                                            </div>
                                         @endif
                                     </td>
                                 @endforeach
