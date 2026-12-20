@@ -95,9 +95,16 @@ class FixedAssetController extends Controller
             ->addColumn('status_badge', fn (FixedAsset $asset) => '<span class="badge ' . e($asset->status->badgeClass()) . '">' . e($asset->status->label()) . '</span>')
             ->addColumn('actions', function (FixedAsset $asset) {
                 $showUrl = route('accounting.fixed-assets.show', $asset->id);
-                return '<a href="' . e($showUrl) . '" class="btn btn-sm btn-outline-primary">
+                $editBtn = '';
+                if (auth()->user()?->can('accounting.fixed-assets.edit')) {
+                    $editUrl = route('accounting.fixed-assets.edit', $asset->id);
+                    $editBtn = '<a href="' . e($editUrl) . '" class="btn btn-sm btn-outline-secondary" title="' . e(__('Edit')) . '">
+                        <i class="icon-base bx bx-edit-alt"></i>
+                    </a>';
+                }
+                return '<div class="d-inline-flex gap-1">' . $editBtn . '<a href="' . e($showUrl) . '" class="btn btn-sm btn-outline-primary">
                     <i class="icon-base bx bx-show me-1"></i>' . e(__('Details')) . '
-                </a>';
+                </a></div>';
             })
             ->rawColumns(['asset_info', 'asset_account', 'purchase_cost', 'accumulated_depreciation', 'net_book_value', 'status_badge', 'actions'])
             ->make(true);
@@ -255,6 +262,102 @@ class FixedAssetController extends Controller
             'proceedsAccounts',
             'gainLossAccounts'
         ));
+    }
+
+    public function edit(FixedAsset $fixedAsset): View
+    {
+        $fixedAsset->load(['entity.translations']);
+        $entityId = (int) $fixedAsset->entity_id;
+
+        $allPostingAccounts = Account::with('translations')
+            ->where('entity_id', $entityId)
+            ->posting()
+            ->active()
+            ->orderBy('code')
+            ->get();
+
+        $assetAccounts = $allPostingAccounts->filter(fn ($a) => $a->account_type === AccountType::ASSET)->values();
+        $expenseAccounts = $allPostingAccounts->filter(fn ($a) => $a->account_type === AccountType::EXPENSE)->values();
+
+        $journals = Journal::with('translations')
+            ->where('entity_id', $entityId)
+            ->where('is_active', true)
+            ->orderBy('code')
+            ->get();
+
+        $costCenters = CostCenter::with('translations')
+            ->where('entity_id', $entityId)
+            ->active()
+            ->orderBy('code')
+            ->get();
+
+        $hasPostedDep = $fixedAsset->depreciations()
+            ->whereIn('status', ['posted', 'draft'])
+            ->exists();
+
+        return view('accounting::fixed-assets.edit', compact(
+            'fixedAsset',
+            'assetAccounts',
+            'expenseAccounts',
+            'journals',
+            'costCenters',
+            'hasPostedDep'
+        ));
+    }
+
+    public function update(Request $request, FixedAsset $fixedAsset): RedirectResponse
+    {
+        $entityId = (int) $fixedAsset->entity_id;
+        $hasPostedDep = $fixedAsset->depreciations()
+            ->whereIn('status', ['posted', 'draft'])
+            ->exists();
+
+        $rules = [
+            'asset_code' => [
+                'required',
+                'string',
+                'max:60',
+                Rule::unique('accounting_fixed_assets', 'asset_code')
+                    ->where(fn ($q) => $q->where('entity_id', $entityId))
+                    ->ignore($fixedAsset->id),
+            ],
+            'name' => ['required', 'string', 'max:255'],
+            'serial_number' => ['nullable', 'string', 'max:120'],
+            'cost_center_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('accounting_cost_centers', 'id')->where(fn ($q) => $q->where('entity_id', $entityId)),
+            ],
+            'journal_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('journals', 'id')->where(fn ($q) => $q->where('entity_id', $entityId)),
+            ],
+            'execution_mode' => ['required', Rule::in(['draft', 'auto_post'])],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ];
+
+        if (!$hasPostedDep && $fixedAsset->status->value !== 'disposed') {
+            $rules = array_merge($rules, [
+                'asset_account_id' => ['required', 'integer', Rule::exists('accounts', 'id')->where(fn ($q) => $q->where('entity_id', $entityId))],
+                'accumulated_depreciation_account_id' => ['required', 'integer', Rule::exists('accounts', 'id')->where(fn ($q) => $q->where('entity_id', $entityId))],
+                'depreciation_expense_account_id' => ['required', 'integer', Rule::exists('accounts', 'id')->where(fn ($q) => $q->where('entity_id', $entityId))],
+                'purchase_date' => ['required', 'date'],
+                'depreciation_start_date' => ['required', 'date'],
+                'purchase_cost' => ['required', 'numeric', 'min:0'],
+                'salvage_value' => ['nullable', 'numeric', 'min:0'],
+                'opening_accumulated_depreciation' => ['nullable', 'numeric', 'min:0'],
+                'useful_life_months' => ['required', 'integer', 'min:1', 'max:600'],
+            ]);
+        }
+
+        $validated = $request->validate($rules);
+
+        $this->service->updateAsset($fixedAsset, $validated, auth()->id());
+
+        return redirect()
+            ->route('accounting.fixed-assets.show', $fixedAsset->id)
+            ->with('success', __('Fixed asset updated successfully.'));
     }
 
     public function togglePause(FixedAsset $fixedAsset): RedirectResponse

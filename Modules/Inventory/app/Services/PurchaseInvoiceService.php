@@ -196,6 +196,9 @@ class PurchaseInvoiceService
                         'number' => $invoice->invoice_number,
                         'supplier' => $supplierName,
                     ]);
+                    if (!empty(trim((string) ($invoice->notes ?? '')))) {
+                        $narration .= ' | ' . trim((string) $invoice->notes);
+                    }
 
                     // Group debit amounts by account (inventory default vs direct expense lines)
                     $debitBuckets = [];
@@ -287,6 +290,9 @@ class PurchaseInvoiceService
                             'number' => $invoice->invoice_number,
                             'supplier' => $supplierName,
                         ]);
+                        if (!empty(trim((string) ($invoice->notes ?? '')))) {
+                            $discNarration .= ' | ' . trim((string) $invoice->notes);
+                        }
 
                         $discEntry = $this->journalEntryService->create([
                             'entity_id' => $entityId,
@@ -375,6 +381,9 @@ class PurchaseInvoiceService
                         'number' => $invoice->invoice_number,
                         'supplier' => $invoice->supplier?->name ?? '',
                     ]);
+                    if (!empty(trim((string) ($data['notes'] ?? '')))) {
+                        $narration .= ' | ' . trim((string) $data['notes']);
+                    }
 
                     $entry = $this->journalEntryService->create([
                         'entity_id' => $invoice->entity_id,
