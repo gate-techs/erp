@@ -502,9 +502,7 @@
                     <div class="col-12">
                         <div class="p-3 employee-form-surface rounded-3 border d-flex align-items-center justify-content-between flex-wrap gap-2">
                             <div class="d-flex align-items-center gap-2">
-                                <div class="avatar avatar-sm bg-label-info rounded p-2 d-flex align-items-center justify-content-center">
-                                    <i class="bx bx-buildings font-20"></i>
-                                </div>
+                                <i class="icon-base bx bx-buildings text-primary font-22"></i>
                                 <div>
                                     <label class="form-check-label fw-semibold text-heading small mb-0 cursor-pointer" for="isHeadOfficeSwitch">
                                         {{ __('Head Office') }}
