@@ -141,7 +141,7 @@ class EmployeeRepository implements EmployeeRepositoryInterface
     /**
      * Find an employee by ID with related relations.
      */
-    public function findById(int $id, array $with = ['translations', 'primaryBranch', 'department', 'jobTitle', 'manager', 'workSchedule', 'shift', 'branches', 'allowances.allowanceType', 'documents.documentType', 'user', 'bank', 'bankBranch', 'governorate', 'visaType']): ?Employee
+    public function findById(int $id, array $with = ['translations', 'primaryBranch', 'department', 'jobTitle', 'manager', 'workSchedule', 'shift', 'branches', 'allowances.allowanceType', 'documents.documentType', 'user.roles', 'bank', 'bankBranch', 'governorate', 'visaType']): ?Employee
     {
         return Employee::query()->with($with)->find($id);
     }

@@ -103,6 +103,9 @@ class UpdateEmployeeRequest extends FormRequest
             'user_id'                     => ['nullable', 'integer', 'exists:users,id'],
             'user_password'               => ['nullable', 'string', 'min:6'],
             'role'                        => ['nullable', 'string', 'exists:roles,name'],
+            'api_roles'                   => ['nullable', 'array'],
+            'api_roles.*'                 => ['string', Rule::exists('roles', 'name')->where('guard_name', 'api')],
+            'api_roles_present'           => ['nullable', 'boolean'],
 
             // 7. Allowances
             'allowances'                  => ['nullable', 'array'],
@@ -157,6 +160,8 @@ class UpdateEmployeeRequest extends FormRequest
             'email'               => __('Email'),
             'basic_salary'        => __('Basic Salary'),
             'daily_working_hours' => __('Daily Working Hours'),
+            'api_roles'           => __('API Roles'),
+            'api_roles.*'         => __('API Roles'),
         ];
     }
 }

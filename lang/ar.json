@@ -5591,5 +5591,7 @@
   "Total overdue:": "إجمالي المتأخرات:",
   "Students:": "الطلاب:",
   "Fee": "الرسوم",
-  "Payments:": "الدفعات:"
+  "Payments:": "الدفعات:",
+  "API Roles": "أدوار الـ API",
+  "Select API Roles...": "اختر أدوار الـ API..."
 }
