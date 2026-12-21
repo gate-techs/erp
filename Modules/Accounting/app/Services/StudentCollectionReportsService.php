@@ -473,10 +473,17 @@ class StudentCollectionReportsService
                 $key     = $rawName !== '' ? mb_strtolower($rawName) : ('id:' . ($line->partner_id ?? 'unassigned'));
 
                 if (!isset($buckets[$key])) {
+                    $codeVal = $rawName !== '' ? $rawName : '—';
+                    $nameVal = $rawName !== '' ? $rawName : __('غير محدد');
+                    if (preg_match('/^(S\d+)\s*-\s*(.+)$/u', $rawName, $m)) {
+                        $codeVal = trim($m[1]);
+                        $nameVal = trim($m[2]);
+                    }
+
                     $buckets[$key] = [
                         'student_id'      => $line->partner_id ? (int) $line->partner_id : null,
-                        'code'            => $rawName !== '' ? $rawName : '—',
-                        'student'         => $rawName !== '' ? $rawName : __('غير محدد'),
+                        'code'            => $codeVal,
+                        'student'         => $nameVal,
                         'parent'          => '—',
                         'branch'          => '—',
                         'is_deleted'      => false,
