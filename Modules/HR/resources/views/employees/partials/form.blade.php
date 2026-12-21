@@ -588,12 +588,21 @@
                     <!-- Direct Manager -->
                     <div class="col-12 col-md-4">
                         <label class="form-label small mb-1">{{ __('Direct Manager') }}</label>
-                        <select name="manager_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('No Direct Manager') }}">
+                        <select name="manager_id" class="form-select select2" data-control="select2" data-bilingual-search="1" data-placeholder="{{ __('No Direct Manager') }}">
                             <option value=""></option>
                             @foreach ($managers as $mgr)
                                 @if (!$isEdit || $mgr->id != $employee->id)
-                                    <option value="{{ $mgr->id }}" {{ old('manager_id', $isEdit ? $employee->manager_id : '') == $mgr->id ? 'selected' : '' }}>
-                                        {{ $mgr->translate('ar')?->name ?? $mgr->translate('en')?->name }} ({{ $mgr->employee_code }})
+                                    @php
+                                        $mgrAr = $mgr->translate('ar')?->name ?? '';
+                                        $mgrEn = $mgr->translate('en')?->name ?? '';
+                                        $mgrDisplay = app()->getLocale() === 'ar'
+                                            ? ($mgrAr ?: $mgrEn)
+                                            : ($mgrEn ?: $mgrAr);
+                                    @endphp
+                                    <option value="{{ $mgr->id }}"
+                                            data-search="{{ trim($mgrAr . ' ' . $mgrEn . ' ' . ($mgr->employee_code ?? '')) }}"
+                                            {{ old('manager_id', $isEdit ? $employee->manager_id : '') == $mgr->id ? 'selected' : '' }}>
+                                        {{ $mgrDisplay }} ({{ $mgr->employee_code }})
                                     </option>
                                 @endif
                             @endforeach

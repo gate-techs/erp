@@ -89,6 +89,15 @@
                     const noResultsText = isRtl ? 'لا توجد نتائج مطابقة' : 'No results found';
                     const searchingText = isRtl ? 'جاري البحث...' : 'Searching...';
 
+                    const bilingualMatcher = function (params, data) {
+                        if ($.trim(params.term) === '') return data;
+                        if (typeof data.text === 'undefined') return null;
+                        const term = params.term.toLowerCase();
+                        const text = (data.text || '').toLowerCase();
+                        const extra = data.element ? String($(data.element).attr('data-search') || '').toLowerCase() : '';
+                        return (text.indexOf(term) > -1 || extra.indexOf(term) > -1) ? data : null;
+                    };
+
                     if (typeof window.initSelect2 === 'function') {
                         window.initSelect2(container);
                     } else if ($.fn.select2) {
@@ -100,6 +109,7 @@
                                     allowClear: $(this).data('allow-clear') !== false,
                                     dir: isRtl ? 'rtl' : 'ltr',
                                     width: '100%',
+                                    matcher: bilingualMatcher,
                                     dropdownParent: $(this).closest('.modal, .offcanvas').length ? $(this).closest('.modal, .offcanvas') : $(document.body),
                                     language: {
                                         noResults: () => noResultsText,
@@ -107,6 +117,28 @@
                                     }
                                 });
                             }
+                        });
+                    }
+
+                    // Ensure bilingual search is always attached even if window.initSelect2 initialized it
+                    if ($.fn.select2) {
+                        $(container).find('select[data-bilingual-search="1"]').each(function () {
+                            if ($(this).hasClass('select2-hidden-accessible')) {
+                                $(this).select2('destroy');
+                            }
+                            $(this).select2({
+                                theme: 'bootstrap-5',
+                                placeholder: $(this).data('placeholder') || '',
+                                allowClear: $(this).data('allow-clear') !== false,
+                                dir: isRtl ? 'rtl' : 'ltr',
+                                width: '100%',
+                                matcher: bilingualMatcher,
+                                dropdownParent: $(this).closest('.modal, .offcanvas').length ? $(this).closest('.modal, .offcanvas') : $(document.body),
+                                language: {
+                                    noResults: () => noResultsText,
+                                    searching: () => searchingText
+                                }
+                            });
                         });
                     }
                 }
