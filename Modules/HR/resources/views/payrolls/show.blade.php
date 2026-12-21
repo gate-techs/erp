@@ -62,8 +62,9 @@
 </div>
 
 <!-- Financial Summary KPI Cards -->
+@php $kpiColClass = $payroll->is_head_office ? 'col-6 col-md-4 col-lg' : 'col-6 col-md-4 col-lg-2'; @endphp
 <div class="row g-3 mb-4">
-    <div class="col-6 col-md-4 col-lg-2">
+    <div class="{{ $kpiColClass }}">
         <div class="card shadow-sm border-0 h-100">
             <div class="card-body p-3">
                 <span class="text-muted small d-block mb-1">{{ __('Basic Salary') }}</span>
@@ -72,7 +73,7 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-4 col-lg-2">
+    <div class="{{ $kpiColClass }}">
         <div class="card shadow-sm border-0 h-100">
             <div class="card-body p-3">
                 <span class="text-muted small d-block mb-1">{{ __('Allowances') }}</span>
@@ -81,7 +82,8 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-4 col-lg-2">
+    @if (!$payroll->is_head_office)
+    <div class="{{ $kpiColClass }}">
         <div class="card shadow-sm border-0 h-100">
             <div class="card-body p-3">
                 <span class="text-muted small d-block mb-1">{{ __('Overtime') }}</span>
@@ -90,7 +92,8 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-4 col-lg-2">
+    @endif
+    <div class="{{ $kpiColClass }}">
         <div class="card shadow-sm border-0 h-100">
             <div class="card-body p-3">
                 <span class="text-muted small d-block mb-1">{{ __('Rewards') }}</span>
@@ -99,7 +102,7 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-4 col-lg-2">
+    <div class="{{ $kpiColClass }}">
         <div class="card shadow-sm border-0 h-100">
             <div class="card-body p-3">
                 <span class="text-muted small d-block mb-1">{{ __('Total Deductions') }}</span>
@@ -108,7 +111,7 @@
             </div>
         </div>
     </div>
-    <div class="col-6 col-md-4 col-lg-2">
+    <div class="{{ $kpiColClass }}">
         <div class="card shadow-sm border-0 h-100 bg-label-success border border-success">
             <div class="card-body p-3">
                 <span class="text-success fw-semibold small d-block mb-1">{{ __('Net Total') }}</span>
@@ -153,7 +156,9 @@
                     <th>{{ __('Employee') }}</th>
                     <th>{{ __('Basic (KWD)') }}</th>
                     <th>{{ __('Allowances (KWD)') }}</th>
+                    @if (!$payroll->is_head_office)
                     <th>{{ __('Overtime') }}</th>
+                    @endif
                     <th>{{ __('Rewards') }}</th>
                     <th>{{ __('Gross (KWD)') }}</th>
                     <th>{{ __('Deductions Breakdown') }}</th>
@@ -247,10 +252,12 @@
                                     <td class="text-muted">{{ __('Allowances') }}</td>
                                     <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold ps-num-input ps-earning" id="ps_allowances" value="0.00"></td>
                                 </tr>
+                                @if (!$payroll->is_head_office)
                                 <tr>
                                     <td class="text-muted">{{ __('Overtime Pay') }} <small id="ps_overtime_hrs" class="text-muted"></small></td>
                                     <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold ps-num-input ps-earning" id="ps_overtime" value="0.00"></td>
                                 </tr>
+                                @endif
                                 <tr>
                                     <td class="text-muted">{{ __('Rewards & Bonuses') }}</td>
                                     <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold text-success ps-num-input ps-earning" id="ps_rewards" value="0.00"></td>
@@ -275,6 +282,7 @@
                         </h6>
                         <table class="table table-sm table-borderless mb-0">
                             <tbody>
+                                @if (!$payroll->is_head_office)
                                 <tr>
                                     <td class="text-muted">{{ __('Absence Deduction') }}</td>
                                     <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold text-danger ps-num-input ps-deduction" id="ps_absence_deduction" value="0.00"></td>
@@ -283,6 +291,7 @@
                                     <td class="text-muted">{{ __('Late Penalty') }}</td>
                                     <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold text-danger ps-num-input ps-deduction" id="ps_late_deduction" value="0.00"></td>
                                 </tr>
+                                @endif
                                 <tr>
                                     <td class="text-muted">{{ __('Loan Installment') }}</td>
                                     <td class="text-end"><input type="number" step="0.01" class="form-control form-control-sm text-end border-0 bg-transparent p-0 fw-semibold text-warning ps-num-input ps-deduction" id="ps_loans_deduction" value="0.00"></td>
@@ -380,10 +389,12 @@
                                 <label class="form-label fw-semibold text-heading small">{{ __('Allowances Amount') }}</label>
                                 <input type="number" step="0.01" id="edit_allowances_amount" name="allowances_amount" class="form-control calc-trigger">
                             </div>
+                            @if (!$payroll->is_head_office)
                             <div class="mb-3">
                                 <label class="form-label fw-semibold text-heading small">{{ __('Overtime Amount') }}</label>
                                 <input type="number" step="0.01" id="edit_overtime_amount" name="overtime_amount" class="form-control calc-trigger">
                             </div>
+                            @endif
                             <div class="mb-3">
                                 <label class="form-label fw-semibold text-heading small">{{ __('Rewards Amount') }}</label>
                                 <input type="number" step="0.01" id="edit_rewards_amount" name="rewards_amount" class="form-control calc-trigger">
@@ -398,6 +409,7 @@
                         <div class="col-md-6 ps-md-3">
                             <h6 class="fw-bold text-danger mb-3">{{ __('Deductions (KWD)') }}</h6>
 
+                            @if (!$payroll->is_head_office)
                             <div class="mb-3">
                                 <label class="form-label fw-semibold text-heading small">{{ __('Absence Deduction') }}</label>
                                 <input type="number" step="0.01" id="edit_absence_deduction" name="absence_deduction" class="form-control calc-trigger">
@@ -406,6 +418,7 @@
                                 <label class="form-label fw-semibold text-heading small">{{ __('Late Deduction') }}</label>
                                 <input type="number" step="0.01" id="edit_late_deduction" name="late_deduction" class="form-control calc-trigger">
                             </div>
+                            @endif
                             <div class="mb-3">
                                 <label class="form-label fw-semibold text-heading small">{{ __('Loans Deduction') }}</label>
                                 <input type="number" step="0.01" id="edit_loans_deduction" name="loans_deduction" class="form-control calc-trigger">
@@ -491,7 +504,9 @@ document.addEventListener('DOMContentLoaded', function() {
             { data: 'employee_info', name: 'employee_id', orderable: false, className: 'align-middle' },
             { data: 'basic_salary_formatted', name: 'basic_salary', className: 'align-middle' },
             { data: 'allowances_formatted', name: 'allowances_amount', className: 'align-middle' },
+            @if (!$payroll->is_head_office)
             { data: 'overtime_formatted', name: 'overtime_amount', className: 'align-middle' },
+            @endif
             { data: 'rewards_formatted', name: 'rewards_amount', className: 'align-middle' },
             { data: 'gross_formatted', name: 'gross_salary', className: 'align-middle' },
             { data: 'deductions_breakdown', name: 'total_deductions', className: 'align-middle' },
@@ -499,7 +514,7 @@ document.addEventListener('DOMContentLoaded', function() {
             { data: 'payment_status_badge', name: 'payment_status', className: 'text-center align-middle' },
             { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-center align-middle' }
         ],
-        order: [[8, 'desc']],
+        order: [[{{ $payroll->is_head_office ? 7 : 8 }}, 'desc']],
         drawCallback: function () {
             const tooltipTriggerList = [].slice.call(document.querySelectorAll('#payrollItemsTable [data-bs-toggle="tooltip"]'));
             tooltipTriggerList.map(function (tooltipTriggerEl) {
@@ -608,11 +623,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 _token: '{{ csrf_token() }}',
                 basic_salary: $('#ps_basic_salary').val(),
                 allowances_amount: $('#ps_allowances').val(),
-                overtime_amount: $('#ps_overtime').val(),
+                overtime_amount: $('#ps_overtime').length ? $('#ps_overtime').val() : 0,
                 rewards_amount: $('#ps_rewards').val(),
                 other_earnings: $('#ps_other_earnings').val(),
-                absence_deduction: $('#ps_absence_deduction').val(),
-                late_deduction: $('#ps_late_deduction').val(),
+                absence_deduction: $('#ps_absence_deduction').length ? $('#ps_absence_deduction').val() : 0,
+                late_deduction: $('#ps_late_deduction').length ? $('#ps_late_deduction').val() : 0,
                 loans_deduction: $('#ps_loans_deduction').val(),
                 penalties_deduction: $('#ps_penalties_deduction').val(),
                 insurance_deduction: $('#ps_insurance_deduction').val(),
@@ -621,7 +636,7 @@ document.addEventListener('DOMContentLoaded', function() {
             success: function (res) {
                 $('#viewPayslipModal').modal('hide');
                 notifySuccess(res.message || "{{ __('Updated successfully.') }}");
-                if (typeof table !== 'undefined') table.ajax.reload(null, false);
+                itemsTable.ajax.reload(null, false);
             },
             error: function (xhr) {
                 notifyError(xhr.responseJSON?.message || "{{ __('Failed to update.') }}");

@@ -695,7 +695,8 @@ class ImportOujLatestAccountingSeeder extends Seeder
 
             $docStatus = trim((string) ($r[24] ?? ''));
             $statusRaw = trim((string) ($r[19] ?? ''));
-            if ($docStatus === 'ملغي' || strcasecmp($statusRaw, 'Cancelled') === 0) {
+            // Only approved invoices: cancelled ones and drafts were never posted in the old system.
+            if ($docStatus !== 'معتمد' || strcasecmp($statusRaw, 'Cancelled') === 0) {
                 $skippedCancelled++;
                 continue;
             }

@@ -3,70 +3,234 @@
 @section('title', __('Packages') . ' - ' . config('variables.templateName'))
 
 @section('content')
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4">
+<!-- Page Header -->
+<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
     <div>
-        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-1">
-            <li class="breadcrumb-item"><a href="{{ url('/') }}">{{ __('Dashboard') }}</a></li>
-            <li class="breadcrumb-item text-muted">{{ __('Fees & Packages') }}</li>
-            <li class="breadcrumb-item active text-primary">{{ __('Packages') }}</li>
-        </ol></nav>
-        <h4 class="mb-0 fw-bold text-heading"><i class="bx bx-package text-primary me-1"></i>{{ __('Packages') }}</h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="{{ url('/') }}" class="text-muted fw-medium small">{{ __('Dashboard') }}</a></li>
+                <li class="breadcrumb-item"><a href="javascript:void(0);" class="text-muted fw-medium small">{{ __('Fees & Packages') }}</a></li>
+                <li class="breadcrumb-item active text-primary fw-medium small">{{ __('Packages') }}</li>
+            </ol>
+        </nav>
+        <h4 class="fw-bold mb-0 d-flex align-items-center gap-2">
+            <i class="icon-base bx bx-package text-primary font-24"></i>
+            <span>{{ __('Packages') }}</span>
+            <span class="badge bg-label-primary rounded-pill fs-6" id="totalPackagesCount">{{ $totalCount }}</span>
+        </h4>
     </div>
+
     @can('nursery.packages.create')
-    <a href="{{ route('packages.create') }}" class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 shadow-sm mt-3 mt-md-0"><i class="icon-base bx bx-plus font-18"></i><span>{{ __('Add Package') }}</span></a>
+    <div>
+        <a href="{{ route('packages.create') }}" class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">
+            <i class="icon-base bx bx-plus font-18"></i>
+            <span>{{ __('Add Package') }}</span>
+        </a>
+    </div>
     @endcan
 </div>
 
-@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-<div id="packageAlert"></div>
+<!-- Filters Card -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body py-3">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-sm-6 col-lg-4">
+                <label class="form-label fw-semibold text-heading small mb-1" for="filter_nursery_id">{{ __('Nursery') }}</label>
+                <select id="filter_nursery_id" class="form-select select2" data-placeholder="{{ __('All Nurseries') }}" data-allow-clear="true">
+                    <option value="">{{ __('All Nurseries') }}</option>
+                    @foreach ($nurseries as $nursery)
+                        <option value="{{ $nursery->id }}">{{ $nursery->name }}</option>
+                    @endforeach
+                </select>
+            </div>
 
-<div class="card shadow-sm border-0">
-    <div class="card-body border-bottom py-3"><div class="row g-2">
-        <div class="col-md-4"><select id="filter_nursery_id" class="form-select select2"><option value="">{{ __('All Nurseries') }}</option>@foreach($nurseries as $nursery)<option value="{{ $nursery->id }}">{{ $nursery->name }}</option>@endforeach</select></div>
-        <div class="col-md-3"><select id="filter_status" class="form-select select2"><option value="">{{ __('All Statuses') }}</option><option value="active">{{ __('Active') }}</option><option value="inactive">{{ __('Inactive') }}</option></select></div>
-    </div></div>
-    <div class="card-datatable table-responsive"><table id="packagesTable" class="table table-hover border-top w-100 text-nowrap"><thead><tr>
-        <th>#</th><th>{{ __('Image') }}</th><th>{{ __('Package Name') }}</th><th>{{ __('Nursery') }}</th><th>{{ __('Price') }}</th><th>{{ __('Discount') }}</th><th>{{ __('Order') }}</th><th>{{ __('Status') }}</th><th>{{ __('Actions') }}</th>
-    </tr></thead><tbody></tbody></table></div>
+            <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label fw-semibold text-heading small mb-1" for="filter_status">{{ __('Status') }}</label>
+                <select id="filter_status" class="form-select select2" data-placeholder="{{ __('All Statuses') }}" data-allow-clear="true">
+                    <option value="">{{ __('All Statuses') }}</option>
+                    <option value="1">{{ __('Active') }}</option>
+                    <option value="0">{{ __('Inactive') }}</option>
+                </select>
+            </div>
+
+            <div class="col-12 col-sm-6 col-lg-2">
+                <button type="button" id="btnResetFilters" class="btn btn-label-secondary w-100">
+                    <i class="icon-base bx bx-reset me-1"></i>{{ __('Reset Filters') }}
+                </button>
+            </div>
+        </div>
+    </div>
 </div>
 
-<div class="modal fade" id="packageViewModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="viewPackageTitle">{{ __('Package Details') }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body" id="viewPackageBody"></div></div></div></div>
-<div class="modal fade" id="packageDeleteModal" tabindex="-1"><div class="modal-dialog modal-sm modal-dialog-centered"><div class="modal-content"><div class="modal-body text-center p-4"><h5>{{ __('Delete Package') }}</h5><p>{{ __('Are you sure you want to delete') }} <strong id="deletePackageName"></strong>?</p><div class="d-flex justify-content-center gap-2"><button class="btn btn-label-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button><button class="btn btn-danger" id="confirmDelete">{{ __('Delete') }}</button></div></div></div></div></div>
+<!-- DataTable Card -->
+<div class="card shadow-sm border-0">
+    <div class="card-datatable table-responsive">
+        <table id="packagesTable" class="table table-hover border-top w-100 text-nowrap">
+            <thead>
+                <tr>
+                    <th class="text-center" style="width: 55px;">#</th>
+                    <th>{{ __('Package Name') }}</th>
+                    <th class="text-center">{{ __('Nursery') }}</th>
+                    <th class="text-center">{{ __('Price') }}</th>
+                    <th class="text-center">{{ __('Discount Value') }}</th>
+                    <th class="text-center">{{ __('Total After Discount') }}</th>
+                    <th class="text-center">{{ __('Date') }}</th>
+                    <th class="text-center">{{ __('Status') }}</th>
+                    <th class="text-center" style="width: 120px;">{{ __('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- View Package Modal -->
+<div class="modal fade" id="packageViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold" id="viewPackageTitle">{{ __('Package Details') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="viewPackageBody"></div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('page-script')
 <script>
-(() => {
-    function startPackagesPage() {
-        if (!window.jQuery || !window.jQuery.fn.DataTable) { setTimeout(startPackagesPage, 50); return; }
-        const $ = window.jQuery;
-        const baseUrl = @json(url('packages'));
-        const csrf = document.querySelector('meta[name="csrf-token"]').content;
-        let deleteId = null;
-        const esc = value => $('<div>').text(value ?? '').html();
-        const alertBox = (type, message) => $('#packageAlert').html(`<div class="alert alert-${type} alert-dismissible fade show">${esc(message)}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`);
-        $('.select2').select2({
-            theme: 'bootstrap-5',
-            allowClear: true,
-            width: '100%',
-            dir: document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'
+document.addEventListener('DOMContentLoaded', function () {
+    const $ = window.jQuery || window.$;
+    const dataUrl = @json(route('packages.data'));
+    const baseUrl = @json(url('packages'));
+    const viewModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('packageViewModal'));
+
+    $.ajaxSetup({
+        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') }
+    });
+
+    const esc = value => $('<div>').text(value ?? '').html();
+
+    const table = $('#packagesTable').DataTable({
+        processing: true,
+        serverSide: true,
+        pageLength: 25,
+        dom: '<"row mx-2 py-3"<"col-sm-12 col-md-6 d-flex align-items-center justify-content-center justify-content-md-start"l><"col-sm-12 col-md-6 d-flex align-items-center justify-content-center justify-content-md-end"f>>t<"row mx-2 py-3"<"col-sm-12 col-md-6"i><"col-sm-12 col-md-6"p>>',
+        language: {
+            search: "",
+            searchPlaceholder: "{{ __('Search') }}...",
+            lengthMenu: "_MENU_"
+        },
+        lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+        ajax: {
+            url: dataUrl,
+            data: function (d) {
+                d.nursery_id = $('#filter_nursery_id').val();
+                d.status     = $('#filter_status').val();
+            }
+        },
+        columns: [
+            {
+                data: 'DT_RowIndex',
+                name: 'DT_RowIndex',
+                orderable: false,
+                searchable: false,
+                className: 'text-center align-middle',
+                render: (data, type, row, meta) => `<strong class="text-muted">#${data || (meta.row + 1)}</strong>`
+            },
+            { data: 'title_formatted', name: 'id', orderable: false, className: 'align-middle' },
+            { data: 'nursery_badge', name: 'nursery_id', orderable: false, className: 'text-center align-middle' },
+            { data: 'price_formatted', name: 'price', className: 'text-center align-middle' },
+            { data: 'discount_formatted', name: 'discount', className: 'text-center align-middle' },
+            { data: 'total_price_formatted', name: 'total_price', className: 'text-center align-middle' },
+            { data: 'date_formatted', name: 'created_at', className: 'text-center align-middle' },
+            { data: 'status_badge', name: 'status', className: 'text-center align-middle' },
+            { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-center align-middle' }
+        ],
+        order: [[6, 'desc']],
+        drawCallback: function (settings) {
+            if (settings.json && typeof settings.json.recordsFiltered !== 'undefined') {
+                $('#totalPackagesCount').text(settings.json.recordsFiltered);
+            }
+        }
+    });
+
+    $('#filter_nursery_id, #filter_status').on('change', () => table.ajax.reload());
+    $('#btnResetFilters').on('click', () => {
+        $('#filter_nursery_id, #filter_status').val('').trigger('change.select2');
+        table.search('').ajax.reload();
+    });
+
+    $(document).on('click', '.btn-toggle-package-status', function () {
+        $.ajax({
+            url: `${baseUrl}/${$(this).data('id')}/toggle-status`,
+            type: 'PATCH',
+            success: function (res) {
+                Swal.fire({ icon: 'success', title: "{{ __('Success') }}", text: res.message, timer: 1600, showConfirmButton: false });
+                table.ajax.reload(null, false);
+            },
+            error: function (xhr) {
+                Swal.fire({ icon: 'error', title: "{{ __('Error') }}", text: xhr.responseJSON?.message || "{{ __('Unable to update status.') }}" });
+            }
         });
-        const table = $('#packagesTable').DataTable({
-            processing: true, serverSide: true,
-            ajax: { url: @json(route('packages.data')), data: d => { d.nursery_id = $('#filter_nursery_id').val(); d.status = $('#filter_status').val(); } },
-            columns: [
-                {data:'DT_RowIndex',orderable:false,searchable:false},
-                {data:'image_url',orderable:false,searchable:false,render:d => d ? `<img src="${d}" class="rounded border" width="42" height="42" style="object-fit:cover">` : '-'},
-                {data:'name_ar',name:'translations.name'}, {data:'nursery_name',name:'nursery_id'}, {data:'price'}, {data:'discount_display',name:'discount_value'}, {data:'sort_order'}, {data:'status_badge',name:'status',orderable:false}, {data:'actions',orderable:false,searchable:false}
-            ], order:[[6,'asc']]
+    });
+
+    $(document).on('click', '.btn-delete-package', function () {
+        const id = $(this).data('id');
+        Swal.fire({
+            title: "{{ __('Delete this package?') }}",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ea5455',
+            confirmButtonText: "{{ __('Yes, Delete') }}",
+            cancelButtonText: "{{ __('Cancel') }}"
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+            $.ajax({
+                url: `${baseUrl}/${id}`,
+                type: 'DELETE',
+                success: function (res) {
+                    Swal.fire({ icon: 'success', title: "{{ __('Deleted') }}", text: res.message, timer: 1600, showConfirmButton: false });
+                    table.ajax.reload(null, false);
+                },
+                error: function (xhr) {
+                    Swal.fire({ icon: 'error', title: "{{ __('Error') }}", text: xhr.responseJSON?.message || "{{ __('Failed to delete record.') }}" });
+                }
+            });
         });
-        $('#filter_nursery_id,#filter_status').on('change', () => table.ajax.reload());
-        $(document).on('click','.btn-toggle-package-status',function(){ $.ajax({url:`${baseUrl}/${$(this).data('id')}/toggle-status`,type:'PATCH',headers:{'X-CSRF-TOKEN':csrf,Accept:'application/json'},success:r=>{table.ajax.reload(null,false);alertBox('success',r.message);},error:()=>alertBox('danger',@json(__('Unable to update status.')))}); });
-        $(document).on('click','.btn-delete-package',function(){ deleteId=$(this).data('id'); $('#deletePackageName').text($(this).data('name')); bootstrap.Modal.getOrCreateInstance(document.getElementById('packageDeleteModal')).show(); });
-        $('#confirmDelete').on('click',function(){ if(!deleteId) return; $.ajax({url:`${baseUrl}/${deleteId}`,type:'DELETE',headers:{'X-CSRF-TOKEN':csrf,Accept:'application/json'},success:r=>{bootstrap.Modal.getInstance(document.getElementById('packageDeleteModal')).hide();table.ajax.reload(null,false);alertBox('success',r.message);},error:x=>alertBox('danger',x.responseJSON?.message || @json(__('Delete failed.')))}) });
-        $(document).on('click','.btn-view-package',function(){ $.get(`${baseUrl}/${$(this).data('id')}`,r=>{const d=r.data; $('#viewPackageTitle').text(d.name_ar || d.name_en); $('#viewPackageBody').html(`<div class="row g-3"><div class="col-md-6"><b>{{ __('Arabic Name') }}:</b> ${esc(d.name_ar)}</div><div class="col-md-6"><b>{{ __('English Name') }}:</b> ${esc(d.name_en)}</div><div class="col-md-6"><b>{{ __('Price') }}:</b> ${esc(d.price || '-')}</div><div class="col-md-6"><b>{{ __('Discount') }}:</b> ${esc(d.discount_value)} ${d.discount_type === 'percentage' ? '%' : ''}</div><div class="col-12"><b>{{ __('Features') }}:</b><ul>${(d.features||[]).map(f=>`<li>${esc(f.name_ar)} / ${esc(f.name_en)}</li>`).join('')}</ul></div></div>`); bootstrap.Modal.getOrCreateInstance(document.getElementById('packageViewModal')).show();}); });
-    }
-    startPackagesPage();
-})();
+    });
+
+    $(document).on('click', '.btn-view-package', function () {
+        $.get(`${baseUrl}/${$(this).data('id')}`, function (res) {
+            if (!res.success) return;
+            const d = res.data;
+            $('#viewPackageTitle').text(d.title_ar || d.title_en);
+            const featuresHtml = (d.features || []).length
+                ? `<ul class="mb-0">${d.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>`
+                : '<span class="text-muted">-</span>';
+            const videosHtml = (d.videos || []).length
+                ? `<ul class="mb-0">${d.videos.map(v => `<li><a href="${esc(v)}" target="_blank">${esc(v)}</a></li>`).join('')}</ul>`
+                : '<span class="text-muted">-</span>';
+
+            $('#viewPackageBody').html(`
+                <div class="row g-3">
+                    <div class="col-md-6"><strong>{{ __('Package Name [Arabic]') }}:</strong><div>${esc(d.title_ar)}</div></div>
+                    <div class="col-md-6"><strong>{{ __('Package Name [English]') }}:</strong><div dir="ltr">${esc(d.title_en)}</div></div>
+                    <div class="col-md-4"><strong>{{ __('Price') }}:</strong> <span>${esc(d.price)}</span></div>
+                    <div class="col-md-4"><strong>{{ __('Discount Value') }}:</strong> <span class="text-danger">${esc(d.discount)}</span></div>
+                    <div class="col-md-4"><strong>{{ __('Total After Discount') }}:</strong> <span class="badge bg-label-success">${esc(d.total_price)}</span></div>
+                    <div class="col-12"><strong>{{ __('Features') }}:</strong>${featuresHtml}</div>
+                    <div class="col-12"><strong>{{ __('Videos') }}:</strong>${videosHtml}</div>
+                </div>
+            `);
+            viewModal.show();
+        });
+    });
+
+    @if (session('success'))
+        Swal.fire({ icon: 'success', title: "{{ __('Success') }}", text: @json(session('success')), timer: 2000, showConfirmButton: false });
+    @endif
+});
 </script>
 @endsection

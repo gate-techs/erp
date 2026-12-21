@@ -518,6 +518,37 @@ class PayrollReportService
     }
 
     /**
+     * Determine whether the current payroll_sheet report filters target Head Office only.
+     */
+    protected function isHeadOfficePayrollReport(array $filters): bool
+    {
+        if (($filters['branch_id'] ?? null) === 'head_office') {
+            return true;
+        }
+
+        if (!empty($filters['payroll_id'])) {
+            return (bool) Payroll::where('id', $filters['payroll_id'])->value('is_head_office');
+        }
+
+        return false;
+    }
+
+    /**
+     * Strip overtime and punch-in/out attendance deduction columns for Head Office payroll reports.
+     */
+    protected function applyHeadOfficeColumnRules(string $reportType, array $filters, array &$availableColumns, array &$selectedColumns): void
+    {
+        if ($reportType !== 'payroll_sheet' || !$this->isHeadOfficePayrollReport($filters)) {
+            return;
+        }
+
+        foreach (['overtime', 'late_deduction', 'absence_deduction'] as $col) {
+            unset($availableColumns[$col]);
+            $selectedColumns[$col] = false;
+        }
+    }
+
+    /**
      * Get complete data needed for the interactive report index page.
      *
      * @param array<string, mixed> $filters
@@ -538,6 +569,7 @@ class PayrollReportService
         }
         $availableColumns = $this->getAvailableColumns($reportType);
         $selectedColumns  = $this->resolveSelectedColumns($reportType, $filters['columns'] ?? null);
+        $this->applyHeadOfficeColumnRules($reportType, $filters, $availableColumns, $selectedColumns);
 
         $kpis = [];
 
@@ -620,6 +652,7 @@ class PayrollReportService
         }
         $availableColumns = $this->getAvailableColumns($reportType);
         $selectedColumns  = $this->resolveSelectedColumns($reportType, $filters['columns'] ?? null);
+        $this->applyHeadOfficeColumnRules($reportType, $filters, $availableColumns, $selectedColumns);
 
         $kpis = [];
 
@@ -723,6 +756,7 @@ class PayrollReportService
         }
         $availableColumns = $this->getAvailableColumns($reportType);
         $selectedColumns  = $this->resolveSelectedColumns($reportType, $requestedColumns);
+        $this->applyHeadOfficeColumnRules($reportType, $filters, $availableColumns, $selectedColumns);
 
         $fileName = "payroll_{$reportType}_report_" . Carbon::now()->format('Y_m_d_His') . '.csv';
 

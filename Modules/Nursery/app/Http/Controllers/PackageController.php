@@ -3,6 +3,7 @@
 namespace Modules\Nursery\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,171 +22,183 @@ class PackageController extends Controller
 
     public function index(): View
     {
-        abort_if(! auth()->user()->can('nursery.packages.view'), 403);
-        return view('nursery::packages.index', [
-            'nurseries' => $this->packageService->getNurseries(),
-        ]);
-    }
+        abort_if(!auth()->user()->can('nursery.packages.view'), 403);
 
-    public function create(): View
-    {
-        abort_if(! auth()->user()->can('nursery.packages.create'), 403);
-        return view('nursery::packages.create', [
-            'nurseries' => $this->packageService->getNurseries(),
-        ]);
+        $nurseries = $this->packageService->getNurseries();
+        $totalCount = Package::count();
+
+        return view('nursery::packages.index', compact('nurseries', 'totalCount'));
     }
 
     public function data(Request $request): JsonResponse
     {
-        abort_if(! auth()->user()->can('nursery.packages.view'), 403);
-        $canEdit = auth()->user()->can('nursery.packages.edit');
-        $canDelete = auth()->user()->can('nursery.packages.delete');
-        $canToggle = auth()->user()->can('nursery.packages.toggle-status');
-        $canView = auth()->user()->can('nursery.packages.view');
+        abort_if(!auth()->user()->can('nursery.packages.view'), 403);
 
-        $query = $this->packageService->getFilteredQuery($request->all());
+        $query = $this->packageService->getFilteredQuery([
+            'nursery_id' => $request->input('nursery_id'),
+            'status'     => $request->input('status'),
+            'search'     => $request->input('search.value'),
+        ]);
+
+        $locale = app()->getLocale();
 
         return DataTables::eloquent($query)
             ->addIndexColumn()
-            ->addColumn('image_url', fn (Package $item) => $item->cover_image_url)
-            ->addColumn('name_ar', fn (Package $item) => $item->translateOrNew('ar')->name ?? '-')
-            ->addColumn('name_en', fn (Package $item) => $item->translateOrNew('en')->name ?? '-')
-            ->addColumn('nursery_name', fn (Package $item) => $item->nursery?->name ?? '-')
-            ->addColumn('discount_display', function (Package $item) {
-                return $item->discount_type === 'percentage'
-                    ? $item->discount_value . '%'
-                    : number_format((float) $item->discount_value, 3);
+            ->addColumn('title_formatted', function (Package $item) use ($locale) {
+                $title = $item->translate($locale)?->title
+                    ?? $item->translate('ar')?->title
+                    ?? $item->translate('en')?->title
+                    ?? '-';
+
+                return '<span class="fw-medium text-heading">' . e($title) . '</span>';
             })
-            ->addColumn('status_badge', function (Package $item) use ($canToggle) {
-                $class = $item->status === 'active' ? 'bg-label-success' : 'bg-label-danger';
-                $label = $item->status === 'active' ? __('Active') : __('Inactive');
-
-                if (! $canToggle) {
-                    return '<span class="badge ' . $class . '">' . e($label) . '</span>';
-                }
-
-                return '<button type="button" class="btn btn-sm ' . $class . ' btn-toggle-package-status border-0" data-id="' . $item->id . '">' . e($label) . '</button>';
-            })
-            ->addColumn('actions', function (Package $item) use ($canView, $canEdit, $canDelete) {
-                $name = e($item->translateOrNew(app()->getLocale())->name ?? $item->translateOrNew('ar')->name ?? '');
-                $buttons = [];
-
-                if ($canView) {
-                    $buttons[] = '<button type="button" class="btn btn-sm btn-icon btn-label-info btn-view-package" data-id="' . $item->id . '" title="' . e(__('View')) . '"><i class="bx bx-show"></i></button>';
-                }
-                if ($canEdit) {
-                    $buttons[] = '<a href="' . route('packages.edit', $item->id) . '" class="btn btn-sm btn-icon btn-label-primary" title="' . e(__('Edit')) . '"><i class="bx bx-edit"></i></a>';
-                }
-                if ($canDelete) {
-                    $buttons[] = '<button type="button" class="btn btn-sm btn-icon btn-label-danger btn-delete-package" data-id="' . $item->id . '" data-name="' . $name . '" title="' . e(__('Delete')) . '"><i class="bx bx-trash"></i></button>';
-                }
-
-                if (empty($buttons)) {
+            ->addColumn('nursery_badge', function (Package $item) {
+                if (!$item->nursery) {
                     return '<span class="text-muted">-</span>';
                 }
-
-                return '<div class="d-flex justify-content-center gap-1">' . implode('', $buttons) . '</div>';
+                return '<span class="badge bg-label-primary fw-semibold px-3 py-2">' . e($item->nursery->name) . '</span>';
             })
-            ->rawColumns(['status_badge', 'actions'])
-            ->filterColumn('name_ar', fn ($query, $keyword) => $query->whereTranslationLike('name', "%{$keyword}%", 'ar'))
-            ->filterColumn('name_en', fn ($query, $keyword) => $query->whereTranslationLike('name', "%{$keyword}%", 'en'))
+            ->addColumn('price_formatted', fn (Package $item) => '<span class="fw-semibold text-heading">' . number_format((float) $item->price, 2) . '</span>')
+            ->addColumn('discount_formatted', fn (Package $item) => '<span class="text-danger">' . number_format((float) $item->discount, 2) . '</span>')
+            ->addColumn('total_price_formatted', fn (Package $item) => '<span class="badge bg-label-success fw-semibold px-3 py-2">' . number_format((float) $item->total_price, 2) . '</span>')
+            ->addColumn('date_formatted', fn (Package $item) => $item->created_at ? $item->created_at->format('d-m-Y') : '-')
+            ->addColumn('status_badge', function (Package $item) {
+                $canToggle = auth()->user()->can('nursery.packages.toggle-status');
+                $cls = $item->status ? 'bg-label-success' : 'bg-label-danger';
+                $label = $item->status ? __('Active') : __('Inactive');
+
+                if ($canToggle) {
+                    return '<button type="button" class="badge border-0 ' . $cls . ' fw-semibold px-3 py-2 btn-toggle-package-status" data-id="' . $item->id . '" style="cursor:pointer;">' . $label . '</button>';
+                }
+                return '<span class="badge ' . $cls . ' fw-semibold px-3 py-2">' . $label . '</span>';
+            })
+            ->addColumn('actions', function (Package $item) use ($locale) {
+                $user = auth()->user();
+                $title = $item->translate($locale)?->title ?? $item->translate('ar')?->title ?? ('#' . $item->id);
+                $buttons = '';
+
+                if ($user->can('nursery.packages.view')) {
+                    $buttons .= '<button type="button" class="btn btn-icon btn-sm btn-text-secondary rounded-pill btn-view-package" data-id="' . $item->id . '" title="' . __('View') . '">
+                        <i class="icon-base bx bx-show font-18"></i>
+                    </button>';
+                }
+
+                if ($user->can('nursery.packages.edit')) {
+                    $buttons .= '<a href="' . route('packages.edit', $item->id) . '" class="btn btn-icon btn-sm btn-text-secondary rounded-pill" title="' . __('Edit') . '">
+                        <i class="icon-base bx bx-edit font-18"></i>
+                    </a>';
+                }
+
+                if ($user->can('nursery.packages.delete')) {
+                    $buttons .= '<button type="button" class="btn btn-icon btn-sm btn-text-danger rounded-pill btn-delete-package" data-id="' . $item->id . '" data-name="' . e($title) . '" title="' . __('Delete') . '">
+                        <i class="icon-base bx bx-trash font-18"></i>
+                    </button>';
+                }
+
+                return $buttons ? '<div class="d-inline-flex align-items-center gap-1">' . $buttons . '</div>' : '-';
+            })
+            ->rawColumns(['title_formatted', 'nursery_badge', 'price_formatted', 'discount_formatted', 'total_price_formatted', 'status_badge', 'actions'])
             ->make(true);
     }
 
-    public function store(StorePackageRequest $request): JsonResponse|RedirectResponse
+    public function create(): View
     {
-        abort_if(! auth()->user()->can('nursery.packages.create'), 403);
-        $package = $this->packageService->create(
-            $request->validated(),
-            $request->file('cover_image'),
-            $request->file('gallery', []),
-            auth()->id()
-        );
+        abort_if(!auth()->user()->can('nursery.packages.create'), 403);
 
-        return $this->response($request, __('Package created successfully.'), $package, 201);
+        $nurseries = $this->packageService->getNurseries();
+
+        return view('nursery::packages.create', compact('nurseries'));
     }
 
-    public function show(int $id): JsonResponse
+    public function store(StorePackageRequest $request): RedirectResponse
     {
-        abort_if(! auth()->user()->can('nursery.packages.view'), 403);
-        $package = $this->packageService->find($id);
-        abort_unless($package, 404, __('Package not found.'));
+        $this->packageService->create($request->validated(), auth()->id());
+
+        return redirect()
+            ->route('packages.index')
+            ->with('success', __('Package created successfully.'));
+    }
+
+    public function show(Package $package): JsonResponse
+    {
+        abort_if(!auth()->user()->can('nursery.packages.view'), 403);
+
+        $package->load(['translations', 'nursery.translations']);
 
         return response()->json([
             'success' => true,
-            'data' => [
-                'id' => $package->id,
-                'nursery_id' => $package->nursery_id,
-                'name_ar' => $package->translateOrNew('ar')->name,
-                'name_en' => $package->translateOrNew('en')->name,
-                'description_ar' => $package->translateOrNew('ar')->description,
-                'description_en' => $package->translateOrNew('en')->description,
-                'cover_image_url' => $package->cover_image_url,
-                'price' => $package->price,
-                'discount_type' => $package->discount_type,
-                'discount_value' => $package->discount_value,
-                'sort_order' => $package->sort_order,
-                'status' => $package->status,
-                'features' => $package->features->map(fn ($feature) => [
-                    'name_ar' => $feature->translateOrNew('ar')->name,
-                    'name_en' => $feature->translateOrNew('en')->name,
-                ]),
-                'images' => $package->images->map(fn ($image) => $image->image_url),
+            'data'    => [
+                'id'          => $package->id,
+                'title_ar'    => $package->translate('ar')?->title ?? '',
+                'title_en'    => $package->translate('en')?->title ?? '',
+                'body_ar'     => $package->translate('ar')?->body ?? '',
+                'body_en'     => $package->translate('en')?->body ?? '',
+                'nursery'     => $package->nursery?->name ?? '-',
+                'price'       => number_format((float) $package->price, 2),
+                'discount'    => number_format((float) $package->discount, 2),
+                'total_price' => number_format((float) $package->total_price, 2),
+                'features'    => $package->features ?? [],
+                'videos'      => $package->videos ?? [],
+                'status'      => $package->status ? __('Active') : __('Inactive'),
             ],
         ]);
     }
 
-    public function edit(int $id): View
+    public function edit(Package $package): View
     {
-        abort_if(! auth()->user()->can('nursery.packages.edit'), 403);
-        $package = $this->packageService->find($id);
-        abort_unless($package, 404, __('Package not found.'));
+        abort_if(!auth()->user()->can('nursery.packages.edit'), 403);
 
-        return view('nursery::packages.edit', [
-            'package' => $package,
-            'nurseries' => $this->packageService->getNurseries(),
-        ]);
+        $package->load(['translations', 'nursery.translations']);
+        $nurseries = $this->packageService->getNurseries();
+
+        return view('nursery::packages.edit', compact('package', 'nurseries'));
     }
 
-    public function update(UpdatePackageRequest $request, int $id): JsonResponse|RedirectResponse
+    public function update(UpdatePackageRequest $request, Package $package): RedirectResponse
     {
-        abort_if(! auth()->user()->can('nursery.packages.edit'), 403);
-        $package = $this->packageService->update(
-            $id,
-            $request->validated(),
-            $request->file('cover_image'),
-            $request->file('gallery', [])
-        );
-        abort_unless($package, 404, __('Package not found.'));
+        $this->packageService->update($package->id, $request->validated(), auth()->id());
 
-        return $this->response($request, __('Package updated successfully.'), $package);
+        return redirect()
+            ->route('packages.index')
+            ->with('success', __('Package updated successfully.'));
     }
 
-    public function destroy(Request $request, int $id): JsonResponse|RedirectResponse
+    public function destroy(Package $package): JsonResponse
     {
-        abort_if(! auth()->user()->can('nursery.packages.delete'), 403);
-        abort_unless($this->packageService->delete($id), 404, __('Package not found.'));
-        return $this->response($request, __('Package deleted successfully.'));
+        abort_if(!auth()->user()->can('nursery.packages.delete'), 403);
+
+        try {
+            $this->packageService->delete($package->id, auth()->id());
+
+            return response()->json([
+                'success' => true,
+                'message' => __('Package deleted successfully.'),
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
     }
 
     public function toggleStatus(int $id): JsonResponse
     {
-        abort_if(! auth()->user()->can('nursery.packages.toggle-status'), 403);
-        $package = $this->packageService->toggleStatus($id);
-        abort_unless($package, 404, __('Package not found.'));
+        abort_if(!auth()->user()->can('nursery.packages.toggle-status'), 403);
 
-        return response()->json([
-            'success' => true,
-            'message' => __('Status updated successfully.'),
-        ]);
-    }
+        try {
+            $package = $this->packageService->toggleStatus($id);
 
-    protected function response(Request $request, string $message, mixed $data = null, int $status = 200): JsonResponse|RedirectResponse
-    {
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json(['success' => true, 'message' => $message, 'data' => $data], $status);
+            return response()->json([
+                'success' => true,
+                'message' => __('Status updated successfully.'),
+                'status'  => $package->status ? 1 : 0,
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
         }
-
-        return redirect()->route('packages.index')->with('success', $message);
     }
 }

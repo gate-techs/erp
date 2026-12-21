@@ -116,8 +116,10 @@ class PayrollService
                     }
                 }
 
+                $isHeadOfficeEmployee = (bool) ($emp->is_head_office || $isHeadOffice);
+
                 // B. Overtime (from Attendances — excluded for Head Office employees)
-                if ($emp->is_head_office) {
+                if ($isHeadOfficeEmployee) {
                     $overtimeMinutes = 0;
                     $overtimeHours = 0.0;
                     $overtimeAmount = 0.0;
@@ -141,28 +143,29 @@ class PayrollService
 
                 $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount, 2);
 
-                // D. Absence Deductions
-                $absenceDays = (float) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
-                    ->where('status', 'absent')
-                    ->count();
+                // D. Absence & E. Lateness Deductions (from Attendances — excluded for Head Office employees)
+                if ($isHeadOfficeEmployee) {
+                    $absenceDays = 0.0;
+                    $absenceDeduction = 0.0;
+                    $lateMinutes = 0;
+                    $lateDeduction = 0.0;
+                } else {
+                    $absenceDays = (float) Attendance::where('employee_id', $emp->id)
+                        ->whereBetween('date', [$startDate, $endDate])
+                        ->where('status', 'absent')
+                        ->count();
 
-                $absenceDeduction = round($absenceDays * $dailyRate, 2);
+                    $absenceDeduction = round($absenceDays * $dailyRate, 2);
 
-                // E. Lateness Deductions
-                $lateMinutes = (int) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
-                    ->sum('late_minutes');
+                    $lateMinutes = (int) Attendance::where('employee_id', $emp->id)
+                        ->whereBetween('date', [$startDate, $endDate])
+                        ->sum('late_minutes');
 
-                $lateDeduction = round(($lateMinutes / 60) * $hourlyRate, 2);
+                    $lateDeduction = round(($lateMinutes / 60) * $hourlyRate, 2);
+                }
 
-                // F. Loan Installments (Pending or Postponed & due this month)
-                $loansDeduction = (float) LoanInstallment::whereHas('loan', function ($q) use ($emp) {
-                    $q->where('employee_id', $emp->id)->where('status', LoanStatus::DISBURSED->value);
-                })
-                ->whereIn('status', [InstallmentStatus::PENDING->value, InstallmentStatus::POSTPONED->value])
-                ->whereBetween('due_date', [$startDate, $endDate])
-                ->sum('amount');
+                // F. Loan Installments (Pending or Postponed & due this month, for Approved or Disbursed loans)
+                $loansDeduction = $this->calculateEmployeeLoansDeduction($emp->id, $startDate, $endDate);
 
                 // G. Penalties (approved & scheduled for this month)
                 $penaltiesDeduction = (float) Penalty::where('employee_id', $emp->id)
@@ -276,7 +279,9 @@ class PayrollService
                     }
                 }
 
-                if ($emp->is_head_office) {
+                $isHeadOfficeEmployee = (bool) ($emp->is_head_office || $payroll->is_head_office);
+
+                if ($isHeadOfficeEmployee) {
                     $overtimeMinutes = 0;
                     $overtimeHours = 0.0;
                     $overtimeAmount = 0.0;
@@ -299,25 +304,27 @@ class PayrollService
 
                 $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount, 2);
 
-                $absenceDays = (float) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
-                    ->where('status', 'absent')
-                    ->count();
+                if ($isHeadOfficeEmployee) {
+                    $absenceDays = 0.0;
+                    $absenceDeduction = 0.0;
+                    $lateMinutes = 0;
+                    $lateDeduction = 0.0;
+                } else {
+                    $absenceDays = (float) Attendance::where('employee_id', $emp->id)
+                        ->whereBetween('date', [$startDate, $endDate])
+                        ->where('status', 'absent')
+                        ->count();
 
-                $absenceDeduction = round($absenceDays * $dailyRate, 2);
+                    $absenceDeduction = round($absenceDays * $dailyRate, 2);
 
-                $lateMinutes = (int) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
-                    ->sum('late_minutes');
+                    $lateMinutes = (int) Attendance::where('employee_id', $emp->id)
+                        ->whereBetween('date', [$startDate, $endDate])
+                        ->sum('late_minutes');
 
-                $lateDeduction = round(($lateMinutes / 60) * $hourlyRate, 2);
+                    $lateDeduction = round(($lateMinutes / 60) * $hourlyRate, 2);
+                }
 
-                $loansDeduction = (float) LoanInstallment::whereHas('loan', function ($q) use ($emp) {
-                    $q->where('employee_id', $emp->id)->where('status', LoanStatus::DISBURSED->value);
-                })
-                ->whereIn('status', [InstallmentStatus::PENDING->value, InstallmentStatus::POSTPONED->value])
-                ->whereBetween('due_date', [$startDate, $endDate])
-                ->sum('amount');
+                $loansDeduction = $this->calculateEmployeeLoansDeduction($emp->id, $startDate, $endDate);
 
                 $penaltiesDeduction = (float) Penalty::where('employee_id', $emp->id)
                     ->where('status', PenaltyStatus::APPROVED->value)
@@ -373,6 +380,75 @@ class PayrollService
     }
 
     /**
+     * Calculate due loan installments deduction for an employee in a date range.
+     * Includes both APPROVED and DISBURSED loans with PENDING or POSTPONED installments.
+     */
+    protected function calculateEmployeeLoansDeduction(int $employeeId, string $startDate, string $endDate): float
+    {
+        return round((float) LoanInstallment::whereHas('loan', function ($q) use ($employeeId) {
+            $q->where('employee_id', $employeeId)
+                ->whereIn('status', [LoanStatus::APPROVED->value, LoanStatus::DISBURSED->value]);
+        })
+        ->whereIn('status', [InstallmentStatus::PENDING->value, InstallmentStatus::POSTPONED->value])
+        ->whereBetween('due_date', [$startDate, $endDate])
+        ->sum('amount'), 2);
+    }
+
+    /**
+     * Sync loan deductions for an employee across any existing draft payroll runs.
+     */
+    public function syncEmployeeLoanDeductionsInDraftPayrolls(int $employeeId): int
+    {
+        $items = PayrollItem::with('payroll')
+            ->where('employee_id', $employeeId)
+            ->whereHas('payroll', fn($q) => $q->where('status', PayrollStatus::DRAFT->value))
+            ->get();
+
+        if ($items->isEmpty()) {
+            return 0;
+        }
+
+        $updatedCount = 0;
+
+        foreach ($items as $item) {
+            $payroll = $item->payroll;
+            if (!$payroll) {
+                continue;
+            }
+
+            $startDate = Carbon::createFromFormat('Y-m', $payroll->payroll_month)->startOfMonth()->toDateString();
+            $endDate   = Carbon::createFromFormat('Y-m', $payroll->payroll_month)->endOfMonth()->toDateString();
+
+            $loansDeduction = $this->calculateEmployeeLoansDeduction($employeeId, $startDate, $endDate);
+            if (round((float) $item->loans_deduction, 2) === $loansDeduction) {
+                continue;
+            }
+
+            $totalDeductions = round(
+                (float) $item->absence_deduction
+                + (float) $item->late_deduction
+                + $loansDeduction
+                + (float) $item->penalties_deduction
+                + (float) $item->insurance_deduction
+                + (float) $item->other_deductions,
+                2
+            );
+            $netSalary = max(0.00, round((float) $item->gross_salary - $totalDeductions, 2));
+
+            $item->update([
+                'loans_deduction'  => $loansDeduction,
+                'total_deductions' => $totalDeductions,
+                'net_salary'       => $netSalary,
+            ]);
+
+            $this->syncPayrollTotals($payroll);
+            $updatedCount++;
+        }
+
+        return $updatedCount;
+    }
+
+    /**
      * Remove a resigned/terminated employee from any draft payroll runs and resync totals.
      */
     public function removeEmployeeFromDraftPayrolls(int $employeeId): int
@@ -413,16 +489,18 @@ class PayrollService
         }
 
         return DB::transaction(function () use ($item, $data, $payroll) {
+            $isHeadOfficeEmployee = (bool) ($payroll->is_head_office || $item->employee?->is_head_office);
+
             $basicSalary       = isset($data['basic_salary']) ? (float) $data['basic_salary'] : (float) $item->basic_salary;
             $allowancesAmount  = isset($data['allowances_amount']) ? (float) $data['allowances_amount'] : (float) $item->allowances_amount;
-            $overtimeAmount    = isset($data['overtime_amount']) ? (float) $data['overtime_amount'] : (float) $item->overtime_amount;
+            $overtimeAmount    = $isHeadOfficeEmployee ? 0.0 : (isset($data['overtime_amount']) ? (float) $data['overtime_amount'] : (float) $item->overtime_amount);
             $rewardsAmount     = isset($data['rewards_amount']) ? (float) $data['rewards_amount'] : (float) $item->rewards_amount;
             $otherEarnings     = isset($data['other_earnings']) ? (float) $data['other_earnings'] : (float) $item->other_earnings;
 
             $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount + $otherEarnings, 2);
 
-            $absenceDeduction   = isset($data['absence_deduction']) ? (float) $data['absence_deduction'] : (float) $item->absence_deduction;
-            $lateDeduction      = isset($data['late_deduction']) ? (float) $data['late_deduction'] : (float) $item->late_deduction;
+            $absenceDeduction   = $isHeadOfficeEmployee ? 0.0 : (isset($data['absence_deduction']) ? (float) $data['absence_deduction'] : (float) $item->absence_deduction);
+            $lateDeduction      = $isHeadOfficeEmployee ? 0.0 : (isset($data['late_deduction']) ? (float) $data['late_deduction'] : (float) $item->late_deduction);
             $loansDeduction     = isset($data['loans_deduction']) ? (float) $data['loans_deduction'] : (float) $item->loans_deduction;
             $penaltiesDeduction = isset($data['penalties_deduction']) ? (float) $data['penalties_deduction'] : (float) $item->penalties_deduction;
             $insuranceDeduction = isset($data['insurance_deduction']) ? (float) $data['insurance_deduction'] : (float) $item->insurance_deduction;
@@ -431,7 +509,7 @@ class PayrollService
             $totalDeductions = round($absenceDeduction + $lateDeduction + $loansDeduction + $penaltiesDeduction + $insuranceDeduction + $otherDeductions, 2);
             $netSalary = max(0.00, round($grossSalary - $totalDeductions, 2));
 
-            $item->update(array_merge($data, [
+            $updatePayload = array_merge($data, [
                 'basic_salary'        => $basicSalary,
                 'allowances_amount'   => $allowancesAmount,
                 'overtime_amount'     => $overtimeAmount,
@@ -446,7 +524,15 @@ class PayrollService
                 'other_deductions'    => $otherDeductions,
                 'total_deductions'    => $totalDeductions,
                 'net_salary'          => $netSalary,
-            ]));
+            ]);
+
+            if ($isHeadOfficeEmployee) {
+                $updatePayload['overtime_hours'] = 0.0;
+                $updatePayload['absence_days']   = 0.0;
+                $updatePayload['late_minutes']   = 0;
+            }
+
+            $item->update($updatePayload);
 
             $this->syncPayrollTotals($payroll);
 
@@ -504,7 +590,7 @@ class PayrollService
             $empIds = $payroll->items()->pluck('employee_id')->toArray();
             $dueInstallmentsQuery = LoanInstallment::whereHas('loan', function ($q) use ($empIds) {
                 $q->whereIn('employee_id', $empIds)
-                    ->where('status', LoanStatus::DISBURSED->value);
+                    ->whereIn('status', [LoanStatus::APPROVED->value, LoanStatus::DISBURSED->value]);
             })
             ->whereIn('status', [InstallmentStatus::PENDING->value, InstallmentStatus::POSTPONED->value])
             ->whereBetween('due_date', [$startDate, $endDate]);

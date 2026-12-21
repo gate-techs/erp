@@ -5,43 +5,67 @@ namespace Modules\Nursery\Models;
 use App\Models\User;
 use Astrotomic\Translatable\Contracts\Translatable as TranslatableContract;
 use Astrotomic\Translatable\Translatable;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Package extends Model implements TranslatableContract
 {
-    use HasFactory, SoftDeletes, Translatable;
+    use SoftDeletes, Translatable;
 
     protected $table = 'packages';
 
+    public string $translationModel = PackageTranslation::class;
+
+    public string $translationForeignKey = 'package_id';
+
     public array $translatedAttributes = [
-        'name',
-        'description',
+        'title',
+        'body',
     ];
 
     protected $fillable = [
+        'user_id',
         'nursery_id',
-        'cover_image',
         'price',
-        'discount_type',
-        'discount_value',
-        'sort_order',
+        'discount',
+        'total_price',
+        'features',
+        'videos',
+        'image',
+        'images',
+        'sort',
         'status',
         'created_by',
+        'updated_by',
+        'deleted_by',
     ];
 
     protected $casts = [
-        'price' => 'decimal:3',
-        'discount_value' => 'decimal:3',
-        'sort_order' => 'integer',
+        'price'       => 'float',
+        'discount'    => 'float',
+        'total_price' => 'float',
+        'features'    => 'array',
+        'videos'      => 'array',
+        'images'      => 'array',
+        'sort'        => 'integer',
+        'status'      => 'boolean',
     ];
+
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image ? asset('storage/' . $this->image) : null;
+    }
+
+    /** @return array<int, array{path: string, url: string}> */
+    public function getImagesUrlsAttribute(): array
+    {
+        return collect($this->images ?? [])->map(fn ($p) => ['path' => $p, 'url' => asset('storage/' . $p)])->values()->all();
+    }
 
     public function nursery(): BelongsTo
     {
-        return $this->belongsTo(Nursery::class);
+        return $this->belongsTo(Nursery::class, 'nursery_id');
     }
 
     public function creator(): BelongsTo
@@ -49,24 +73,8 @@ class Package extends Model implements TranslatableContract
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function features(): HasMany
+    public function updater(): BelongsTo
     {
-        return $this->hasMany(PackageFeature::class)->orderBy('sort_order');
-    }
-
-    public function images(): HasMany
-    {
-        return $this->hasMany(PackageImage::class)->orderBy('sort_order');
-    }
-
-    public function getCoverImageUrlAttribute(): ?string
-    {
-        if (! $this->cover_image) {
-            return null;
-        }
-
-        return filter_var($this->cover_image, FILTER_VALIDATE_URL)
-            ? $this->cover_image
-            : asset('storage/' . $this->cover_image);
+        return $this->belongsTo(User::class, 'updated_by');
     }
 }

@@ -6,9 +6,13 @@ use Illuminate\Console\Scheduling\Schedule;
 use Modules\Nursery\Repositories\Contracts\NurseryBranchRepositoryInterface;
 use Modules\Nursery\Repositories\Contracts\PackageRepositoryInterface;
 use Modules\Nursery\Repositories\Contracts\NurseryRepositoryInterface;
+use Modules\Nursery\Repositories\Contracts\SemesterFeeRepositoryInterface;
+use Modules\Nursery\Repositories\Contracts\StudentSemesterFeeRepositoryInterface;
 use Modules\Nursery\Repositories\NurseryBranchRepository;
 use Modules\Nursery\Repositories\PackageRepository;
 use Modules\Nursery\Repositories\NurseryRepository;
+use Modules\Nursery\Repositories\SemesterFeeRepository;
+use Modules\Nursery\Repositories\StudentSemesterFeeRepository;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 
 class NurseryServiceProvider extends ModuleServiceProvider
@@ -44,6 +48,8 @@ class NurseryServiceProvider extends ModuleServiceProvider
         $this->app->bind(NurseryRepositoryInterface::class, NurseryRepository::class);
         $this->app->bind(NurseryBranchRepositoryInterface::class, NurseryBranchRepository::class);
         $this->app->bind(PackageRepositoryInterface::class, PackageRepository::class);
+        $this->app->bind(SemesterFeeRepositoryInterface::class, SemesterFeeRepository::class);
+        $this->app->bind(StudentSemesterFeeRepositoryInterface::class, StudentSemesterFeeRepository::class);
     }
 
     //======================

@@ -281,12 +281,13 @@ class PayrollController extends Controller
                 return '<span class="text-muted">-</span>';
             })
             ->addColumn('gross_formatted', fn($item) => '<strong class="text-heading">' . number_format($item->gross_salary, 2) . ' ' . __('KWD') . '</strong>')
-            ->addColumn('deductions_breakdown', function ($item) {
+            ->addColumn('deductions_breakdown', function ($item) use ($payroll) {
+                $isHeadOffice = (bool) ($payroll->is_head_office || $item->employee?->is_head_office);
                 $html = '<div class="small">';
-                if ($item->absence_deduction > 0) {
+                if (!$isHeadOffice && $item->absence_deduction > 0) {
                     $html .= '<span class="d-block text-danger">' . __('Absence') . ': -' . number_format($item->absence_deduction, 2) . '</span>';
                 }
-                if ($item->late_deduction > 0) {
+                if (!$isHeadOffice && $item->late_deduction > 0) {
                     $html .= '<span class="d-block text-danger">' . __('Late') . ': -' . number_format($item->late_deduction, 2) . '</span>';
                 }
                 if ($item->loans_deduction > 0) {

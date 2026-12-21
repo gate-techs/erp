@@ -92,7 +92,9 @@ class SyncPurchaseItemsToInventorySeeder extends Seeder
                     $latestCostByItem[$itemId] = round((float) $row->unit_price, 4);
                 }
 
-                $whId = $row->warehouse_id ?: $defaultWarehouseId;
+                // Lines must carry their own warehouse (FixOujPurchasesFromWorkbookSeeder sets it from the workbook);
+                // putting them all in one default warehouse gave wrong stock per warehouse.
+                $whId = $row->warehouse_id;
                 if ($itemId && $whId && (float) $row->quantity > 0) {
                     $k = $itemId . '|' . $whId;
                     $qtyByItemWarehouse[$k] = ($qtyByItemWarehouse[$k] ?? 0.0) + (float) $row->quantity;

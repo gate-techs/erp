@@ -657,13 +657,13 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
 
         $penaltiesByEmp = $penaltyQuery->get()->groupBy('employee_id');
 
-        // Batch-load Pending Loan Installments due in the date range
+        // Batch-load Pending/Postponed Loan Installments due in the date range
         $installmentsByEmp = LoanInstallment::with(['loan'])
             ->whereHas('loan', function ($q) use ($employeeIds) {
                 $q->whereIn('employee_id', $employeeIds)
-                  ->where('status', LoanStatus::DISBURSED->value);
+                  ->whereIn('status', [LoanStatus::APPROVED->value, LoanStatus::DISBURSED->value]);
             })
-            ->where('status', InstallmentStatus::PENDING->value)
+            ->whereIn('status', [InstallmentStatus::PENDING->value, InstallmentStatus::POSTPONED->value])
             ->whereBetween('due_date', [$startDate, $endDate])
             ->orderBy('due_date', 'asc')
             ->get()

@@ -99,6 +99,13 @@ class PurchaseInvoiceService
                 ];
             }
 
+            // Lines the user left without an account get the default (item → category → warehouse).
+            $defaults = $this->defaultLineAccounts(array_column($normalizedItems, 'item_id'), array_column($normalizedItems, 'warehouse_id'));
+            foreach ($normalizedItems as &$line) {
+                $line['expense_account_id'] ??= $this->resolveLineAccount($line['item_id'], $line['warehouse_id'], $defaults);
+            }
+            unset($line);
+
             if (empty($normalizedItems) || $subtotal <= 0) {
                 throw ValidationException::withMessages([
                     'items' => [__('Invoice total must be greater than zero.')],
@@ -188,9 +195,12 @@ class PurchaseInvoiceService
                 }
 
                 {
-                    $creditAccountId = ($isCash && !empty($data['payment_account_id']))
-                        ? (int) $data['payment_account_id']
-                        : $mainRule->credit_account_id;
+                    // Credit side: the account chosen on the invoice, else the posting rule.
+                    $creditAccountId = !empty($data['credit_account_id'])
+                        ? (int) $data['credit_account_id']
+                        : (($isCash && !empty($data['payment_account_id']))
+                            ? (int) $data['payment_account_id']
+                            : $mainRule->credit_account_id);
 
                     $narration = __('Purchase Invoice :number — :supplier', [
                         'number' => $invoice->invoice_number,
@@ -447,6 +457,51 @@ class PurchaseInvoiceService
 
             return $payment;
         });
+    }
+
+    /**
+     * Default debit accounts known for the given items and warehouses.
+     *
+     * @param array<int, int|null> $itemIds
+     * @param array<int, int|null> $warehouseIds
+     * @return array{items: array<int, int>, categories: array<int, int>, itemCategory: array<int, int>, warehouses: array<int, int>}
+     */
+    public function defaultLineAccounts(array $itemIds = [], array $warehouseIds = []): array
+    {
+        $itemIds = array_values(array_filter(array_unique($itemIds)));
+        $warehouseIds = array_values(array_filter(array_unique($warehouseIds)));
+
+        $items = DB::table('items')->when($itemIds, fn ($q) => $q->whereIn('id', $itemIds))->get(['id', 'category_id', 'account_id']);
+
+        return [
+            'items'        => $items->whereNotNull('account_id')->pluck('account_id', 'id')->all(),
+            'itemCategory' => $items->whereNotNull('category_id')->pluck('category_id', 'id')->all(),
+            'categories'   => DB::table('item_categories')->whereNotNull('account_id')->pluck('account_id', 'id')->all(),
+            'warehouses'   => DB::table('warehouses')->whereNotNull('account_id')
+                ->when($warehouseIds, fn ($q) => $q->whereIn('id', $warehouseIds))->pluck('account_id', 'id')->all(),
+        ];
+    }
+
+    /**
+     * Pick the default debit account of one line: item → category → warehouse.
+     * Returns null when nothing is configured, so the posting rule's account is used.
+     *
+     * @param array{items: array<int, int>, categories: array<int, int>, itemCategory: array<int, int>, warehouses: array<int, int>} $defaults
+     */
+    public function resolveLineAccount(?int $itemId, ?int $warehouseId, array $defaults): ?int
+    {
+        if ($itemId && isset($defaults['items'][$itemId])) {
+            return (int) $defaults['items'][$itemId];
+        }
+        $categoryId = $itemId ? ($defaults['itemCategory'][$itemId] ?? null) : null;
+        if ($categoryId && isset($defaults['categories'][$categoryId])) {
+            return (int) $defaults['categories'][$categoryId];
+        }
+        if ($warehouseId && isset($defaults['warehouses'][$warehouseId])) {
+            return (int) $defaults['warehouses'][$warehouseId];
+        }
+
+        return null;
     }
 
     protected function resolveJournal(int $entityId, ?int $preferredId, JournalType $fallbackType): ?Journal
