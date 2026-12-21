@@ -25,7 +25,7 @@ class StudentReportsController extends Controller
 
     protected function filters(Request $request): array
     {
-        return $request->only(['from_date', 'to_date', 'branch_id', 'nursery_id', 'student_id', 'balance_filter']);
+        return $request->only(['from_date', 'to_date', 'branch_id', 'nursery_id', 'student_id', 'balance_filter', 'source']);
     }
 
     //==================================================================

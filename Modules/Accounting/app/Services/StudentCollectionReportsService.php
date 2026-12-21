@@ -418,7 +418,162 @@ class StudentCollectionReportsService
             'nursery_id'     => !empty($input['nursery_id']) ? (int) $input['nursery_id'] : null,
             'student_id'     => !empty($input['student_id']) ? (int) $input['student_id'] : null,
             'balance_filter' => $input['balance_filter'] ?? 'active', // active | with_balance | all
+            'source'         => $input['source'] ?? 'fees', // fees | gl
         ];
+
+        // Resolve Student AR GL Control Account(s) (1113111001)
+        $arAccountIds = DB::table('accounting_posting_rules')
+            ->whereIn('rule_key', ['student_invoice', 'student_billing', 'student_fee_invoice'])
+            ->whereNotNull('debit_account_id')
+            ->pluck('debit_account_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($arAccountIds) && Schema::hasTable('accounts')) {
+            $arAccountIds = DB::table('accounts')
+                ->where('code', '1113111001')
+                ->pluck('id')
+                ->all();
+        }
+
+        $glAccountCodes = empty($arAccountIds)
+            ? []
+            : DB::table('accounts')->whereIn('id', $arAccountIds)->pluck('code')->all();
+
+        $glNet = 0.0;
+        if (!empty($arAccountIds) && Schema::hasTable('journal_entry_lines')) {
+            $glRow = DB::table('journal_entry_lines as jel')
+                ->join('journal_entries as je', 'je.id', '=', 'jel.journal_entry_id')
+                ->whereIn('jel.account_id', $arAccountIds)
+                ->whereNull('je.deleted_at')
+                ->where('je.status', 'posted')
+                ->where('je.entry_date', '<=', $filters['to_date'])
+                ->selectRaw('COALESCE(SUM(jel.debit - jel.credit), 0) as net_debit')
+                ->first();
+            $glNet = round((float) ($glRow->net_debit ?? 0.0), 2);
+        }
+
+        // Mode B: Directly from GL Student AR Account (1113111001) by partner_name / partner_id
+        if ($filters['source'] === 'gl') {
+            $lines = empty($arAccountIds)
+                ? collect()
+                : DB::table('journal_entry_lines as jel')
+                    ->join('journal_entries as je', 'je.id', '=', 'jel.journal_entry_id')
+                    ->whereIn('jel.account_id', $arAccountIds)
+                    ->whereNull('je.deleted_at')
+                    ->where('je.status', 'posted')
+                    ->where('je.entry_date', '<=', $filters['to_date'])
+                    ->select(['jel.partner_id', 'jel.partner_name', 'jel.debit', 'jel.credit', 'je.entry_date'])
+                    ->get();
+
+            $buckets = [];
+            foreach ($lines as $line) {
+                $rawName = trim((string) ($line->partner_name ?? ''));
+                $key     = $rawName !== '' ? mb_strtolower($rawName) : ('id:' . ($line->partner_id ?? 'unassigned'));
+
+                if (!isset($buckets[$key])) {
+                    $buckets[$key] = [
+                        'student_id'      => $line->partner_id ? (int) $line->partner_id : null,
+                        'code'            => $rawName !== '' ? $rawName : '—',
+                        'student'         => $rawName !== '' ? $rawName : __('غير محدد'),
+                        'parent'          => '—',
+                        'branch'          => '—',
+                        'is_deleted'      => false,
+                        'documents_count' => 0,
+                        'opening_debit'   => 0.0,
+                        'opening_credit'  => 0.0,
+                        'period_debit'    => 0.0,
+                        'period_credit'   => 0.0,
+                    ];
+                }
+
+                $entryDate = (string) $line->entry_date;
+                if ($entryDate < $filters['from_date']) {
+                    $buckets[$key]['opening_debit']  += (float) $line->debit;
+                    $buckets[$key]['opening_credit'] += (float) $line->credit;
+                } else {
+                    $buckets[$key]['period_debit']  += (float) $line->debit;
+                    $buckets[$key]['period_credit'] += (float) $line->credit;
+                    $buckets[$key]['documents_count']++;
+                }
+            }
+
+            $rows = [];
+            foreach ($buckets as $b) {
+                $openingNet    = round($b['opening_debit'] - $b['opening_credit'], 2);
+                $openingDebit  = $openingNet > 0 ? $openingNet : 0.0;
+                $openingCredit = $openingNet < 0 ? abs($openingNet) : 0.0;
+                $periodDebit   = round($b['period_debit'], 2);
+                $periodCredit  = round($b['period_credit'], 2);
+                $closingNet    = round($openingNet + $periodDebit - $periodCredit, 2);
+                $closingDebit  = $closingNet > 0 ? $closingNet : 0.0;
+                $closingCredit = $closingNet < 0 ? abs($closingNet) : 0.0;
+
+                $hasActivity = ($openingDebit > 0 || $openingCredit > 0 || $periodDebit > 0 || $periodCredit > 0 || $closingDebit > 0 || $closingCredit > 0);
+                $hasBalance  = ($closingDebit > 0 || $closingCredit > 0);
+
+                if ($filters['balance_filter'] === 'active' && !$hasActivity) {
+                    continue;
+                }
+                if ($filters['balance_filter'] === 'with_balance' && !$hasBalance) {
+                    continue;
+                }
+
+                $rows[] = [
+                    'student_id'      => $b['student_id'],
+                    'code'            => $b['code'],
+                    'student'         => $b['student'],
+                    'parent'          => $b['parent'],
+                    'branch'          => $b['branch'],
+                    'is_deleted'      => false,
+                    'documents_count' => $b['documents_count'],
+                    'opening_debit'   => $openingDebit,
+                    'opening_credit'  => $openingCredit,
+                    'period_debit'    => $periodDebit,
+                    'period_credit'   => $periodCredit,
+                    'closing_debit'   => $closingDebit,
+                    'closing_credit'  => $closingCredit,
+                    'net_balance'     => $closingNet,
+                ];
+            }
+
+            usort($rows, fn ($a, $b) => $b['net_balance'] <=> $a['net_balance']);
+
+            $summary = [
+                'students_count'  => count($rows),
+                'documents_count' => (int) array_sum(array_column($rows, 'documents_count')),
+                'opening_debit'   => round(array_sum(array_column($rows, 'opening_debit')), 2),
+                'opening_credit'  => round(array_sum(array_column($rows, 'opening_credit')), 2),
+                'period_debit'    => round(array_sum(array_column($rows, 'period_debit')), 2),
+                'period_credit'   => round(array_sum(array_column($rows, 'period_credit')), 2),
+                'closing_debit'   => round(array_sum(array_column($rows, 'closing_debit')), 2),
+                'closing_credit'  => round(array_sum(array_column($rows, 'closing_credit')), 2),
+                'net_receivable'  => round(array_sum(array_column($rows, 'closing_debit')) - array_sum(array_column($rows, 'closing_credit')), 2),
+            ];
+
+            $diff = round($summary['net_receivable'] - $glNet, 2);
+            $isReconciled = abs($diff) <= 0.05;
+            if ($isReconciled) {
+                $diff = 0.0;
+            }
+
+            return [
+                'report'         => 'students_trial_balance',
+                'title'          => __('ميزان الطلاب'),
+                'filters'        => $filters,
+                'rows'           => $rows,
+                'summary'        => $summary,
+                'reconciliation' => [
+                    'account_codes' => $glAccountCodes,
+                    'subledger_net' => $summary['net_receivable'],
+                    'gl_net'        => $glNet,
+                    'difference'    => $diff,
+                    'is_reconciled' => $isReconciled,
+                ],
+                'unavailable' => false,
+            ];
+        }
 
         if (!$this->isAvailable()) {
             return array_merge($this->emptyReport($filters, 'students_trial_balance'), [
@@ -433,6 +588,13 @@ class StudentCollectionReportsService
                     'closing_debit' => 0.0,
                     'closing_credit' => 0.0,
                     'net_receivable' => 0.0,
+                ],
+                'reconciliation' => [
+                    'account_codes' => $glAccountCodes,
+                    'subledger_net' => 0.0,
+                    'gl_net'        => $glNet,
+                    'difference'    => round(0.0 - $glNet, 2),
+                    'is_reconciled' => false,
                 ],
             ]);
         }
@@ -457,9 +619,11 @@ class StudentCollectionReportsService
             if (!isset($buckets[$studentId])) {
                 $buckets[$studentId] = [
                     'student_id'      => $studentId,
+                    'code'            => '#' . $studentId,
                     'student'         => $row['student_name'] ?: ('#' . $studentId),
                     'parent'          => $row['parent_name'] ?: '—',
                     'branch'          => $row['branch_name'] ?: '—',
+                    'is_deleted'      => !empty($row['student_deleted_at']),
                     'documents_count' => 0,
                     'opening_debit'   => 0.0,
                     'opening_credit'  => 0.0,
@@ -510,9 +674,11 @@ class StudentCollectionReportsService
 
             $rows[] = [
                 'student_id'      => $b['student_id'],
+                'code'            => $b['code'],
                 'student'         => $b['student'],
                 'parent'          => $b['parent'],
                 'branch'          => $b['branch'],
+                'is_deleted'      => $b['is_deleted'],
                 'documents_count' => $b['documents_count'],
                 'opening_debit'   => $openingDebit,
                 'opening_credit'  => $openingCredit,
@@ -538,12 +704,25 @@ class StudentCollectionReportsService
             'net_receivable'  => round(array_sum(array_column($rows, 'closing_debit')) - array_sum(array_column($rows, 'closing_credit')), 2),
         ];
 
+        $diff = round($summary['net_receivable'] - $glNet, 2);
+        $isReconciled = abs($diff) <= 0.02;
+        if ($isReconciled) {
+            $diff = 0.0;
+        }
+
         return [
-            'report'      => 'students_trial_balance',
-            'title'       => __('ميزان الطلاب'),
-            'filters'     => $filters,
-            'rows'        => $rows,
-            'summary'     => $summary,
+            'report'         => 'students_trial_balance',
+            'title'          => __('ميزان الطلاب'),
+            'filters'        => $filters,
+            'rows'           => $rows,
+            'summary'        => $summary,
+            'reconciliation' => [
+                'account_codes' => $glAccountCodes,
+                'subledger_net' => $summary['net_receivable'],
+                'gl_net'        => $glNet,
+                'difference'    => $diff,
+                'is_reconciled' => $isReconciled,
+            ],
             'unavailable' => false,
         ];
     }
@@ -654,15 +833,17 @@ class StudentCollectionReportsService
         }
 
         if (Schema::hasTable('students')) {
-            $query->leftJoin('students as st', function ($join) {
-                $join->on('st.id', '=', 'ssf.student_id')->whereNull('st.deleted_at');
-            })->addSelect('st.parent_id', 'st.branch_id', 'st.nursery_id');
+            // Do not filter out soft-deleted students here so historical fees still resolve the student's real name & parent
+            $query->leftJoin('students as st', 'st.id', '=', 'ssf.student_id')
+                ->addSelect('st.parent_id', 'st.branch_id', 'st.nursery_id', 'st.deleted_at as student_deleted_at');
         }
 
         if (Schema::hasTable('student_translations')) {
-            $query->leftJoin('student_translations as stt', function ($join) {
-                $join->on('stt.student_id', '=', 'st.id')->where('stt.locale', '=', 'ar');
-            })->addSelect('stt.student_name as student_name');
+            $query->leftJoin('student_translations as stt_ar', function ($join) {
+                $join->on('stt_ar.student_id', '=', 'st.id')->where('stt_ar.locale', '=', 'ar');
+            })->leftJoin('student_translations as stt_en', function ($join) {
+                $join->on('stt_en.student_id', '=', 'st.id')->where('stt_en.locale', '=', 'en');
+            })->addSelect(DB::raw('COALESCE(NULLIF(stt_ar.student_name, ""), stt_en.student_name) as student_name'));
         }
 
         if (Schema::hasTable('users')) {

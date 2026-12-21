@@ -134,6 +134,16 @@
                 @endif
 
                 <div class="col-12 col-md-4">
+                    <label class="form-label fw-semibold text-heading small mb-1" for="filter_source">
+                        {{ __('مصدر البيانات') }}
+                    </label>
+                    <select id="filter_source" name="source" class="form-select">
+                        <option value="fees" @selected(($filters['source'] ?? 'fees') === 'fees')>{{ __('رسوم الطلاب (بالأسماء)') }}</option>
+                        <option value="gl" @selected(($filters['source'] ?? 'fees') === 'gl')>{{ __('قيود الأستاذ العام (1113111001 — مطابق 100%)') }}</option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-4">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_balance_filter">
                         {{ __('نطاق العرض') }}
                     </label>
@@ -195,10 +205,18 @@
                     @endphp
                     <tr>
                         <td class="text-start">
-                            <a href="{{ $detailUrl }}" class="student-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض أرصدة الطالب') }}">
-                                <span class="fw-bold text-primary me-1">[#{{ $row['student_id'] }}]</span>
-                                <span>{{ $row['student'] }}</span>
-                            </a>
+                            @if($row['student_id'])
+                                <a href="{{ $detailUrl }}" class="student-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض أرصدة الطالب') }}">
+                                    <span class="fw-bold text-primary me-1">[{{ $row['code'] ?? ('#' . $row['student_id']) }}]</span>
+                                    <span>{{ $row['student'] }}</span>
+                                </a>
+                            @else
+                                <span class="fw-bold text-primary me-1">[{{ $row['code'] ?? '—' }}]</span>
+                                <span class="text-dark fw-semibold">{{ $row['student'] }}</span>
+                            @endif
+                            @if(!empty($row['is_deleted']))
+                                <span class="badge bg-label-secondary ms-1" style="font-size: 10px;">{{ __('منسحب / محذوف') }}</span>
+                            @endif
                             @if($row['parent'] && $row['parent'] !== '—')
                                 <small class="text-muted ms-1">({{ $row['parent'] }})</small>
                             @endif
@@ -237,7 +255,11 @@
                         <td class="text-center py-3 text-dark">
                             <div class="d-flex align-items-center justify-content-between px-2">
                                 <span>{{ __('Grand Total') }} ({{ $summary['students_count'] }})</span>
-                                <span class="text-primary font-11">{{ __('صافي المستحق على الطلاب:') }} {{ number_format($summary['net_receivable'], 2) }}</span>
+                                @if(!empty($reconciliation['is_reconciled']))
+                                    <span class="text-success font-11">✔ {{ __('مطابق للأستاذ العام') }}</span>
+                                @elseif(isset($reconciliation['gl_net']))
+                                    <span class="text-danger font-11">⚠ {{ __('الأستاذ العام:') }} {{ number_format($reconciliation['gl_net'], 2) }} ({{ __('الفرق:') }} {{ number_format($reconciliation['difference'], 2) }})</span>
+                                @endif
                             </div>
                         </td>
                         <td class="text-end border-start py-3 text-dark text-nowrap">
@@ -308,7 +330,7 @@ document.addEventListener('DOMContentLoaded', function () {
         $('#filterForm').submit();
     });
 
-    $('#filter_branch_id, #filter_nursery_id, #filter_balance_filter, #filter_from_date, #filter_to_date').on('change', function () {
+    $('#filter_source, #filter_branch_id, #filter_nursery_id, #filter_balance_filter, #filter_from_date, #filter_to_date').on('change', function () {
         $('#filterForm').submit();
     });
 
