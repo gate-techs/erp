@@ -45,6 +45,27 @@ class FixOujPurchasesFromWorkbookSeeder extends Seeder
 
     public function run(): void
     {
+        $dryRun = filter_var(getenv('FIX_OUJ_DRY_RUN') ?: false, FILTER_VALIDATE_BOOL);
+
+        DB::beginTransaction();
+        try {
+            $this->apply(true);
+            $dryRun ? DB::rollBack() : DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+
+        $this->command?->table(['step', 'result'], collect($this->report)->map(fn ($v, $k) => [$k, $v])->values()->all());
+        $this->command?->{$dryRun ? 'warn' : 'info'}($dryRun ? 'DRY RUN: nothing was saved.' : 'Done: changes saved.');
+    }
+
+    /**
+     * Runs every step inside the caller's transaction. $checkStock = false when the purchases were just
+     * re-imported (ImportOujLatestAccountingSeeder), so stock is rebuilt from them by definition.
+     */
+    public function apply(bool $checkStock = true): void
+    {
         $file = collect(self::FILES)->map(fn ($f) => base_path($f))->first(fn ($f) => is_file($f))
             ?? throw new RuntimeException('Workbook not found in file/.');
 
@@ -61,30 +82,21 @@ class FixOujPurchasesFromWorkbookSeeder extends Seeder
         $invoiceRows = $rows('فواتير المشتريات');
         $lineRows = $rows('أصناف المشتريات');
 
-        $dryRun = filter_var(getenv('FIX_OUJ_DRY_RUN') ?: false, FILTER_VALIDATE_BOOL);
         $debitBefore = (string) DB::table('journal_entry_lines')->sum('debit');
 
-        DB::beginTransaction();
-        try {
+        if ($checkStock) {
             $this->assertStockCameOnlyFromPurchases();
-            $warehouseIds = $this->ensureWarehouses();
-            $this->softDeleteDrafts($invoiceRows);
-            $this->fixLines($lineRows, $warehouseIds);
-            $this->linkJournalEntries();
-            $this->rebuildStock();
-            if ((string) DB::table('journal_entry_lines')->sum('debit') !== $debitBefore) {
-                throw new RuntimeException('Journal entries changed; aborting.');
-            }
-            $this->report['stock_by_warehouse'] = DB::table('item_stock as s')->join('warehouses as w', 'w.id', 's.warehouse_id')
-                ->groupBy('w.code')->selectRaw('w.code, round(sum(s.quantity), 3) q')->pluck('q', 'code')->toJson();
-            $dryRun ? DB::rollBack() : DB::commit();
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            throw $e;
         }
-
-        $this->command?->table(['step', 'result'], collect($this->report)->map(fn ($v, $k) => [$k, $v])->values()->all());
-        $this->command?->{$dryRun ? 'warn' : 'info'}($dryRun ? 'DRY RUN: nothing was saved.' : 'Done: changes saved.');
+        $warehouseIds = $this->ensureWarehouses();
+        $this->softDeleteDrafts($invoiceRows);
+        $this->fixLines($lineRows, $warehouseIds);
+        $this->linkJournalEntries();
+        $this->rebuildStock();
+        if ((string) DB::table('journal_entry_lines')->sum('debit') !== $debitBefore) {
+            throw new RuntimeException('Journal entries changed; aborting.');
+        }
+        $this->report['stock_by_warehouse'] = DB::table('item_stock as s')->join('warehouses as w', 'w.id', 's.warehouse_id')
+            ->groupBy('w.code')->selectRaw('w.code, round(sum(s.quantity), 3) q')->pluck('q', 'code')->toJson();
     }
 
     /** Refuse to rebuild stock if anything other than purchase lines has moved it (real movements would be lost). */
@@ -150,7 +162,20 @@ class FixOujPurchasesFromWorkbookSeeder extends Seeder
                 $byInvoice[trim((string) $r[0])][] = $r;
             }
         }
-        $itemsByCode = DB::table('items')->whereNull('deleted_at')->pluck('id', 'code')->mapWithKeys(fn ($id, $c) => [mb_strtolower(trim((string) $c)) => $id])->all();
+        $norm = fn ($v) => mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', (string) $v)));
+        $lookup = [];
+        foreach (DB::table('items')->whereNull('deleted_at')->get(['id', 'code', 'barcode']) as $item) {
+            foreach ([$item->code, $item->barcode] as $k) {
+                if ($norm($k) !== '') {
+                    $lookup[$norm($k)] ??= (int) $item->id;
+                }
+            }
+        }
+        foreach (DB::table('item_translations')->get(['item_id', 'name']) as $tr) {
+            if ($norm($tr->name) !== '') {
+                $lookup[$norm($tr->name)] ??= (int) $tr->item_id;
+            }
+        }
         $invoices = DB::table('inventory_purchase_invoices')->whereNull('deleted_at')->pluck('id', 'invoice_number');
 
         $set = $items = 0;
@@ -172,7 +197,13 @@ class FixOujPurchasesFromWorkbookSeeder extends Seeder
                     $update['warehouse_id'] = $warehouseId;
                     $set++;
                 }
-                if (! $line->item_id && ($itemId = $itemsByCode[mb_strtolower(trim((string) $x[4]))] ?? null)) {
+                $itemId = null;
+                foreach ([$x[4], $x[5], $x[7], $line->description] as $candidate) {
+                    if ($itemId = $lookup[$norm($candidate)] ?? null) {
+                        break;
+                    }
+                }
+                if (! $line->item_id && $itemId) {
                     $update['item_id'] = $itemId;
                     $items++;
                 }

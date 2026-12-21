@@ -36,8 +36,16 @@ use RuntimeException;
  *   - الموردين وفواتير المشتريات وأصنافها ومدفوعاتها
  *   - الأصول الثابتة وجدول الإهلاك
  *
- * التشغيل:
- *   php artisan db:seed --class="Modules\Accounting\Database\Seeders\ImportOujLatestAccountingSeeder"
+ * الدفاتر: كل قيد يدخل دفتره حسب حركة النقدية (حسابات 1111 ما عدا خطابات/ودائع الضمان):
+ *   - النقدية مدينة فقط  => سندات القبض (RCV)
+ *   - النقدية دائنة فقط  => سندات الصرف (DSB)
+ *   - غير ذلك           => قيود اليومية العامة (GJ)
+ * وبعد الاستيراد يتم ضبط المخازن والأرصدة (FixOujPurchasesFromWorkbookSeeder) في نفس المعاملة.
+ *
+ * تجربة بدون حفظ (الافتراضي):
+ *   php artisan db:seed --class="Modules\Accounting\Database\Seeders\ImportOujLatestAccountingSeeder" --force
+ * التنفيذ الفعلي:
+ *   OUJ_IMPORT_COMMIT=1 php artisan db:seed --class="Modules\Accounting\Database\Seeders\ImportOujLatestAccountingSeeder" --force
  */
 class ImportOujLatestAccountingSeeder extends Seeder
 {
@@ -45,7 +53,28 @@ class ImportOujLatestAccountingSeeder extends Seeder
 
     private const FILE_GL   = 'file/GL Full Export - Journal Format (1).xlsx';
     private const FILE_TB   = 'file/Trial Balance Plus (1).xlsx';
-    private const FILE_DATA = 'file/بيانات My Word - الأصول والمشتريات والتسجيل والذمم.xlsx';
+    private const FILE_DATA_CANDIDATES = [
+        'file/بيانات My Word - الأصول والمشتريات والتسجيل والذمم (1).xlsx',
+        'file/بيانات My Word - الأصول والمشتريات والتسجيل والذمم.xlsx',
+    ];
+
+    /** Voucher journals: code => [ar name, en name, ar description]. */
+    private const VOUCHER_JOURNALS = [
+        'RCV' => ['سندات القبض', 'Receipt Vouchers', 'قيود تحصيل النقدية في الصندوق والبنوك والمنصات.'],
+        'DSB' => ['سندات الصرف', 'Payment Vouchers', 'قيود صرف النقدية من الصندوق والبنوك والعهد.'],
+    ];
+
+    /** Cash-like account prefix, and codes under it that are not cash (guarantees). */
+    private const CASH_PREFIX = '1111';
+    private const NON_CASH_PREFIXES = ['111113'];
+
+    private string $fileData = '';
+
+    /** @var array<string, int> journal code => id */
+    private array $journalIds = [];
+
+    /** @var array<int, true> account id => is cash */
+    private array $cashAccountIds = [];
 
     /** فرع (من الملف) => [كود, اسم عربي, اسم إنجليزي] */
     private const COST_CENTERS = [
@@ -90,6 +119,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
 
     public function run(): void
     {
+        $this->fileData = collect(self::FILE_DATA_CANDIDATES)->first(fn ($f) => is_file(base_path($f))) ?? self::FILE_DATA_CANDIDATES[0];
         $this->checkFilesExist();
 
         $entity = Entity::where('code', self::ENTITY_CODE)->first()
@@ -104,7 +134,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         $this->command?->info('Reading Excel files...');
         $glRows       = $this->readGlRows(base_path(self::FILE_GL));
         $tbData       = $this->readTrialBalance(base_path(self::FILE_TB));
-        $sheets       = $this->readDataWorkbookSheets(base_path(self::FILE_DATA));
+        $sheets       = $this->readDataWorkbookSheets(base_path($this->fileData));
 
         $this->command?->line(' - GL lines read: ' . count($glRows));
         $this->command?->line(' - TB ledger accounts read: ' . count($tbData['ledgers']));
@@ -120,7 +150,9 @@ class ImportOujLatestAccountingSeeder extends Seeder
             $this->command->warn("Database: [{$db}] | Entity: [{$entity->code}] (ID {$this->entityId})");
             $this->command->warn('Will CLEAR: journal entries, bank reconciliations, matchings, suppliers, purchases, fixed assets & depreciations.');
             $this->command->info('Will KEEP: entities, Chart of Accounts, settings, posting rules, fiscal years, journals, cost centers, cash accounts.');
-            $commit = $this->command->confirm('Commit changes to database? (No = dry run with full rollback)', false);
+            $this->reportEntriesNotInFile($glRows);
+            $commit = filter_var(getenv('OUJ_IMPORT_COMMIT') ?: false, FILTER_VALIDATE_BOOL);
+            $this->command->warn($commit ? 'MODE: COMMIT (changes will be saved)' : 'MODE: DRY RUN (everything will be rolled back). Set OUJ_IMPORT_COMMIT=1 to save.');
         }
 
         // Disable FK checks during delete-based clearing inside transaction (keeps rollback safe)
@@ -130,6 +162,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         try {
             $this->clearTransactionalTables();
             $this->ensureMissingCostCenters();
+            $this->ensureVoucherJournals();
 
             $glStats = $this->importEntries($glRows);
             $this->verifyTrialBalance($tbData, $glStats);
@@ -139,12 +172,22 @@ class ImportOujLatestAccountingSeeder extends Seeder
             $piStats  = $this->importPurchases($sheets['فواتير المشتريات'], $sheets['أصناف المشتريات']);
             $faStats  = $this->importFixedAssets($sheets['الأصول'], $sheets['جدول الإهلاك']);
 
+            // Warehouses, item links, entry links and stock, from the same workbook.
+            $fix = new \Modules\Inventory\Database\Seeders\FixOujPurchasesFromWorkbookSeeder();
+            $fix->apply(false);
+
             $this->command?->info('Summary:');
             $this->command?->line(" - Journal Entries: {$glStats['entries']} (from {$glStats['source_entries']} source, {$glStats['split']} split by date) | Lines: {$glStats['lines']}");
             $this->command?->line(" - GL Totals: Debit " . number_format($glStats['debit'], 3) . ' / Credit ' . number_format($glStats['credit'], 3));
             $this->command?->line(" - Suppliers: {$supCount}");
             $this->command?->line(" - Purchase Invoices: {$piStats['invoices']} (skipped cancelled: {$piStats['skipped_cancelled']}) | Items: {$piStats['items']}");
             $this->command?->line(" - Fixed Assets: {$faStats['assets']} | Depreciation rows: {$faStats['depreciations']} (linked to GL: {$faStats['linked_je']})");
+            foreach (DB::table('journal_entries as e')->join('journals as j', 'j.id', '=', 'e.journal_id')->where('e.entity_id', $this->entityId)->groupBy('j.code')->selectRaw('j.code, count(*) n')->pluck('n', 'code') as $code => $n) {
+                $this->command?->line(" - Journal {$code}: {$n} entries");
+            }
+            foreach ($fix->report as $k => $v) {
+                $this->command?->line(" - Inventory {$k}: {$v}");
+            }
 
             if ($commit) {
                 DB::commit();
@@ -165,7 +208,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
 
     private function checkFilesExist(): void
     {
-        foreach ([self::FILE_GL, self::FILE_TB, self::FILE_DATA] as $rel) {
+        foreach ([self::FILE_GL, self::FILE_TB, $this->fileData] as $rel) {
             if (! is_file(base_path($rel))) {
                 throw new RuntimeException("Required Excel file not found: {$rel}");
             }
@@ -368,7 +411,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         foreach ($wanted as $name) {
             $sheet = $ss->getSheetByName($name);
             if (! $sheet) {
-                throw new RuntimeException("Sheet [{$name}] not found in " . self::FILE_DATA);
+                throw new RuntimeException("Sheet [{$name}] not found in " . $this->fileData);
             }
             $rows = $sheet->toArray(null, true, false, false);
             $out[$name] = array_slice($rows, 1);
@@ -426,7 +469,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
                 $entryId = (int) DB::table('journal_entries')->insertGetId([
                     'entity_id'       => $this->entityId,
                     'fiscal_year_id'  => $this->fiscalYearId,
-                    'journal_id'      => $this->generalJournalId,
+                    'journal_id'      => $this->journalFor($lines),
                     'entry_number'    => $number,
                     'entry_date'      => $date,
                     'accounting_date' => $date,
@@ -496,6 +539,72 @@ class ImportOujLatestAccountingSeeder extends Seeder
             'debit'          => round($sumD, 3),
             'credit'         => round($sumC, 3),
         ];
+    }
+
+    /** Creates the receipt / payment voucher journals if missing, and loads the cash accounts. */
+    private function ensureVoucherJournals(): void
+    {
+        $this->journalIds['GJ'] = $this->generalJournalId;
+        foreach (self::VOUCHER_JOURNALS as $code => [$ar, $en, $desc]) {
+            $id = DB::table('journals')->where('entity_id', $this->entityId)->where('code', $code)->whereNull('deleted_at')->value('id');
+            if (! $id) {
+                $id = DB::table('journals')->insertGetId([
+                    'entity_id' => $this->entityId, 'code' => $code, 'type' => 'general', 'currency' => 'KWD',
+                    'sequence_prefix' => $code . '/%Y/', 'sequence_number_next' => 1, 'refund_sequence' => 0, 'payment_sequence' => 0,
+                    'allow_manual_entries' => 1, 'reconcile' => 0, 'restrict_mode_hash_table' => 0, 'is_active' => 1,
+                    'created_by' => $this->userId, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                foreach (['ar' => $ar, 'en' => $en] as $locale => $name) {
+                    DB::table('journal_translations')->insert(['journal_id' => $id, 'locale' => $locale, 'name' => $name, 'description' => $desc]);
+                }
+                $this->command?->line(" - Journal {$code} ({$ar}) created");
+            }
+            $this->journalIds[$code] = (int) $id;
+        }
+
+        foreach ($this->accountIds as $code => $id) {
+            $code = (string) $code;
+            if (str_starts_with($code, self::CASH_PREFIX) && ! collect(self::NON_CASH_PREFIXES)->contains(fn ($p) => str_starts_with($code, $p))) {
+                $this->cashAccountIds[$id] = true;
+            }
+        }
+    }
+
+    /** Receipt if cash is only debited, payment if cash is only credited, otherwise general. */
+    private function journalFor(array $lines): int
+    {
+        $dr = $cr = 0.0;
+        foreach ($lines as $l) {
+            if (isset($this->cashAccountIds[$this->accountIds[$l['account']] ?? 0])) {
+                $dr += $l['debit'];
+                $cr += $l['credit'];
+            }
+        }
+        if ($dr > 0.0005 && $cr <= 0.0005) {
+            return $this->journalIds['RCV'];
+        }
+        if ($cr > 0.0005 && $dr <= 0.0005) {
+            return $this->journalIds['DSB'];
+        }
+
+        return $this->journalIds['GJ'];
+    }
+
+    /** Warns about entries that exist in the database but not in the GL file: they will be deleted. */
+    private function reportEntriesNotInFile(array $glRows): void
+    {
+        $inFile = array_flip(array_unique(array_column($glRows, 'entry_no')));
+        $extra = DB::table('journal_entries')->where('entity_id', $this->entityId)->get(['entry_number', 'entry_date', 'narration'])
+            ->filter(fn ($e) => ! isset($inFile[preg_replace('~/\d+$~', '', $e->entry_number)]));
+        if ($extra->isEmpty()) {
+            $this->command->info('All current journal entries come from the GL file.');
+
+            return;
+        }
+        $this->command->error("{$extra->count()} journal entries are NOT in the GL file and will be DELETED (entered in the new system):");
+        foreach ($extra->take(20) as $e) {
+            $this->command->line("   {$e->entry_number} | {$e->entry_date} | " . mb_substr((string) $e->narration, 0, 60));
+        }
     }
 
     private function verifyTrialBalance(array $tbData, array $glStats): void
