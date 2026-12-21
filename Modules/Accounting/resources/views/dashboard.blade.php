@@ -370,6 +370,7 @@
     </div>
 </div>
 </div>
+@include("accounting::partials.data-overview")
 @endsection
 
 @section('page-script')
