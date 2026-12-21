@@ -20,7 +20,7 @@ class NewReportsController extends Controller
     {
         return $request->only([
             'entity_id', 'from_date', 'to_date', 'status', 'asset_id',
-            'supplier_id', 'payment_type', 'payment_status', 'rule_id', 'include_inactive',
+            'supplier_id', 'payment_type', 'payment_status', 'balance_filter', 'rule_id', 'include_inactive',
         ]);
     }
 
@@ -230,6 +230,65 @@ class NewReportsController extends Controller
                 'rows' => $supplierRows,
                 'totals' => $supplierTotals,
             ]]
+        );
+    }
+
+    //==================================================================
+    // 3b. Suppliers Trial Balance (ميزان الموردين)
+    //==================================================================
+
+    public function suppliersTrialBalance(Request $request): View
+    {
+        $filters = $this->filters($request);
+        $data = $this->service->withIndexChrome($this->service->getSuppliersTrialBalanceData($filters));
+        $data['supplierOptions'] = $this->service->supplierOptions($filters['entity_id'] ?? null);
+
+        return view('accounting::reports.suppliers-trial-balance.index', $data);
+    }
+
+    public function printSuppliersTrialBalance(Request $request): View
+    {
+        $data = $this->service->withPrintChrome(
+            $this->service->getSuppliersTrialBalanceData($this->filters($request)),
+            $request->filled('template_id') ? (int) $request->template_id : null
+        );
+
+        return view('accounting::reports.suppliers-trial-balance.print', $data);
+    }
+
+    public function exportSuppliersTrialBalance(Request $request): StreamedResponse
+    {
+        $data = $this->service->getSuppliersTrialBalanceData($this->filters($request));
+
+        $headings = [
+            [__('Supplier Code'), 'code'],
+            [__('Supplier'), 'supplier'],
+            [__('Invoices'), 'invoices_count', 'int'],
+            [__('Opening Debit'), 'opening_debit'],
+            [__('Opening Credit'), 'opening_credit'],
+            [__('Period Debit (Paid)'), 'period_debit'],
+            [__('Period Credit (Purchases)'), 'period_credit'],
+            [__('Closing Debit'), 'closing_debit'],
+            [__('Closing Credit'), 'closing_credit'],
+        ];
+
+        $totals = [
+            'supplier'       => __('Total'),
+            'invoices_count' => $data['summary']['invoices_count'],
+            'opening_debit'  => $data['summary']['opening_debit'],
+            'opening_credit' => $data['summary']['opening_credit'],
+            'period_debit'   => $data['summary']['period_debit'],
+            'period_credit'  => $data['summary']['period_credit'],
+            'closing_debit'  => $data['summary']['closing_debit'],
+            'closing_credit' => $data['summary']['closing_credit'],
+        ];
+
+        return $this->service->xlsx(
+            'suppliers_trial_balance_' . now()->format('Y_m_d_His') . '.xlsx',
+            __('ميزان الموردين'),
+            $headings,
+            $data['rows'],
+            $totals
         );
     }
 
