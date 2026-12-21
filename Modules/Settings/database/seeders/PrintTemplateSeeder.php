@@ -92,8 +92,8 @@ class PrintTemplateSeeder extends Seeder
                 ],
                 'signature_settings' => [
                     ['title' => 'المحاسب المسؤول', 'title_en' => 'Accountant', 'name' => '', 'show' => true],
-                    ['title' => 'المدير المالي', 'title_en' => 'Financial Manager', 'name' => '', 'show' => true],
-                    ['title' => 'توقيع المستلم', 'title_en' => 'Receiver Signature', 'name' => '', 'show' => true],
+                    ['title' => 'مدير الموارد البشرية', 'title_en' => 'HR Manager', 'name' => '', 'show' => true],
+                    ['title' => 'الرئيس التنفيذي', 'title_en' => 'C.E.O', 'name' => '', 'show' => true],
                 ],
                 'custom_css' => "/* Financial Slip Styles */\n.financial-card { border: 2px solid #2b3548; padding: 12px; border-radius: 6px; }\n.amount-box { background: #f8f9fa; font-weight: bold; font-size: 14px; }",
                 'is_active' => true,
