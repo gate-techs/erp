@@ -190,11 +190,15 @@
                     @endphp
                     <tr>
                         <td class="text-start">
-                            <a href="{{ $detailUrl }}" class="supplier-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض فواتير المورد') }}">
-                                <span class="fw-bold text-primary me-1">[{{ $row['code'] }}]</span>
-                                <span>{{ $row['supplier'] }}</span>
-                            </a>
-                            <small class="text-muted ms-1">({{ $row['invoices_count'] }} {{ __('فاتورة') }})</small>
+                            @if($row['supplier_id'])
+                                <a href="{{ $detailUrl }}" class="supplier-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض فواتير المورد') }}">
+                                    <span class="fw-bold text-primary me-1">[{{ $row['code'] }}]</span>
+                                    <span>{{ $row['supplier'] }}</span>
+                                </a>
+                            @else
+                                <span class="text-dark fw-semibold">{{ $row['supplier'] }}</span>
+                            @endif
+                            <small class="text-muted ms-1">({{ $row['invoices_count'] }} {{ __('حركة') }})</small>
                         </td>
                         <td class="text-end border-start text-secondary">
                             {{ $row['opening_debit'] > 0 ? number_format($row['opening_debit'], 2) : '—' }}
