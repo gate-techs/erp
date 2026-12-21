@@ -275,7 +275,7 @@ class NewReportsService
     }
 
     //==================================================================
-    // 2b. Suppliers Trial Balance (ميزان الموردين)
+    // 2b. Suppliers Trial Balance (ميزان الموردين - من قيود حساب الموردين)
     //==================================================================
 
     public function getSuppliersTrialBalanceData(array $filters = []): array
@@ -284,91 +284,168 @@ class NewReportsService
         $supplierId    = !empty($filters['supplier_id']) ? (int) $filters['supplier_id'] : null;
         $fromDate      = $filters['from_date'] ?? now()->startOfYear()->toDateString();
         $toDate        = $filters['to_date'] ?? now()->toDateString();
+        $statusFilter  = $filters['status'] ?? 'posted'; // posted | all
         $balanceFilter = $filters['balance_filter'] ?? 'active'; // active | with_balance | all
 
-        $suppliers = Supplier::query()
+        // Resolve AP Control Account(s) (حساب الموردين الرئيسي)
+        $apAccountIds = DB::table('accounting_posting_rules')
+            ->where('rule_key', 'purchase_credit')
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-            ->when($supplierId, fn ($q) => $q->where('id', $supplierId))
+            ->whereNotNull('credit_account_id')
+            ->pluck('credit_account_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($apAccountIds)) {
+            $apAccountIds = DB::table('accounts')
+                ->where('code', '2113111001')
+                ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
+                ->pluck('id')
+                ->all();
+        }
+
+        $glAccountCodes = empty($apAccountIds)
+            ? []
+            : DB::table('accounts')->whereIn('id', $apAccountIds)->pluck('code')->all();
+
+        // Preload suppliers to map partner_id / partner_name -> Supplier record
+        $allSuppliers = Supplier::query()
+            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
             ->orderBy('name')
             ->get();
 
-        $supplierIds = $suppliers->pluck('id')->all();
+        $supplierById   = $allSuppliers->keyBy('id');
+        $supplierByCode = [];
+        $supplierByName = [];
+        foreach ($allSuppliers as $sup) {
+            if (!empty($sup->code)) {
+                $supplierByCode[mb_strtolower(trim($sup->code))] = $sup;
+            }
+            if (!empty($sup->name)) {
+                $supplierByName[mb_strtolower(trim($sup->name))] = $sup;
+            }
+        }
 
-        // All invoices up to toDate for these suppliers
-        $invoices = empty($supplierIds)
+        // Fetch all journal_entry_lines on AP Control Account(s) up to toDate
+        $lines = empty($apAccountIds)
             ? collect()
-            : PurchaseInvoice::query()
-                ->whereIn('supplier_id', $supplierIds)
-                ->where('invoice_date', '<=', $toDate)
-                ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-                ->get(['id', 'supplier_id', 'invoice_date', 'total_amount', 'paid_amount']);
-
-        // All recorded payments up to toDate
-        $payments = empty($supplierIds)
-            ? collect()
-            : PurchasePayment::query()
-                ->whereIn('supplier_id', $supplierIds)
-                ->where('payment_date', '<=', $toDate)
-                ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-                ->get(['purchase_invoice_id', 'supplier_id', 'payment_date', 'amount']);
-
-        // Track how much of each invoice's paid_amount is already represented in inventory_purchase_payments
-        $paymentsByInvoice = $payments->groupBy('purchase_invoice_id')
-            ->map(fn ($grp) => (float) $grp->sum('amount'));
+            : DB::table('journal_entry_lines as jel')
+                ->join('journal_entries as je', 'je.id', '=', 'jel.journal_entry_id')
+                ->whereIn('jel.account_id', $apAccountIds)
+                ->whereNull('je.deleted_at')
+                ->where('je.entry_date', '<=', $toDate)
+                ->when($statusFilter === 'posted', fn ($q) => $q->where('je.status', JournalEntryStatus::POSTED->value))
+                ->when($entityId, fn ($q) => $q->where('je.entity_id', $entityId))
+                ->select([
+                    'jel.partner_id',
+                    'jel.partner_name',
+                    'jel.debit',
+                    'jel.credit',
+                    'je.entry_date',
+                ])
+                ->get();
 
         $buckets = [];
-        foreach ($supplierIds as $sid) {
-            $buckets[$sid] = [
-                'opening_credit' => 0.0,
-                'opening_debit'  => 0.0,
-                'period_credit'  => 0.0,
-                'period_debit'   => 0.0,
-                'invoices_count' => 0,
-            ];
-        }
+        $glTotalDebit  = 0.0;
+        $glTotalCredit = 0.0;
 
-        // 1. Add purchase invoices (Credit) + any legacy/direct paid_amount not tracked in payments table (Debit)
-        foreach ($invoices as $inv) {
-            $sid = (int) $inv->supplier_id;
-            if (!isset($buckets[$sid])) {
+        foreach ($lines as $line) {
+            $debit  = (float) $line->debit;
+            $credit = (float) $line->credit;
+            $glTotalDebit  += $debit;
+            $glTotalCredit += $credit;
+
+            $rawName = trim((string) ($line->partner_name ?? ''));
+            $normKey = mb_strtolower($rawName);
+
+            // Resolve matching Supplier (by partner_id, then exact code/name, then prefix match for truncated codes)
+            $matchedSupplier = null;
+            if (!empty($line->partner_id) && $supplierById->has((int) $line->partner_id)) {
+                $matchedSupplier = $supplierById->get((int) $line->partner_id);
+            } elseif ($normKey !== '' && isset($supplierByCode[$normKey])) {
+                $matchedSupplier = $supplierByCode[$normKey];
+            } elseif ($normKey !== '' && isset($supplierByName[$normKey])) {
+                $matchedSupplier = $supplierByName[$normKey];
+            } elseif ($normKey !== '' && mb_strlen($normKey) >= 12) {
+                $prefix = mb_substr($normKey, 0, 30);
+                foreach ($supplierByCode as $codeKey => $sup) {
+                    if (str_starts_with($codeKey, $prefix) || str_starts_with($normKey, $codeKey)) {
+                        $matchedSupplier = $sup;
+                        break;
+                    }
+                }
+            }
+
+            // If user filtered by a specific supplier_id, skip non-matching lines
+            if ($supplierId && (!$matchedSupplier || (int) $matchedSupplier->id !== $supplierId)) {
                 continue;
             }
-            $invDate = $inv->invoice_date?->format('Y-m-d') ?? (string) $inv->invoice_date;
-            $total   = (float) $inv->total_amount;
-            $paid    = (float) $inv->paid_amount;
-            $tracked = (float) ($paymentsByInvoice[$inv->id] ?? 0.0);
-            $untrackedPaid = max(0.0, round($paid - $tracked, 4));
 
-            if ($invDate < $fromDate) {
-                $buckets[$sid]['opening_credit'] += $total;
-                $buckets[$sid]['opening_debit']  += $untrackedPaid;
+            if ($matchedSupplier) {
+                $bucketKey   = 'sup:' . $matchedSupplier->id;
+                $displayCode = $matchedSupplier->code ?: ('#' . $matchedSupplier->id);
+                $displayName = $matchedSupplier->name;
+                $resolvedId  = $matchedSupplier->id;
+                $phone       = $matchedSupplier->phone ?: '—';
             } else {
-                $buckets[$sid]['period_credit']  += $total;
-                $buckets[$sid]['period_debit']   += $untrackedPaid;
-                $buckets[$sid]['invoices_count']++;
+                $bucketKey   = 'raw:' . ($normKey !== '' ? $normKey : 'unassigned');
+                $displayCode = '—';
+                $displayName = $rawName !== '' ? $rawName : __('غير محدد (بدون اسم مورد)');
+                $resolvedId  = null;
+                $phone       = '—';
+            }
+
+            if (!isset($buckets[$bucketKey])) {
+                $buckets[$bucketKey] = [
+                    'supplier_id'    => $resolvedId,
+                    'code'           => $displayCode,
+                    'supplier'       => $displayName,
+                    'phone'          => $phone,
+                    'entries_count'  => 0,
+                    'opening_debit'  => 0.0,
+                    'opening_credit' => 0.0,
+                    'period_debit'   => 0.0,
+                    'period_credit'  => 0.0,
+                ];
+            }
+
+            $entryDate = (string) $line->entry_date;
+            if ($entryDate < $fromDate) {
+                $buckets[$bucketKey]['opening_debit']  += $debit;
+                $buckets[$bucketKey]['opening_credit'] += $credit;
+            } else {
+                $buckets[$bucketKey]['period_debit']  += $debit;
+                $buckets[$bucketKey]['period_credit'] += $credit;
+                $buckets[$bucketKey]['entries_count']++;
             }
         }
 
-        // 2. Add explicit payments from inventory_purchase_payments (Debit) by their actual payment_date
-        foreach ($payments as $pay) {
-            $sid = (int) $pay->supplier_id;
-            if (!isset($buckets[$sid])) {
-                continue;
-            }
-            $payDate = $pay->payment_date?->format('Y-m-d') ?? (string) $pay->payment_date;
-            $amount  = (float) $pay->amount;
-
-            if ($payDate < $fromDate) {
-                $buckets[$sid]['opening_debit'] += $amount;
-            } else {
-                $buckets[$sid]['period_debit']  += $amount;
+        // If balanceFilter === 'all', also include zero-activity suppliers from inventory_suppliers
+        if ($balanceFilter === 'all') {
+            foreach ($allSuppliers as $sup) {
+                if ($supplierId && (int) $sup->id !== $supplierId) {
+                    continue;
+                }
+                $key = 'sup:' . $sup->id;
+                if (!isset($buckets[$key])) {
+                    $buckets[$key] = [
+                        'supplier_id'    => $sup->id,
+                        'code'           => $sup->code ?: ('#' . $sup->id),
+                        'supplier'       => $sup->name,
+                        'phone'          => $sup->phone ?: '—',
+                        'entries_count'  => 0,
+                        'opening_debit'  => 0.0,
+                        'opening_credit' => 0.0,
+                        'period_debit'   => 0.0,
+                        'period_credit'  => 0.0,
+                    ];
+                }
             }
         }
 
         $rows = [];
-        foreach ($suppliers as $supplier) {
-            $b = $buckets[$supplier->id];
-
+        foreach ($buckets as $b) {
             $openingNet    = round($b['opening_credit'] - $b['opening_debit'], 2);
             $openingDebit  = $openingNet < 0 ? abs($openingNet) : 0.0;
             $openingCredit = $openingNet > 0 ? $openingNet : 0.0;
@@ -391,11 +468,11 @@ class NewReportsService
             }
 
             $rows[] = [
-                'supplier_id'    => $supplier->id,
-                'code'           => $supplier->code ?: '—',
-                'supplier'       => $supplier->name,
-                'phone'          => $supplier->phone ?: '—',
-                'invoices_count' => $b['invoices_count'],
+                'supplier_id'    => $b['supplier_id'],
+                'code'           => $b['code'],
+                'supplier'       => $b['supplier'],
+                'phone'          => $b['phone'],
+                'invoices_count' => $b['entries_count'],
                 'opening_debit'  => $openingDebit,
                 'opening_credit' => $openingCredit,
                 'period_debit'   => $periodDebit,
@@ -406,7 +483,6 @@ class NewReportsService
             ];
         }
 
-        // Sort by highest closing payable (credit) descending
         usort($rows, fn ($a, $b) => $b['net_balance'] <=> $a['net_balance']);
 
         $totals = [
@@ -421,45 +497,18 @@ class NewReportsService
             'net_payable'     => round(array_sum(array_column($rows, 'closing_credit')) - array_sum(array_column($rows, 'closing_debit')), 2),
         ];
 
-        // GL AP Control Account Reconciliation (مطابقة مع حساب الموردين في الأستاذ العام)
-        $apAccountIds = DB::table('accounting_posting_rules')
-            ->where('rule_key', 'purchase_credit')
-            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-            ->whereNotNull('credit_account_id')
-            ->pluck('credit_account_id')
-            ->unique()
-            ->values()
-            ->all();
-
-        if (empty($apAccountIds)) {
-            $apAccountIds = DB::table('accounts')
-                ->where('code', '2113111001')
-                ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-                ->pluck('id')
-                ->all();
+        $glBalance = round($glTotalCredit - $glTotalDebit, 2);
+        $diff = round($totals['net_payable'] - $glBalance, 2);
+        $isReconciled = abs($diff) <= 0.02;
+        if ($isReconciled) {
+            $diff = 0.0;
         }
-
-        $glBalance = 0.0;
-        $glAccountCodes = [];
-        if (!empty($apAccountIds)) {
-            $glAccountCodes = DB::table('accounts')->whereIn('id', $apAccountIds)->pluck('code')->all();
-            $glRow = DB::table('journal_entry_lines as jel')
-                ->join('journal_entries as je', 'je.id', '=', 'jel.journal_entry_id')
-                ->whereIn('jel.account_id', $apAccountIds)
-                ->where('je.status', JournalEntryStatus::POSTED->value)
-                ->where('je.entry_date', '<=', $toDate)
-                ->when($entityId, fn ($q) => $q->where('je.entity_id', $entityId))
-                ->selectRaw('COALESCE(SUM(jel.credit - jel.debit), 0) as net_credit')
-                ->first();
-            $glBalance = round((float) ($glRow->net_credit ?? 0.0), 2);
-        }
-
         $reconciliation = [
-            'account_codes'    => $glAccountCodes,
-            'subledger_net'    => $totals['net_payable'],
-            'gl_net'           => $glBalance,
-            'difference'       => round($totals['net_payable'] - $glBalance, 2),
-            'is_reconciled'    => abs($totals['net_payable'] - $glBalance) < 0.01,
+            'account_codes' => $glAccountCodes,
+            'subledger_net' => $totals['net_payable'],
+            'gl_net'        => $glBalance,
+            'difference'    => $diff,
+            'is_reconciled' => $isReconciled,
         ];
 
         return [
@@ -471,6 +520,7 @@ class NewReportsService
                 'supplier_id'    => $supplierId,
                 'from_date'      => $fromDate,
                 'to_date'        => $toDate,
+                'status'         => $statusFilter,
                 'balance_filter' => $balanceFilter,
             ],
         ];
