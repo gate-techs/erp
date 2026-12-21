@@ -418,12 +418,12 @@ class StudentCollectionReportsService
             'nursery_id'     => !empty($input['nursery_id']) ? (int) $input['nursery_id'] : null,
             'student_id'     => !empty($input['student_id']) ? (int) $input['student_id'] : null,
             'balance_filter' => $input['balance_filter'] ?? 'active', // active | with_balance | all
-            'source'         => $input['source'] ?? 'fees', // fees | gl
+            'source'         => $input['source'] ?? 'gl', // gl | fees
         ];
 
         // Resolve Student AR GL Control Account(s) (1113111001)
         $arAccountIds = DB::table('accounting_posting_rules')
-            ->whereIn('rule_key', ['student_invoice', 'student_billing', 'student_fee_invoice'])
+            ->whereIn('rule_key', ['student_fee_full', 'student_fee_installment', 'student_invoice', 'student_billing'])
             ->whereNotNull('debit_account_id')
             ->pluck('debit_account_id')
             ->unique()

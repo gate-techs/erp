@@ -38,8 +38,11 @@
             @forelse($rows as $row)
                 <tr>
                     <td style="text-align: start;">
-                        <span style="font-weight: bold; margin-inline-end: 6px;">[{{ $row['code'] ?? ('#' . $row['student_id']) }}]</span>
+                        @if(($row['code'] ?? '') !== '' && ($row['code'] ?? '') !== $row['student'])
+                            <span style="font-weight: bold; margin-inline-end: 6px;">[{{ $row['code'] }}]</span>
+                        @endif
                         <span>{{ $row['student'] }}</span>
+                        <span style="font-size: 9px; color: #64748b; margin-inline-start: 4px;">({{ $row['documents_count'] }} {{ __('حركة') }})</span>
                         @if(!empty($row['is_deleted']))
                             <span style="font-size: 9px; color: #991b1b; margin-inline-start: 4px;">({{ __('منسحب / محذوف') }})</span>
                         @endif

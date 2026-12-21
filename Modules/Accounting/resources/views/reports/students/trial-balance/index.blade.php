@@ -138,8 +138,8 @@
                         {{ __('مصدر البيانات') }}
                     </label>
                     <select id="filter_source" name="source" class="form-select">
-                        <option value="fees" @selected(($filters['source'] ?? 'fees') === 'fees')>{{ __('رسوم الطلاب (بالأسماء)') }}</option>
-                        <option value="gl" @selected(($filters['source'] ?? 'fees') === 'gl')>{{ __('قيود الأستاذ العام (1113111001 — مطابق 100%)') }}</option>
+                        <option value="gl" @selected(($filters['source'] ?? 'gl') === 'gl')>{{ __('قيود الأستاذ العام (1113111001 — مطابق 100%)') }}</option>
+                        <option value="fees" @selected(($filters['source'] ?? 'gl') === 'fees')>{{ __('رسوم الطلاب (بالأسماء — fee_payments)') }}</option>
                     </select>
                 </div>
 
@@ -210,10 +210,13 @@
                                     <span class="fw-bold text-primary me-1">[{{ $row['code'] ?? ('#' . $row['student_id']) }}]</span>
                                     <span>{{ $row['student'] }}</span>
                                 </a>
-                            @else
-                                <span class="fw-bold text-primary me-1">[{{ $row['code'] ?? '—' }}]</span>
+                            @elseif(($row['code'] ?? '') !== '' && ($row['code'] ?? '') !== $row['student'])
+                                <span class="fw-bold text-primary me-1">[{{ $row['code'] }}]</span>
                                 <span class="text-dark fw-semibold">{{ $row['student'] }}</span>
+                            @else
+                                <span class="fw-bold text-primary">{{ $row['student'] }}</span>
                             @endif
+                            <small class="text-muted ms-1">({{ $row['documents_count'] }} {{ __('حركة') }})</small>
                             @if(!empty($row['is_deleted']))
                                 <span class="badge bg-label-secondary ms-1" style="font-size: 10px;">{{ __('منسحب / محذوف') }}</span>
                             @endif
