@@ -400,6 +400,155 @@ class StudentCollectionReportsService
     }
 
     //==================================================================
+    // 3b. Students Trial Balance (ميزان الطلاب)
+    //==================================================================
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function trialBalance(array $input): array
+    {
+        $from = !empty($input['from_date']) ? Carbon::parse($input['from_date']) : Carbon::now()->startOfYear();
+        $to   = !empty($input['to_date']) ? Carbon::parse($input['to_date']) : Carbon::now();
+
+        $filters = [
+            'from_date'      => $from->toDateString(),
+            'to_date'        => $to->toDateString(),
+            'branch_id'      => !empty($input['branch_id']) ? (int) $input['branch_id'] : null,
+            'nursery_id'     => !empty($input['nursery_id']) ? (int) $input['nursery_id'] : null,
+            'student_id'     => !empty($input['student_id']) ? (int) $input['student_id'] : null,
+            'balance_filter' => $input['balance_filter'] ?? 'active', // active | with_balance | all
+        ];
+
+        if (!$this->isAvailable()) {
+            return array_merge($this->emptyReport($filters, 'students_trial_balance'), [
+                'rows' => [],
+                'summary' => [
+                    'students_count' => 0,
+                    'documents_count' => 0,
+                    'opening_debit' => 0.0,
+                    'opening_credit' => 0.0,
+                    'period_debit' => 0.0,
+                    'period_credit' => 0.0,
+                    'closing_debit' => 0.0,
+                    'closing_credit' => 0.0,
+                    'net_receivable' => 0.0,
+                ],
+            ]);
+        }
+
+        $feeRows = $this->feeRows($filters, 'all');
+
+        $buckets = [];
+        foreach ($feeRows as $row) {
+            $studentId = (int) ($row['student_id'] ?? 0);
+            if ($studentId <= 0) {
+                continue;
+            }
+
+            $effDate = !empty($row['payment_date'])
+                ? Carbon::parse($row['payment_date'])->toDateString()
+                : $filters['from_date'];
+
+            if ($effDate > $filters['to_date']) {
+                continue;
+            }
+
+            if (!isset($buckets[$studentId])) {
+                $buckets[$studentId] = [
+                    'student_id'      => $studentId,
+                    'student'         => $row['student_name'] ?: ('#' . $studentId),
+                    'parent'          => $row['parent_name'] ?: '—',
+                    'branch'          => $row['branch_name'] ?: '—',
+                    'documents_count' => 0,
+                    'opening_debit'   => 0.0,
+                    'opening_credit'  => 0.0,
+                    'period_debit'    => 0.0,
+                    'period_credit'   => 0.0,
+                ];
+            }
+
+            $amount = (float) ($row['amount'] ?? 0.0);
+            $isPaid = !empty($row['is_paid']) && empty($row['is_cancelled']) && empty($row['is_refunded']);
+
+            if ($effDate < $filters['from_date']) {
+                $buckets[$studentId]['opening_debit'] += $amount;
+                if ($isPaid) {
+                    $buckets[$studentId]['opening_credit'] += $amount;
+                }
+            } else {
+                $buckets[$studentId]['period_debit'] += $amount;
+                if ($isPaid) {
+                    $buckets[$studentId]['period_credit'] += $amount;
+                }
+                $buckets[$studentId]['documents_count']++;
+            }
+        }
+
+        $rows = [];
+        foreach ($buckets as $b) {
+            $openingNet    = round($b['opening_debit'] - $b['opening_credit'], 2);
+            $openingDebit  = $openingNet > 0 ? $openingNet : 0.0;
+            $openingCredit = $openingNet < 0 ? abs($openingNet) : 0.0;
+
+            $periodDebit   = round($b['period_debit'], 2);
+            $periodCredit  = round($b['period_credit'], 2);
+
+            $closingNet    = round($openingNet + $periodDebit - $periodCredit, 2);
+            $closingDebit  = $closingNet > 0 ? $closingNet : 0.0;
+            $closingCredit = $closingNet < 0 ? abs($closingNet) : 0.0;
+
+            $hasActivity = ($openingDebit > 0 || $openingCredit > 0 || $periodDebit > 0 || $periodCredit > 0 || $closingDebit > 0 || $closingCredit > 0);
+            $hasBalance  = ($closingDebit > 0 || $closingCredit > 0);
+
+            if ($filters['balance_filter'] === 'active' && !$hasActivity) {
+                continue;
+            }
+            if ($filters['balance_filter'] === 'with_balance' && !$hasBalance) {
+                continue;
+            }
+
+            $rows[] = [
+                'student_id'      => $b['student_id'],
+                'student'         => $b['student'],
+                'parent'          => $b['parent'],
+                'branch'          => $b['branch'],
+                'documents_count' => $b['documents_count'],
+                'opening_debit'   => $openingDebit,
+                'opening_credit'  => $openingCredit,
+                'period_debit'    => $periodDebit,
+                'period_credit'   => $periodCredit,
+                'closing_debit'   => $closingDebit,
+                'closing_credit'  => $closingCredit,
+                'net_balance'     => $closingNet,
+            ];
+        }
+
+        usort($rows, fn ($a, $b) => $b['net_balance'] <=> $a['net_balance']);
+
+        $summary = [
+            'students_count'  => count($rows),
+            'documents_count' => (int) array_sum(array_column($rows, 'documents_count')),
+            'opening_debit'   => round(array_sum(array_column($rows, 'opening_debit')), 2),
+            'opening_credit'  => round(array_sum(array_column($rows, 'opening_credit')), 2),
+            'period_debit'    => round(array_sum(array_column($rows, 'period_debit')), 2),
+            'period_credit'   => round(array_sum(array_column($rows, 'period_credit')), 2),
+            'closing_debit'   => round(array_sum(array_column($rows, 'closing_debit')), 2),
+            'closing_credit'  => round(array_sum(array_column($rows, 'closing_credit')), 2),
+            'net_receivable'  => round(array_sum(array_column($rows, 'closing_debit')) - array_sum(array_column($rows, 'closing_credit')), 2),
+        ];
+
+        return [
+            'report'      => 'students_trial_balance',
+            'title'       => __('ميزان الطلاب'),
+            'filters'     => $filters,
+            'rows'        => $rows,
+            'summary'     => $summary,
+            'unavailable' => false,
+        ];
+    }
+
+    //==================================================================
     // 4. Collections by payment method
     //==================================================================
 

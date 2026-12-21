@@ -344,6 +344,9 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('purchases-payables', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'purchasesPayables'])->name('purchases-payables')->middleware('permission:accounting.reports.purchases-payables');
         Route::get('purchases-payables/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printPurchasesPayables'])->name('purchases-payables.print')->middleware('permission:accounting.reports.print');
         Route::get('purchases-payables/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportPurchasesPayables'])->name('purchases-payables.export')->middleware('permission:accounting.reports.export');
+        Route::get('suppliers-trial-balance', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'suppliersTrialBalance'])->name('suppliers-trial-balance')->middleware('permission:accounting.reports.suppliers-trial-balance');
+        Route::get('suppliers-trial-balance/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printSuppliersTrialBalance'])->name('suppliers-trial-balance.print')->middleware('permission:accounting.reports.print');
+        Route::get('suppliers-trial-balance/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportSuppliersTrialBalance'])->name('suppliers-trial-balance.export')->middleware('permission:accounting.reports.export');
         Route::get('deferred-revenue', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'deferredRevenue'])->name('deferred-revenue')->middleware('permission:accounting.reports.deferred-revenue');
         Route::get('deferred-revenue/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printDeferredRevenue'])->name('deferred-revenue.print')->middleware('permission:accounting.reports.print');
         Route::get('deferred-revenue/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportDeferredRevenue'])->name('deferred-revenue.export')->middleware('permission:accounting.reports.export');
@@ -353,6 +356,7 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
             'students-overdue' => ['overdue', 'printOverdue', 'exportOverdue'],
             'students-collections-by-fee' => ['collectionsByFeeType', 'printCollectionsByFeeType', 'exportCollectionsByFeeType'],
             'students-balances' => ['balances', 'printBalances', 'exportBalances'],
+            'students-trial-balance' => ['trialBalance', 'printTrialBalance', 'exportTrialBalance'],
             'students-by-payment-method' => ['byPaymentMethod', 'printByPaymentMethod', 'exportByPaymentMethod'],
         ];
 

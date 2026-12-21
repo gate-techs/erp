@@ -25,7 +25,7 @@ class StudentReportsController extends Controller
 
     protected function filters(Request $request): array
     {
-        return $request->only(['from_date', 'to_date', 'branch_id', 'nursery_id', 'student_id']);
+        return $request->only(['from_date', 'to_date', 'branch_id', 'nursery_id', 'student_id', 'balance_filter']);
     }
 
     //==================================================================
@@ -215,6 +215,58 @@ class StudentReportsController extends Controller
             ],
             $data['methods'],
             ['method' => __('Total'), 'amount' => $data['total']]
+        );
+    }
+
+    //==================================================================
+    // 5. Students Trial Balance (ميزان الطلاب)
+    //==================================================================
+
+    public function trialBalance(Request $request): View
+    {
+        $data = $this->service->trialBalance($this->filters($request));
+
+        return view('accounting::reports.students.trial-balance.index', $this->service->withIndexChrome($data));
+    }
+
+    public function printTrialBalance(Request $request): View
+    {
+        $data = $this->service->trialBalance($this->filters($request));
+        $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
+
+        return view('accounting::reports.students.trial-balance.print', $this->service->withPrintChrome($data, $templateId));
+    }
+
+    public function exportTrialBalance(Request $request): StreamedResponse
+    {
+        $data = $this->service->trialBalance($this->filters($request));
+
+        return $this->export->xlsx(
+            'students_trial_balance_' . now()->format('Y_m_d_His') . '.xlsx',
+            __('ميزان الطلاب'),
+            [
+                [__('Student'), 'student', 'text'],
+                [__('Parent'), 'parent'],
+                [__('Branch'), 'branch'],
+                [__('Documents'), 'documents_count', 'int'],
+                [__('Opening Debit'), 'opening_debit'],
+                [__('Opening Credit'), 'opening_credit'],
+                [__('Period Debit (Fees)'), 'period_debit'],
+                [__('Period Credit (Paid)'), 'period_credit'],
+                [__('Closing Debit'), 'closing_debit'],
+                [__('Closing Credit'), 'closing_credit'],
+            ],
+            $data['rows'],
+            [
+                'student'         => __('Total'),
+                'documents_count' => $data['summary']['documents_count'],
+                'opening_debit'   => $data['summary']['opening_debit'],
+                'opening_credit'  => $data['summary']['opening_credit'],
+                'period_debit'    => $data['summary']['period_debit'],
+                'period_credit'   => $data['summary']['period_credit'],
+                'closing_debit'   => $data['summary']['closing_debit'],
+                'closing_credit'  => $data['summary']['closing_credit'],
+            ]
         );
     }
 }

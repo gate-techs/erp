@@ -768,10 +768,12 @@
                 "accounting.reports.fixed-asset-register",
                 "accounting.reports.depreciation-schedule",
                 "accounting.reports.purchases-payables",
+                "accounting.reports.suppliers-trial-balance",
                 "accounting.reports.deferred-revenue",
                 "accounting.reports.students-overdue",
                 "accounting.reports.students-collections-by-fee",
                 "accounting.reports.students-balances",
+                "accounting.reports.students-trial-balance",
                 "accounting.reports.students-by-payment-method",
                 "accounting.reports.aging",
                 "accounting.reports.item-card",
@@ -873,10 +875,12 @@
                         "accounting.reports.fixed-asset-register",
                         "accounting.reports.depreciation-schedule",
                         "accounting.reports.purchases-payables",
+                        "accounting.reports.suppliers-trial-balance",
                         "accounting.reports.deferred-revenue",
                         "accounting.reports.students-overdue",
                         "accounting.reports.students-collections-by-fee",
                         "accounting.reports.students-balances",
+                        "accounting.reports.students-trial-balance",
                         "accounting.reports.students-by-payment-method",
                         "accounting.reports.aging",
                         "accounting.reports.item-card",
@@ -985,6 +989,16 @@
                             ]
                         },
                         {
+                            "name": "ميزان الموردين",
+                            "icon": "menu-icon icon-base bx bx-spreadsheet",
+                            "slug": "accounting.reports.suppliers-trial-balance",
+                            "url": "/accounting/reports/suppliers-trial-balance",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.suppliers-trial-balance"
+                            ]
+                        },
+                        {
                             "name": "Deferred Revenue Balances",
                             "icon": "menu-icon icon-base bx bx-time-five",
                             "slug": "accounting.reports.deferred-revenue",
@@ -1022,6 +1036,16 @@
                             "permission": [
                                 "accounting.reports.view",
                                 "accounting.reports.students-balances"
+                            ]
+                        },
+                        {
+                            "name": "ميزان الطلاب",
+                            "icon": "menu-icon icon-base bx bx-spreadsheet",
+                            "slug": "accounting.reports.students-trial-balance",
+                            "url": "/accounting/reports/students-trial-balance",
+                            "permission": [
+                                "accounting.reports.view",
+                                "accounting.reports.students-trial-balance"
                             ]
                         },
                         {
