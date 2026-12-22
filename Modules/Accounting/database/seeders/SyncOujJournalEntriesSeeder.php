@@ -51,6 +51,12 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
     /** @var array<int, array{id:int, start:string, end:string}> */
     private array $fiscalYears = [];
 
+    /**
+     * Only restore entries saved rounded to 2 decimals: add nothing, delete nothing, change nothing else
+     * (see FixOujRoundingFromExcelSeeder).
+     */
+    protected bool $roundingOnly = false;
+
     public function run(): void
     {
         $glFile = getenv('OUJ_GL_FILE') ?: self::DEFAULT_GL;
@@ -83,26 +89,37 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
         $commit = filter_var(getenv('OUJ_IMPORT_COMMIT') ?: false, FILTER_VALIDATE_BOOL);
         $allowDelete = filter_var(getenv('OUJ_SYNC_DELETE') ?: false, FILTER_VALIDATE_BOOL);
         $this->command?->warn('Database: [' . DB::getDatabaseName() . "] | Entity: [{$entity->code}]");
+        if ($this->roundingOnly) {
+            $this->command?->warn('ROUNDING ONLY: fixes amounts saved rounded to 2 decimals. Adds, deletes and other changes are skipped.');
+        }
         $this->command?->warn($commit ? 'MODE: COMMIT (changes will be saved)' : 'MODE: DRY RUN (everything will be rolled back). Set OUJ_IMPORT_COMMIT=1 to save.');
 
         DB::beginTransaction();
         try {
-            $this->ensureMissingCostCenters();
+            if (! $this->roundingOnly) {
+                $this->ensureMissingCostCenters();
+            }
             $this->ensureVoucherJournals();
 
             $stats = $this->sync($this->buildFileEntries($glRows), $allowDelete);
 
-            if ($tbData) {
+            if ($tbData && ! $this->roundingOnly) {
                 $this->verifyFileEntriesAgainstTb($tbData, array_keys($stats['file_numbers']));
             }
             $this->recalculateCashAccountBalances();
 
             $this->command?->info('Summary:');
-            $this->command?->line(" - Unchanged: {$stats['unchanged']}");
-            $this->command?->line(" - Added:     {$stats['added']}");
-            $this->command?->line(" - Updated:   {$stats['updated']} (of which rounding fixes: {$stats['rounding']})");
-            $this->command?->line(" - Removed from file: {$stats['missing']} (deleted: {$stats['deleted']})");
-            $this->command?->line(" - Entered in the new system (kept as is): {$stats['system']}");
+            if ($this->roundingOnly) {
+                $this->command?->line(" - Rounding fixes: {$stats['rounding']}");
+                $this->command?->line(" - Skipped (new in the file, or changed beyond rounding — use SyncOujJournalEntriesSeeder): {$stats['skipped']}");
+                $this->command?->line(" - Unchanged: {$stats['unchanged']}");
+            } else {
+                $this->command?->line(" - Unchanged: {$stats['unchanged']}");
+                $this->command?->line(" - Added:     {$stats['added']}");
+                $this->command?->line(" - Updated:   {$stats['updated']} (of which rounding fixes: {$stats['rounding']})");
+                $this->command?->line(" - Removed from file: {$stats['missing']} (deleted: {$stats['deleted']})");
+                $this->command?->line(" - Entered in the new system (kept as is): {$stats['system']}");
+            }
 
             if ($commit) {
                 DB::commit();
@@ -169,7 +186,7 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
             ->get(['journal_entry_id', 'account_id', 'cost_center_id', 'partner_name', 'description', 'debit', 'credit'])
             ->groupBy('journal_entry_id');
 
-        $stats = ['unchanged' => 0, 'added' => 0, 'updated' => 0, 'rounding' => 0, 'missing' => 0, 'deleted' => 0, 'system' => 0, 'file_numbers' => []];
+        $stats = ['unchanged' => 0, 'added' => 0, 'updated' => 0, 'rounding' => 0, 'skipped' => 0, 'missing' => 0, 'deleted' => 0, 'system' => 0, 'file_numbers' => []];
         $changes = [];
 
         foreach ($fileEntries as $number => $fe) {
@@ -177,6 +194,12 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
             $header = $this->headerFor($fe);
             $newLines = $this->linesFor($fe['lines']);
             $existing = $db[$number] ?? null;
+
+            if (! $existing && $this->roundingOnly) {
+                $stats['skipped']++;
+
+                continue;
+            }
 
             if (! $existing) {
                 $id = (int) DB::table('journal_entries')->insertGetId($header + [
@@ -205,12 +228,33 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
                 continue;
             }
 
+            // Saved rounded to 2 decimals (the old 2-decimal screens): only the fils differ from the file.
+            $rounding = $this->signature($oldLines, 2) === $this->signature($newLines, 2) && $this->signature($oldLines) !== $this->signature($newLines);
+
+            if ($this->roundingOnly) {
+                if (! $rounding || $existing->deleted_at !== null) {
+                    $stats['skipped']++;
+
+                    continue;
+                }
+                // Amounts only: the entry's date, journal, narration and reference stay as they are.
+                DB::table('journal_entries')->where('id', $existing->id)->update([
+                    'total_debit' => $header['total_debit'], 'total_credit' => $header['total_credit'],
+                    'updated_by' => $this->userId, 'updated_at' => now(),
+                ]);
+                DB::table('journal_entry_lines')->where('journal_entry_id', $existing->id)->delete();
+                $this->insertLines((int) $existing->id, $newLines);
+                $stats['rounding']++;
+                $stats['updated']++;
+                $changes[] = "~ {$number} | {$fe['date']} | " . $this->roundingDetail($oldLines, $newLines);
+
+                continue;
+            }
+
             DB::table('journal_entries')->where('id', $existing->id)->update($header + ['deleted_at' => null]);
             DB::table('journal_entry_lines')->where('journal_entry_id', $existing->id)->delete();
             $this->insertLines((int) $existing->id, $newLines);
             $stats['updated']++;
-            // Saved rounded to 2 decimals (the old 2-decimal screens): only the fils differ from the file.
-            $rounding = $this->signature($oldLines, 2) === $this->signature($newLines, 2) && $this->signature($oldLines) !== $this->signature($newLines);
             if ($rounding) {
                 $stats['rounding']++;
             }
@@ -221,6 +265,9 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
 
         // Entries in the database that the file does not have.
         foreach ($db as $number => $e) {
+            if ($this->roundingOnly) {
+                break;
+            }
             if (isset($fileEntries[$number]) || $e->deleted_at !== null) {
                 continue;
             }
@@ -315,6 +362,27 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
             ];
         }
         DB::table('journal_entry_lines')->insert($rows);
+    }
+
+    /** "209.63 → 209.625" for each amount that changes. */
+    private function roundingDetail(array $old, array $new): string
+    {
+        $amounts = fn (array $lines) => array_merge(
+            ...array_map(fn ($l) => array_filter([(float) $l['debit'], (float) $l['credit']], fn ($v) => abs($v) > 0.00001), $lines)
+        );
+        $o = $amounts($old);
+        $n = $amounts($new);
+        sort($o);
+        sort($n);
+        $parts = [];
+        foreach ($n as $i => $v) {
+            $was = $o[$i] ?? 0.0;
+            if (abs($was - $v) > 0.00001) {
+                $parts[] = rtrim(rtrim(number_format($was, 3, '.', ''), '0'), '.') . ' → ' . number_format($v, 3, '.', '');
+            }
+        }
+
+        return implode(', ', array_unique($parts));
     }
 
     /** Order-insensitive fingerprint of an entry's lines, amounts to $decimals places. */
