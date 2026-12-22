@@ -88,6 +88,11 @@ class JournalEntry extends Model
         return $this->hasMany(JournalEntryLine::class, 'journal_entry_id')->orderBy('line_order')->orderBy('id');
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(JournalEntryAttachment::class, 'journal_entry_id')->orderByDesc('id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

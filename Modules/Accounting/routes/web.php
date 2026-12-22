@@ -213,6 +213,8 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
     Route::post('journal-entries/{id}/post', [JournalEntryController::class, 'post'])->whereNumber('id')->name('journal-entries.post')->middleware('permission:accounting.journal-entries.post');
     Route::post('journal-entries/{id}/cancel', [JournalEntryController::class, 'cancel'])->whereNumber('id')->name('journal-entries.cancel')->middleware('permission:accounting.journal-entries.cancel');
     Route::post('journal-entries/{id}/reverse', [JournalEntryController::class, 'reverse'])->whereNumber('id')->name('journal-entries.reverse')->middleware('permission:accounting.journal-entries.reverse');
+    Route::post('journal-entries/{id}/attachments', [JournalEntryController::class, 'storeAttachments'])->whereNumber('id')->name('journal-entries.attachments.store')->middleware('permission:accounting.journal-entries.edit');
+    Route::delete('journal-entries/{id}/attachments/{attachmentId}', [JournalEntryController::class, 'destroyAttachment'])->whereNumber('id')->whereNumber('attachmentId')->name('journal-entries.attachments.destroy')->middleware('permission:accounting.journal-entries.edit');
 
     // Opening Balances (الأرصدة الافتتاحية)
     Route::prefix('opening-balances')->as('opening-balances.')->group(function () {

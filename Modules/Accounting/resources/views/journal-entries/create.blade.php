@@ -175,7 +175,7 @@
     </div>
 @endif
 
-<form action="{{ route('accounting.journal-entries.store') }}" method="POST" id="journalEntryForm">
+<form action="{{ route('accounting.journal-entries.store') }}" method="POST" id="journalEntryForm" enctype="multipart/form-data">
     @csrf
 
     <!-- 1. Header Card -->
@@ -309,6 +309,9 @@
             </div>
         </div>
     </div>
+
+    <!-- 3. Attachments & External Links Card -->
+    @include('accounting::journal-entries._attachments')
 </form>
 @endsection
 
