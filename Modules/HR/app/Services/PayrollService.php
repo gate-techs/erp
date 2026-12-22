@@ -18,6 +18,7 @@ use Modules\HR\Models\Attendance;
 use Modules\HR\Models\Employee;
 use Modules\HR\Models\HrWorkPolicy;
 use Modules\HR\Models\LoanInstallment;
+use Modules\HR\Models\OfficialHoliday;
 use Modules\HR\Models\Payroll;
 use Modules\HR\Models\PayrollItem;
 use Modules\HR\Models\Penalty;
@@ -67,9 +68,12 @@ class PayrollService
                 'created_by'    => $userId,
             ]);
 
-            // 4. Fetch eligible active employees
-            $empQuery = Employee::with(['allowances.allowanceType', 'bank', 'jobTitle', 'department', 'primaryBranch'])
-                ->where('status', EmployeeStatus::ACTIVE->value);
+            // 4. Fetch eligible active employees (exclude employees hired after this payroll month)
+            $empQuery = Employee::with(['allowances.allowanceType', 'bank', 'jobTitle', 'department', 'primaryBranch', 'workSchedule.days'])
+                ->where('status', EmployeeStatus::ACTIVE->value)
+                ->where(function ($q) use ($endDate) {
+                    $q->whereNull('hire_date')->orWhereDate('hire_date', '<=', $endDate);
+                });
 
             if ($branchId) {
                 $empQuery->where('primary_branch_id', $branchId);
@@ -128,17 +132,23 @@ class PayrollService
 
                 $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount, 2);
 
-                // D. Absence Deductions
-                $absenceDays = (float) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
+                // D. Pre-hire proration + Absence Deductions
+                $preHireDays = $this->calculatePreHireDeductionDays($emp, $startDate, $endDate, $monthDays);
+                $attendanceStartDate = $emp->hire_date
+                    ? Carbon::parse($emp->hire_date)->max(Carbon::parse($startDate))->toDateString()
+                    : $startDate;
+
+                $recordedAbsenceDays = (float) Attendance::where('employee_id', $emp->id)
+                    ->whereBetween('date', [$attendanceStartDate, $endDate])
                     ->where('status', 'absent')
                     ->count();
 
+                $absenceDays = min($monthDays, $preHireDays + $recordedAbsenceDays);
                 $absenceDeduction = round($absenceDays * $dailyRate, 2);
 
                 // E. Lateness Deductions
                 $lateMinutes = (int) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
+                    ->whereBetween('date', [$attendanceStartDate, $endDate])
                     ->sum('late_minutes');
 
                 $lateDeduction = round(($lateMinutes / 60) * $hourlyRate, 2);
@@ -228,8 +238,11 @@ class PayrollService
             $startDate = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->toDateString();
             $endDate   = Carbon::createFromFormat('Y-m', $month)->endOfMonth()->toDateString();
 
-            $empQuery = Employee::with(['allowances.allowanceType', 'bank'])
-                ->where('status', EmployeeStatus::ACTIVE->value);
+            $empQuery = Employee::with(['allowances.allowanceType', 'bank', 'workSchedule.days'])
+                ->where('status', EmployeeStatus::ACTIVE->value)
+                ->where(function ($q) use ($endDate) {
+                    $q->whereNull('hire_date')->orWhereDate('hire_date', '<=', $endDate);
+                });
 
             if ($payroll->branch_id) {
                 $empQuery->where('primary_branch_id', $payroll->branch_id);
@@ -278,15 +291,21 @@ class PayrollService
 
                 $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount, 2);
 
-                $absenceDays = (float) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
+                $preHireDays = $this->calculatePreHireDeductionDays($emp, $startDate, $endDate, $monthDays);
+                $attendanceStartDate = $emp->hire_date
+                    ? Carbon::parse($emp->hire_date)->max(Carbon::parse($startDate))->toDateString()
+                    : $startDate;
+
+                $recordedAbsenceDays = (float) Attendance::where('employee_id', $emp->id)
+                    ->whereBetween('date', [$attendanceStartDate, $endDate])
                     ->where('status', 'absent')
                     ->count();
 
+                $absenceDays = min($monthDays, $preHireDays + $recordedAbsenceDays);
                 $absenceDeduction = round($absenceDays * $dailyRate, 2);
 
                 $lateMinutes = (int) Attendance::where('employee_id', $emp->id)
-                    ->whereBetween('date', [$startDate, $endDate])
+                    ->whereBetween('date', [$attendanceStartDate, $endDate])
                     ->sum('late_minutes');
 
                 $lateDeduction = round(($lateMinutes / 60) * $hourlyRate, 2);
@@ -349,6 +368,77 @@ class PayrollService
 
             return $payroll->fresh(['items', 'branch']);
         });
+    }
+
+    /**
+     * Calculate working days before an employee's hire date within a payroll period.
+     * Excludes the employee's scheduled weekly off days (default Fri & Sat) and active official holidays
+     * so weekends/holidays are never double-deducted from the payroll month-days basis (e.g. 26).
+     */
+    protected function calculatePreHireDeductionDays(Employee $emp, string $startDate, string $endDate, float $monthDays = 26.0): float
+    {
+        if (empty($emp->hire_date)) {
+            return 0.0;
+        }
+
+        $periodStart = Carbon::parse($startDate)->startOfDay();
+        $periodEnd   = Carbon::parse($endDate)->startOfDay();
+        $hireDate    = Carbon::parse($emp->hire_date)->startOfDay();
+
+        if ($hireDate->lte($periodStart)) {
+            return 0.0;
+        }
+
+        if ($hireDate->gt($periodEnd)) {
+            return $monthDays;
+        }
+
+        // Resolve employee's scheduled off days (Carbon dayOfWeek: 0=Sun..5=Fri, 6=Sat)
+        if ($emp->workSchedule && $emp->workSchedule->days && $emp->workSchedule->days->isNotEmpty()) {
+            $restDayIndices = $emp->workSchedule->days
+                ->where('is_off_day', true)
+                ->pluck('day_of_week')
+                ->map(fn ($d) => (int) $d)
+                ->toArray();
+        } else {
+            $restDayIndices = [5, 6]; // Default Fri, Sat (matches AttendanceService & LeaveRequestService)
+        }
+
+        $preHireEnd = $hireDate->copy()->subDay();
+
+        // Collect active official holiday dates inside the pre-hire window
+        $holidays = OfficialHoliday::where('status', 'active')
+            ->where(function ($q) use ($periodStart, $preHireEnd) {
+                $q->whereBetween('start_date', [$periodStart->toDateString(), $preHireEnd->toDateString()])
+                    ->orWhereBetween('end_date', [$periodStart->toDateString(), $preHireEnd->toDateString()])
+                    ->orWhere(function ($sub) use ($periodStart, $preHireEnd) {
+                        $sub->where('start_date', '<=', $periodStart->toDateString())
+                            ->where('end_date', '>=', $preHireEnd->toDateString());
+                    });
+            })
+            ->get();
+
+        $holidayDates = [];
+        foreach ($holidays as $holiday) {
+            $hStart = Carbon::parse($holiday->start_date)->startOfDay();
+            $hEnd   = Carbon::parse($holiday->end_date)->startOfDay();
+            for ($d = $hStart->copy(); $d->lte($hEnd); $d->addDay()) {
+                $holidayDates[$d->toDateString()] = true;
+            }
+        }
+
+        $preHireWorkingDays = 0;
+        for ($cursor = $periodStart->copy(); $cursor->lte($preHireEnd); $cursor->addDay()) {
+            if (in_array($cursor->dayOfWeek, $restDayIndices, true)) {
+                continue;
+            }
+            if (isset($holidayDates[$cursor->toDateString()])) {
+                continue;
+            }
+            $preHireWorkingDays++;
+        }
+
+        return min($monthDays, (float) $preHireWorkingDays);
     }
 
     /**
