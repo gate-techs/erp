@@ -75,6 +75,10 @@ class EmployeeRepository implements EmployeeRepositoryInterface
             $query->where('is_teacher', (bool) (int) $filters['is_teacher']);
         }
 
+        if (isset($filters['is_head_office']) && $filters['is_head_office'] !== '' && $filters['is_head_office'] !== null) {
+            $query->where('is_head_office', (bool) (int) $filters['is_head_office']);
+        }
+
         if (!empty($filters['branch_id'])) {
             $query->byBranch((int) $filters['branch_id']);
         }
