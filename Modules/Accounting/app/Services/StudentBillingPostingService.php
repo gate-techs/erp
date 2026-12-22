@@ -126,9 +126,9 @@ class StudentBillingPostingService
         }
 
         $kind = $this->feePaymentKind($row, $forcedRuleKey);
-        $ruleKey = $forcedRuleKey ?: ($kind === self::FEE_KIND_FULL
-            ? PostingRuleService::RULE_STUDENT_FEE_FULL
-            : PostingRuleService::RULE_STUDENT_FEE_INSTALLMENT);
+        $ruleKey = ($forcedRuleKey && $forcedRuleKey !== PostingRuleService::RULE_STUDENT_FEE_INSTALLMENT)
+            ? $forcedRuleKey
+            : PostingRuleService::RULE_STUDENT_FEE_FULL;
 
         $studentName = $this->studentName((int) $row->student_id);
         $date = $this->normalizeDate($row->payment_date);
