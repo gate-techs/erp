@@ -763,90 +763,100 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    // 4. Recalculate Action
-    $('.btn-recalculate-payroll').on('click', function () {
+    function confirmAction(opts, onConfirm) {
         if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                title: "{{ __('Recalculate Payroll') }}",
-                text: "{{ __('Are you sure you want to recalculate all items in this draft payroll? Current live attendance, rewards, and penalties will be re-synced.') }}",
-                icon: 'question',
-                showCancelButton: true,
-                confirmButtonText: "{{ __('Yes, Recalculate') }}",
-                cancelButtonText: "{{ __('Cancel') }}"
-            }).then((result) => {
+            Swal.fire(opts).then((result) => {
                 if (result.isConfirmed) {
-                    $.ajax({
-                        url: baseUrl + '/' + payrollId + '/recalculate',
-                        type: 'POST',
-                        success: function (res) {
-                            notifySuccess(res.message);
-                            setTimeout(() => window.location.reload(), 1000);
-                        },
-                        error: function (xhr) {
-                            notifyError(xhr.responseJSON?.message || "{{ __('Recalculation failed.') }}");
-                        }
-                    });
+                    onConfirm();
                 }
             });
+        } else if (window.confirm(opts.text || opts.title)) {
+            onConfirm();
         }
+    }
+
+    // 4. Recalculate Action
+    $(document).on('click', '.btn-recalculate-payroll', function () {
+        const $btn = $(this);
+        confirmAction({
+            title: "{{ __('Recalculate Payroll') }}",
+            text: "{{ __('Are you sure you want to recalculate all items in this draft payroll? Current live attendance, rewards, and penalties will be re-synced.') }}",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: "{{ __('Yes, Recalculate') }}",
+            cancelButtonText: "{{ __('Cancel') }}"
+        }, function () {
+            const origHtml = $btn.html();
+            $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>' + "{{ __('Recalculating...') }}");
+            $.ajax({
+                url: baseUrl + '/' + payrollId + '/recalculate',
+                type: 'POST',
+                success: function (res) {
+                    notifySuccess(res.message);
+                    setTimeout(() => window.location.reload(), 800);
+                },
+                error: function (xhr) {
+                    $btn.prop('disabled', false).html(origHtml);
+                    notifyError(xhr.responseJSON?.message || "{{ __('Recalculation failed.') }}");
+                }
+            });
+        });
     });
 
     // 5. Approve Action
-    $('.btn-approve-payroll').on('click', function () {
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                title: "{{ __('Approve Payroll') }}",
-                text: "{{ __('Are you sure you want to approve this payroll run? This will lock employee items against modifications.') }}",
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: "{{ __('Approve') }}",
-                cancelButtonText: "{{ __('Cancel') }}"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: baseUrl + '/' + payrollId + '/approve',
-                        type: 'POST',
-                        success: function (res) {
-                            notifySuccess(res.message);
-                            setTimeout(() => window.location.reload(), 1000);
-                        },
-                        error: function (xhr) {
-                            notifyError(xhr.responseJSON?.message || "{{ __('Approval failed.') }}");
-                        }
-                    });
+    $(document).on('click', '.btn-approve-payroll', function () {
+        const $btn = $(this);
+        confirmAction({
+            title: "{{ __('Approve Payroll') }}",
+            text: "{{ __('Are you sure you want to approve this payroll run? This will lock employee items against modifications.') }}",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: "{{ __('Approve') }}",
+            cancelButtonText: "{{ __('Cancel') }}"
+        }, function () {
+            $btn.prop('disabled', true);
+            $.ajax({
+                url: baseUrl + '/' + payrollId + '/approve',
+                type: 'POST',
+                success: function (res) {
+                    notifySuccess(res.message);
+                    setTimeout(() => window.location.reload(), 800);
+                },
+                error: function (xhr) {
+                    $btn.prop('disabled', false);
+                    notifyError(xhr.responseJSON?.message || "{{ __('Approval failed.') }}");
                 }
             });
-        }
+        });
     });
 
     // 6. Disburse Action
-    $('.btn-disburse-payroll').on('click', function () {
-        const amount = $(this).data('amount') || '';
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                title: "{{ __('Disburse Payroll') }}",
-                text: "{{ __('Confirming disbursement of :amount will automatically mark loan installments as PAID, rewards as PAID, and penalties as DEDUCTED.') }}".replace(':amount', amount),
-                icon: 'success',
-                showCancelButton: true,
-                confirmButtonColor: '#28c76f',
-                confirmButtonText: "{{ __('Confirm Disbursement') }}",
-                cancelButtonText: "{{ __('Cancel') }}"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    $.ajax({
-                        url: baseUrl + '/' + payrollId + '/disburse',
-                        type: 'POST',
-                        success: function (res) {
-                            notifySuccess(res.message);
-                            setTimeout(() => window.location.reload(), 1200);
-                        },
-                        error: function (xhr) {
-                            notifyError(xhr.responseJSON?.message || "{{ __('Disbursement failed.') }}");
-                        }
-                    });
+    $(document).on('click', '.btn-disburse-payroll', function () {
+        const $btn = $(this);
+        const amount = $btn.data('amount') || '';
+        confirmAction({
+            title: "{{ __('Disburse Payroll') }}",
+            text: "{{ __('Confirming disbursement of :amount will automatically mark loan installments as PAID, rewards as PAID, and penalties as DEDUCTED.') }}".replace(':amount', amount),
+            icon: 'success',
+            showCancelButton: true,
+            confirmButtonColor: '#28c76f',
+            confirmButtonText: "{{ __('Confirm Disbursement') }}",
+            cancelButtonText: "{{ __('Cancel') }}"
+        }, function () {
+            $btn.prop('disabled', true);
+            $.ajax({
+                url: baseUrl + '/' + payrollId + '/disburse',
+                type: 'POST',
+                success: function (res) {
+                    notifySuccess(res.message);
+                    setTimeout(() => window.location.reload(), 1000);
+                },
+                error: function (xhr) {
+                    $btn.prop('disabled', false);
+                    notifyError(xhr.responseJSON?.message || "{{ __('Disbursement failed.') }}");
                 }
             });
-        }
+        });
     });
 });
 </script>
