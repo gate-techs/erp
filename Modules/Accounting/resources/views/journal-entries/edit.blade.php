@@ -175,7 +175,7 @@
     </div>
 @endif
 
-<form action="{{ route('accounting.journal-entries.update', $entry->id) }}" method="POST" id="journalEntryForm">
+<form action="{{ route('accounting.journal-entries.update', $entry->id) }}" method="POST" id="journalEntryForm" enctype="multipart/form-data">
     @csrf
     @method('PUT')
 
@@ -308,6 +308,10 @@
             </div>
         </div>
     </div>
+    @include('accounting::journal-entries._attachments', [
+        'existingAttachments' => $entry->attachments,
+        'entryIdForAttachments' => $entry->id,
+    ])
 </form>
 @endsection
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\Accounting\Enums\JournalEntryStatus;
 use Modules\Accounting\Enums\JournalEntryType;
@@ -16,6 +17,7 @@ use Modules\Accounting\Models\CostCenter;
 use Modules\Accounting\Models\Entity;
 use Modules\Accounting\Models\Journal;
 use Modules\Accounting\Models\JournalEntry;
+use Modules\Accounting\Models\JournalEntryAttachment;
 use Modules\Accounting\Services\JournalEntryService;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -139,15 +141,16 @@ class JournalEntryController extends Controller
     {
         $data = $request->validated();
         $lines = $data['lines'] ?? [];
-        unset($data['lines']);
+        unset($data['lines'], $data['attachments'], $data['attachment_links']);
 
         $entry = $this->service->create($data, $lines, auth()->id());
+        $this->saveAttachments($entry, $request);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => __('Journal entry created successfully.'),
-                'data' => $entry,
+                'data' => $entry->load('attachments'),
                 'redirect_url' => route('accounting.journal-entries.show', $entry->id),
             ]);
         }
@@ -158,6 +161,7 @@ class JournalEntryController extends Controller
     public function show(int $id): View
     {
         $entry = $this->service->getById($id);
+        $entry->load('attachments.uploader');
 
         return view('accounting::journal-entries.show', [
             'entry' => $entry,
@@ -173,6 +177,8 @@ class JournalEntryController extends Controller
                 ->with('error', __('Only draft journal entries can be modified.'));
         }
 
+        $entry->load('attachments.uploader');
+
         return view('accounting::journal-entries.edit', [
             'entry' => $entry,
             'entities' => Entity::with('translations')->orderBy('id')->get(),
@@ -187,20 +193,133 @@ class JournalEntryController extends Controller
     {
         $data = $request->validated();
         $lines = $data['lines'] ?? [];
-        unset($data['lines']);
+        unset($data['lines'], $data['attachments'], $data['attachment_links']);
 
         $entry = $this->service->update($id, $data, $lines, auth()->id());
+        $this->saveAttachments($entry, $request);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
                 'message' => __('Journal entry updated successfully.'),
-                'data' => $entry,
+                'data' => $entry->load('attachments'),
                 'redirect_url' => route('accounting.journal-entries.show', $entry->id),
             ]);
         }
 
         return redirect()->route('accounting.journal-entries.show', $entry->id)->with('success', __('Journal entry updated successfully.'));
+    }
+
+    /**
+     * Add attachments (files and/or external links) directly from the entry show page.
+     */
+    public function storeAttachments(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $request->validate([
+            'attachments' => ['nullable', 'array'],
+            'attachments.*' => ['file', 'max:20480'],
+            'attachment_links' => ['nullable', 'array'],
+            'attachment_links.*.title' => ['nullable', 'string', 'max:255'],
+            'attachment_links.*.url' => ['nullable', 'url', 'max:2000'],
+        ]);
+
+        $entry = $this->service->getById($id);
+        $count = $this->saveAttachments($entry, $request);
+
+        if ($count === 0) {
+            return back()->with('error', __('Please select at least one file or enter a valid link.'));
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => __('Attachments uploaded successfully.'),
+                'count' => $count,
+            ]);
+        }
+
+        return back()->with('success', __('Attachments uploaded successfully.'));
+    }
+
+    /**
+     * Delete a single attachment (file from storage + DB row).
+     */
+    public function destroyAttachment(Request $request, int $id, int $attachmentId): JsonResponse|RedirectResponse
+    {
+        $attachment = JournalEntryAttachment::where('journal_entry_id', $id)->findOrFail($attachmentId);
+
+        if (! $attachment->isLink() && $attachment->file_path) {
+            Storage::disk('public')->delete($attachment->file_path);
+        }
+
+        $attachment->delete();
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => __('Attachment deleted successfully.'),
+            ]);
+        }
+
+        return back()->with('success', __('Attachment deleted successfully.'));
+    }
+
+    /**
+     * Persist uploaded files (multi) and external URLs for a journal entry.
+     */
+    protected function saveAttachments(JournalEntry $entry, Request $request): int
+    {
+        $saved = 0;
+        $userId = auth()->id();
+
+        if ($request->hasFile('attachments')) {
+            $blockedExtensions = ['php', 'phtml', 'php3', 'php4', 'php5', 'phar', 'exe', 'bat', 'cmd', 'sh'];
+            foreach ((array) $request->file('attachments') as $file) {
+                if (! $file || ! $file->isValid()) {
+                    continue;
+                }
+                $ext = strtolower($file->getClientOriginalExtension());
+                if (in_array($ext, $blockedExtensions, true)) {
+                    continue;
+                }
+
+                $path = $file->store('accounting/journal-entries/' . $entry->id, 'public');
+
+                JournalEntryAttachment::create([
+                    'journal_entry_id' => $entry->id,
+                    'type' => 'file',
+                    'title' => null,
+                    'file_path' => $path,
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getClientMimeType(),
+                    'file_size' => $file->getSize(),
+                    'uploaded_by' => $userId,
+                ]);
+                $saved++;
+            }
+        }
+
+        $links = $request->input('attachment_links', []);
+        if (is_array($links)) {
+            foreach ($links as $link) {
+                $url = trim((string) ($link['url'] ?? ''));
+                if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
+                    continue;
+                }
+                $title = trim((string) ($link['title'] ?? ''));
+
+                JournalEntryAttachment::create([
+                    'journal_entry_id' => $entry->id,
+                    'type' => 'link',
+                    'title' => $title !== '' ? $title : null,
+                    'external_url' => $url,
+                    'uploaded_by' => $userId,
+                ]);
+                $saved++;
+            }
+        }
+
+        return $saved;
     }
 
     public function destroy(Request $request, int $id): JsonResponse|RedirectResponse

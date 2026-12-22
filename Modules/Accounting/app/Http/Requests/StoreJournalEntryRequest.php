@@ -68,6 +68,13 @@ class StoreJournalEntryRequest extends FormRequest
             'lines.*.credit' => ['nullable', 'numeric', 'min:0'],
             'lines.*.currency' => ['nullable', 'string', 'max:10'],
             'lines.*.amount_currency' => ['nullable', 'numeric'],
+
+            // Attachments (multiple files of any document type + external links)
+            'attachments' => ['nullable', 'array'],
+            'attachments.*' => ['file', 'max:20480'],
+            'attachment_links' => ['nullable', 'array'],
+            'attachment_links.*.title' => ['nullable', 'string', 'max:255'],
+            'attachment_links.*.url' => ['nullable', 'url', 'max:2000'],
         ];
     }
 }

@@ -207,6 +207,23 @@
     </div>
 </div>
 
+<!-- Attachments & External Links Card -->
+<form action="{{ route('accounting.journal-entries.attachments.store', $entry->id) }}" method="POST" enctype="multipart/form-data">
+    @csrf
+    @include('accounting::journal-entries._attachments', [
+        'existingAttachments' => $entry->attachments,
+        'entryIdForAttachments' => $entry->id,
+    ])
+    @can('accounting.journal-entries.edit')
+        <div class="d-flex justify-content-end mb-4" style="margin-top: -0.75rem;">
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="icon-base bx bx-upload me-1"></i>
+                <span>{{ __('حفظ المرفقات / الروابط') }}</span>
+            </button>
+        </div>
+    @endcan
+</form>
+
 <!-- Reverse Modal -->
 @if($entry->canBeReversed())
 <div class="modal fade" id="reverseEntryModal" tabindex="-1" aria-hidden="true">
