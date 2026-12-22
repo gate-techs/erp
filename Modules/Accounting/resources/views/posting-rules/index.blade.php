@@ -2,6 +2,25 @@
 
 @section('title', __('Account Routing Settings') . ' - ' . config('variables.templateName'))
 
+@section('page-style')
+<style>
+    .routing-rule .routing-card-toggle {
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 0.15s ease;
+    }
+    .routing-rule .routing-card-toggle:hover {
+        background-color: rgba(var(--bs-primary-rgb), 0.03) !important;
+    }
+    .routing-rule .routing-chevron {
+        transition: transform 0.2s ease;
+    }
+    .routing-rule .routing-card-toggle[aria-expanded="true"] .routing-chevron {
+        transform: rotate(180deg);
+    }
+</style>
+@endsection
+
 @section('content')
 @php
     $locale = app()->getLocale();
@@ -197,22 +216,30 @@
                          data-suggested-debit="{{ $suggestion['debit'] }}"
                          data-suggested-credit="{{ $suggestion['credit'] }}"
                          data-suggested-journal="{{ $suggestion['journal'] }}">
-                        <div class="card-header bg-transparent border-bottom py-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
-                            <div>
-                                <h6 class="fw-bold mb-0 d-flex align-items-center gap-2 flex-wrap">
-                                    <span>{{ $rule->title }}</span>
-                                    <code class="small text-muted">{{ $rule->rule_key }}</code>
-                                    @if($isIncomplete)
-                                        <span class="badge bg-label-warning">{{ __('Needs setup') }}</span>
-                                    @elseif(!$rule->is_active)
-                                        <span class="badge bg-label-secondary">{{ __('Stopped') }}</span>
-                                    @else
-                                        <span class="badge bg-label-success">{{ __('Active') }}</span>
-                                    @endif
-                                </h6>
+                        <div class="card-header bg-transparent py-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 routing-card-toggle"
+                             role="button"
+                             tabindex="0"
+                             data-bs-toggle="collapse"
+                             data-bs-target="#rule_body_{{ $rule->id }}"
+                             aria-expanded="false"
+                             aria-controls="rule_body_{{ $rule->id }}">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <i class="icon-base bx bx-chevron-down font-20 text-muted routing-chevron flex-shrink-0"></i>
+                                <div class="min-w-0">
+                                    <h6 class="fw-bold mb-0 d-flex align-items-center gap-2 flex-wrap">
+                                        <span>{{ $rule->title }}</span>
+                                        @if($isIncomplete)
+                                            <span class="badge bg-label-warning">{{ __('Needs setup') }}</span>
+                                        @elseif(!$rule->is_active)
+                                            <span class="badge bg-label-secondary">{{ __('Stopped') }}</span>
+                                        @else
+                                            <span class="badge bg-label-success">{{ __('Active') }}</span>
+                                        @endif
+                                    </h6>
+                                </div>
                             </div>
 
-                            <div class="d-flex align-items-center gap-3 flex-shrink-0">
+                            <div class="d-flex align-items-center gap-3 flex-shrink-0 routing-card-switches">
                                 <div class="form-check form-switch m-0 d-flex align-items-center gap-2">
                                     <input class="form-check-input m-0"
                                            type="checkbox"
@@ -241,7 +268,8 @@
                             </div>
                         </div>
 
-                        <div class="card-body py-3">
+                        <div class="collapse routing-card-collapse" id="rule_body_{{ $rule->id }}">
+                        <div class="card-body border-top py-3">
                             <div class="row g-3">
                                 <div class="col-12 col-md-4">
                                     <label class="form-label fw-semibold small text-success mb-1 d-flex align-items-center gap-1">
@@ -399,6 +427,7 @@
                                 </div>
                             @endif
                         </div>
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -474,6 +503,26 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     }
+
+    // Prevent clicking the Active/Auto-Post switches from toggling card collapse
+    document.querySelectorAll('.routing-card-switches').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            e.stopPropagation();
+        });
+    });
+
+    // Ensure Select2 dropdowns inside collapsed cards fit full width when expanded
+    document.querySelectorAll('.routing-card-collapse').forEach(function (collapseEl) {
+        collapseEl.addEventListener('shown.bs.collapse', function () {
+            if (!$) return;
+            $(collapseEl).find('select.select2').each(function () {
+                const $sel = $(this);
+                if ($sel.hasClass('select2-hidden-accessible')) {
+                    $sel.next('.select2-container').css('width', '100%');
+                }
+            });
+        });
+    });
 
     // Dynamic commission box controls
     const entityCurrency = @json($selectedEntity?->currency ?? 'KWD');
