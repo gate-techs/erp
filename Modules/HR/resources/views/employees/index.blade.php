@@ -94,6 +94,17 @@
                     </select>
                 </div>
 
+                <!-- 0b. Head Office Filter -->
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <label class="form-label fw-semibold text-heading small mb-1">{{ __('Head Office') }}</label>
+                    <select id="filter_is_head_office" class="select2 form-select" data-placeholder="{{ __('All') }}"
+                        data-allow-clear="true">
+                        <option value="">{{ __('All') }}</option>
+                        <option value="1">{{ __('Head Office Only') }}</option>
+                        <option value="0">{{ __('Branches Only') }}</option>
+                    </select>
+                </div>
+
                 <!-- 1. Branch Filter -->
                 <div class="col-12 col-sm-6 col-lg-3">
                     <label class="form-label fw-semibold text-heading small mb-1">{{ __('Branch') }}</label>
@@ -321,6 +332,7 @@
                     url: dataUrl,
                     data: function (d) {
                         d.is_teacher = $('#filter_is_teacher').val();
+                        d.is_head_office = $('#filter_is_head_office').val();
                         d.branch_id = $('#filter_branch_id').val();
                         d.department_id = $('#filter_department_id').val();
                         d.job_title_id = $('#filter_job_title_id').val();
@@ -422,7 +434,7 @@
                 }
             });
 
-            $('#filter_is_teacher, #filter_branch_id, #filter_department_id, #filter_job_title_id, #filter_status, #filter_employment_type, #filter_gender, #filter_work_schedule_id, #filter_shift_id, #filter_nationality, #filter_marital_status, #filter_hire_date_from, #filter_hire_date_to').on('change', function () {
+            $('#filter_is_teacher, #filter_is_head_office, #filter_branch_id, #filter_department_id, #filter_job_title_id, #filter_status, #filter_employment_type, #filter_gender, #filter_work_schedule_id, #filter_shift_id, #filter_nationality, #filter_marital_status, #filter_hire_date_from, #filter_hire_date_to').on('change', function () {
                 if (isResetting) return;
                 table.ajax.reload();
             });
@@ -430,7 +442,7 @@
             // 3. Reset Filters Handler (Single clean reload)
             $('#btnResetFilters').on('click', function () {
                 isResetting = true;
-                $('#filter_is_teacher, #filter_branch_id, #filter_department_id, #filter_job_title_id, #filter_status, #filter_employment_type, #filter_gender, #filter_work_schedule_id, #filter_shift_id, #filter_nationality, #filter_marital_status').val('').trigger('change');
+                $('#filter_is_teacher, #filter_is_head_office, #filter_branch_id, #filter_department_id, #filter_job_title_id, #filter_status, #filter_employment_type, #filter_gender, #filter_work_schedule_id, #filter_shift_id, #filter_nationality, #filter_marital_status').val('').trigger('change');
                 $('#filter_hire_date_from, #filter_hire_date_to').val('');
                 $('#teacher_all').prop('checked', true);
                 isResetting = false;
