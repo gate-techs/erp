@@ -275,6 +275,8 @@ class LoanService
             'manager_approved_at' => Carbon::now(),
         ]);
 
+        app(PayrollService::class)->syncEmployeeLoanDeductionsInDraftPayrolls($loan->employee_id);
+
         return $loan->fresh();
     }
 
@@ -301,6 +303,8 @@ class LoanService
             'hr_approved_by'         => $loan->hr_approved_by ?? $userId,
             'hr_approved_at'         => $loan->hr_approved_at ?? Carbon::now(),
         ]);
+
+        app(PayrollService::class)->syncEmployeeLoanDeductionsInDraftPayrolls($loan->employee_id);
 
         return $loan->fresh();
     }
@@ -351,6 +355,10 @@ class LoanService
             'status'         => InstallmentStatus::POSTPONED->value,
             'notes'          => trim(($installment->notes ? $installment->notes . ' | ' : '') . ($reason ?? __('Postponed'))),
         ]);
+
+        if ($installment->loan) {
+            app(PayrollService::class)->syncEmployeeLoanDeductionsInDraftPayrolls($installment->loan->employee_id);
+        }
 
         return $installment->fresh();
     }

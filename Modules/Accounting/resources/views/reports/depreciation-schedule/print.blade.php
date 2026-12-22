@@ -20,11 +20,11 @@
         <span>•</span>
         <span><strong>{{ __('Installments:') }}</strong> {{ $summary['lines_count'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('Total Depreciation:') }}</strong> {{ number_format($summary['total_amount'], 2) }}</span>
+        <span><strong>{{ __('Total Depreciation:') }}</strong> {{ number_format($summary['total_amount'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Posted:') }}</strong> {{ number_format($summary['posted_amount'], 2) }}</span>
+        <span><strong>{{ __('Posted:') }}</strong> {{ number_format($summary['posted_amount'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Pending:') }}</strong> {{ number_format($summary['pending_amount'], 2) }}</span>
+        <span><strong>{{ __('Pending:') }}</strong> {{ number_format($summary['pending_amount'], 3) }}</span>
         <span>•</span>
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
@@ -54,9 +54,9 @@
                     <td style="text-align:center;white-space:nowrap;">{{ $row['asset_code'] }}</td>
                     <td>{{ $row['asset_name'] }}</td>
                     <td style="text-align:center;">{{ $row['period_number'] }} / {{ $row['total_periods'] }}</td>
-                    <td class="num">{{ number_format($row['amount'], 2) }}</td>
-                    <td class="num">{{ number_format($row['accumulated_after'], 2) }}</td>
-                    <td class="num">{{ number_format($row['net_book_value_after'], 2) }}</td>
+                    <td class="num">{{ number_format($row['amount'], 3) }}</td>
+                    <td class="num">{{ number_format($row['accumulated_after'], 3) }}</td>
+                    <td class="num">{{ number_format($row['net_book_value_after'], 3) }}</td>
                     <td style="text-align:center;">{{ __(ucfirst($row['status'])) }}</td>
                     <td style="text-align:center;white-space:nowrap;">{{ $row['entry_number'] ?: '—' }}</td>
                 </tr>
@@ -67,7 +67,7 @@
         <tfoot>
             <tr>
                 <td colspan="5">{{ __('Total') }}</td>
-                <td class="num">{{ number_format($summary['total_amount'], 2) }}</td>
+                <td class="num">{{ number_format($summary['total_amount'], 3) }}</td>
                 <td colspan="4"></td>
             </tr>
         </tfoot>

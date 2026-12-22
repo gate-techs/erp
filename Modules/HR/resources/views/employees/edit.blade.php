@@ -317,7 +317,7 @@
                     if ($('input[name="emergency_contact_phone"]').val()?.trim() || $('textarea[name="address_ar"]').val()?.trim() || $('#governorate_select').val()) points += 5;
 
                     // 3. Organization & Job (25)
-                    if ($('#primary_branch_id').val()) points += 10;
+                    if ($('#isHeadOfficeSwitch').is(':checked') || $('#primary_branch_id').val()) points += 10;
                     if ($('#department_select').val()) points += 5;
                     if ($('select[name="job_title_id"]').val()) points += 5;
                     if ($('input[name="hire_date"]').val()?.trim()) points += 5;

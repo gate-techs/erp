@@ -75,6 +75,7 @@ class EmployeeService
             'allowanceTypes'  => HrSetting::with('translations')->where('type', 'allowance-types')->get(),
             'documentTypes'   => HrSetting::with('translations')->where('type', 'document-types')->get(),
             'roles'           => class_exists(Role::class) ? Role::where('guard_name', 'web')->orderBy('name')->get() : collect(),
+            'apiRoles'        => class_exists(Role::class) ? Role::where('guard_name', 'api')->orderBy('name')->get() : collect(),
             'nextCode'        => $this->employeeRepository->getNextEmployeeCode(),
         ];
     }
@@ -161,6 +162,7 @@ class EmployeeService
             // 2. Handle User Account Creation if requested
             $userId = !empty($validated['user_id']) ? (int) $validated['user_id'] : null;
             $isTeacher = !empty($validated['is_teacher']);
+            $apiRoles = $validated['api_roles'] ?? [];
             if (!empty($validated['create_user_account']) && !empty($validated['email']) && !$userId) {
                 $userType = $isTeacher ? UserType::TEACHER : UserType::EMPLOYEE;
                 $rawPassword = !empty($validated['user_password']) ? $validated['user_password'] : 'astro@123';
@@ -173,10 +175,21 @@ class EmployeeService
                     'is_active' => true,
                 ]);
                 $roleName = !empty($validated['role']) ? $validated['role'] : ($isTeacher ? 'teacher' : 'employee');
-                if (method_exists($user, 'assignRole')) {
-                    $user->assignRole($roleName);
+                $this->syncWebRole($user, $roleName);
+                if (!empty($apiRoles)) {
+                    $this->syncApiRoles($user, $apiRoles);
                 }
                 $userId = $user->id;
+            } elseif ($userId) {
+                $user = User::find($userId);
+                if ($user) {
+                    if (!empty($validated['role'])) {
+                        $this->syncWebRole($user, $validated['role']);
+                    }
+                    if (!empty($validated['api_roles_present']) || array_key_exists('api_roles', $validated)) {
+                        $this->syncApiRoles($user, $apiRoles);
+                    }
+                }
             }
 
             // 3. Build Core Payload
@@ -186,6 +199,7 @@ class EmployeeService
                     'employee_code'               => !empty($validated['employee_code']) ? $validated['employee_code'] : null,
                     'is_teacher'                  => $isTeacher,
                     'is_attendance_exempt'        => !empty($validated['is_attendance_exempt']),
+                    'is_head_office'              => !empty($validated['is_head_office']),
                     'user_id'                     => $userId,
                     'avatar'                      => $avatarPath,
                     'gender'                      => $validated['gender'] ?? Gender::MALE->value,
@@ -200,7 +214,7 @@ class EmployeeService
                     'passport_number'             => $validated['passport_number'] ?? null,
                     'passport_issue_date'         => $validated['passport_issue_date'] ?? null,
                     'passport_expiry_date'        => $validated['passport_expiry_date'] ?? null,
-                    'primary_branch_id'           => !empty($validated['primary_branch_id']) ? (int) $validated['primary_branch_id'] : null,
+                    'primary_branch_id'           => !empty($validated['is_head_office']) ? null : (!empty($validated['primary_branch_id']) ? (int) $validated['primary_branch_id'] : null),
                     'department_id'               => !empty($validated['department_id']) ? (int) $validated['department_id'] : null,
                     'job_title_id'                => !empty($validated['job_title_id']) ? (int) $validated['job_title_id'] : null,
                     'manager_id'                  => !empty($validated['manager_id']) ? (int) $validated['manager_id'] : null,
@@ -264,11 +278,18 @@ class EmployeeService
 
             // 2. Handle User Account Linking / Password update / Role update
             $userId = $employee->user_id;
+            $shouldSyncApiRoles = !empty($validated['api_roles_present']) || array_key_exists('api_roles', $validated);
+            $apiRoles = $validated['api_roles'] ?? [];
             if (!empty($validated['user_id'])) {
                 $userId = (int) $validated['user_id'];
                 $user = User::find($userId);
-                if ($user && !empty($validated['role'])) {
-                    $this->syncWebRole($user, $validated['role']);
+                if ($user) {
+                    if (!empty($validated['role'])) {
+                        $this->syncWebRole($user, $validated['role']);
+                    }
+                    if ($shouldSyncApiRoles) {
+                        $this->syncApiRoles($user, $apiRoles);
+                    }
                 }
             } elseif (!empty($validated['create_user_account']) && !$userId && !empty($validated['email'])) {
                 $user = User::create([
@@ -280,8 +301,9 @@ class EmployeeService
                     'is_active' => true,
                 ]);
                 $roleName = !empty($validated['role']) ? $validated['role'] : 'employee';
-                if (method_exists($user, 'assignRole')) {
-                    $user->assignRole($roleName);
+                $this->syncWebRole($user, $roleName);
+                if (!empty($apiRoles)) {
+                    $this->syncApiRoles($user, $apiRoles);
                 }
                 $userId = $user->id;
             } elseif ($userId) {
@@ -302,6 +324,9 @@ class EmployeeService
                     }
                     if (!empty($validated['role'])) {
                         $this->syncWebRole($user, $validated['role']);
+                    }
+                    if ($shouldSyncApiRoles) {
+                        $this->syncApiRoles($user, $apiRoles);
                     }
                 }
             }
@@ -327,7 +352,7 @@ class EmployeeService
                     'passport_number'             => $validated['passport_number'] ?? null,
                     'passport_issue_date'         => $validated['passport_issue_date'] ?? null,
                     'passport_expiry_date'        => $validated['passport_expiry_date'] ?? null,
-                    'primary_branch_id'           => !empty($validated['primary_branch_id']) ? (int) $validated['primary_branch_id'] : null,
+                    'primary_branch_id'           => !empty($validated['is_head_office']) ? null : (!empty($validated['primary_branch_id']) ? (int) $validated['primary_branch_id'] : null),
                     'department_id'               => !empty($validated['department_id']) ? (int) $validated['department_id'] : null,
                     'job_title_id'                => !empty($validated['job_title_id']) ? (int) $validated['job_title_id'] : null,
                     'manager_id'                  => !empty($validated['manager_id']) ? (int) $validated['manager_id'] : null,
@@ -466,6 +491,28 @@ class EmployeeService
 
         $otherGuardRoleIds = $user->roles()->where('guard_name', '!=', 'web')->pluck('roles.id')->all();
         $user->roles()->sync(array_merge($otherGuardRoleIds, [$webRole->id]));
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    }
+
+    //======================
+    /**
+     * Sync only the `api` guard roles on a user while preserving `web` (and any other) guard roles.
+     *
+     * @param  array<int, string>  $roleNames
+     */
+    protected function syncApiRoles(User $user, array $roleNames): void
+    {
+        $roleNames = array_values(array_unique(array_filter($roleNames, fn ($v) => is_string($v) && $v !== '')));
+
+        $apiRoleIds = empty($roleNames)
+            ? []
+            : Role::where('guard_name', 'api')
+                ->whereIn('name', $roleNames)
+                ->pluck('id')
+                ->all();
+
+        $otherGuardRoleIds = $user->roles()->where('guard_name', '!=', 'api')->pluck('roles.id')->all();
+        $user->roles()->sync(array_merge($otherGuardRoleIds, $apiRoleIds));
         app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
     }
 }

@@ -74,18 +74,18 @@ class NewReportsService
                 'name' => $asset->name,
                 'status' => $asset->status,
                 'purchase_date' => $asset->purchase_date?->format('Y-m-d'),
-                'cost' => round($cost, 2),
-                'salvage_value' => round((float) $asset->salvage_value, 2),
-                'opening_accumulated' => round((float) $asset->opening_accumulated_depreciation, 2),
-                'accumulated' => round($accumulated, 2),
-                'net_book_value' => round($nbv, 2),
-                'monthly_depreciation' => round((float) ($asset->depreciations()->where('status', 'pending')->orderBy('period_number')->value('amount') ?? 0), 2),
-                'pending_due' => round($pendingDue, 2),
+                'cost' => round($cost, 3),
+                'salvage_value' => round((float) $asset->salvage_value, 3),
+                'opening_accumulated' => round((float) $asset->opening_accumulated_depreciation, 3),
+                'accumulated' => round($accumulated, 3),
+                'net_book_value' => round($nbv, 3),
+                'monthly_depreciation' => round((float) ($asset->depreciations()->where('status', 'pending')->orderBy('period_number')->value('amount') ?? 0), 3),
+                'pending_due' => round($pendingDue, 3),
                 'useful_life_months' => (int) $asset->useful_life_months,
                 'account' => $asset->assetAccount,
                 'cost_center' => $asset->costCenter,
                 'disposal_date' => $asset->disposal_date?->format('Y-m-d'),
-                'disposal_amount' => $asset->disposal_amount !== null ? round((float) $asset->disposal_amount, 2) : null,
+                'disposal_amount' => $asset->disposal_amount !== null ? round((float) $asset->disposal_amount, 3) : null,
             ];
 
             if ($asset->status === FixedAssetStatus::DISPOSED) {
@@ -108,11 +108,11 @@ class NewReportsService
                 'paused_count' => $assets->where('status', FixedAssetStatus::PAUSED)->count(),
                 'fully_depreciated_count' => $assets->where('status', FixedAssetStatus::FULLY_DEPRECIATED)->count(),
                 'disposed_count' => $assets->where('status', FixedAssetStatus::DISPOSED)->count(),
-                'cost' => round($totals['cost'], 2),
-                'accumulated' => round($totals['accumulated'], 2),
-                'net_book_value' => round($totals['net_book_value'], 2),
-                'pending_due' => round($totals['depreciation_to_date'], 2),
-                'disposed_cost' => round($totals['disposed_cost'], 2),
+                'cost' => round($totals['cost'], 3),
+                'accumulated' => round($totals['accumulated'], 3),
+                'net_book_value' => round($totals['net_book_value'], 3),
+                'pending_due' => round($totals['depreciation_to_date'], 3),
+                'disposed_cost' => round($totals['disposed_cost'], 3),
             ],
             'filters' => [
                 'entity_id' => $entityId,
@@ -149,9 +149,9 @@ class NewReportsService
             'account' => $line->asset?->assetAccount,
             'period_number' => (int) $line->period_number,
             'total_periods' => (int) ($line->asset?->useful_life_months ?? 0),
-            'amount' => round((float) $line->amount, 2),
-            'accumulated_after' => round((float) $line->accumulated_after, 2),
-            'net_book_value_after' => round((float) $line->net_book_value_after, 2),
+            'amount' => round((float) $line->amount, 3),
+            'accumulated_after' => round((float) $line->accumulated_after, 3),
+            'net_book_value_after' => round((float) $line->net_book_value_after, 3),
             'status' => $line->status,
             'entry_number' => $line->journalEntry?->entry_number,
             'entry_status' => $line->journalEntry?->status,
@@ -161,10 +161,10 @@ class NewReportsService
             'rows' => $rows,
             'summary' => [
                 'lines_count' => count($rows),
-                'total_amount' => round(array_sum(array_column($rows, 'amount')), 2),
-                'posted_amount' => round(array_sum(array_map(fn ($r) => $r['status'] === 'posted' ? $r['amount'] : 0, $rows)), 2),
-                'pending_amount' => round(array_sum(array_map(fn ($r) => $r['status'] === 'pending' ? $r['amount'] : 0, $rows)), 2),
-                'draft_amount' => round(array_sum(array_map(fn ($r) => $r['status'] === 'draft' ? $r['amount'] : 0, $rows)), 2),
+                'total_amount' => round(array_sum(array_column($rows, 'amount')), 3),
+                'posted_amount' => round(array_sum(array_map(fn ($r) => $r['status'] === 'posted' ? $r['amount'] : 0, $rows)), 3),
+                'pending_amount' => round(array_sum(array_map(fn ($r) => $r['status'] === 'pending' ? $r['amount'] : 0, $rows)), 3),
+                'draft_amount' => round(array_sum(array_map(fn ($r) => $r['status'] === 'draft' ? $r['amount'] : 0, $rows)), 3),
             ],
             'filters' => [
                 'entity_id' => $entityId,
@@ -209,11 +209,11 @@ class NewReportsService
             'invoice_date' => $invoice->invoice_date?->format('Y-m-d'),
             'due_date' => $invoice->due_date?->format('Y-m-d'),
             'payment_type' => $invoice->payment_type,
-            'subtotal' => round((float) $invoice->subtotal, 2),
-            'discount' => round((float) $invoice->discount_amount, 2),
-            'total' => round((float) $invoice->total_amount, 2),
-            'paid' => round((float) $invoice->paid_amount, 2),
-            'remaining' => round((float) $invoice->remaining_amount, 2),
+            'subtotal' => round((float) $invoice->subtotal, 3),
+            'discount' => round((float) $invoice->discount_amount, 3),
+            'total' => round((float) $invoice->total_amount, 3),
+            'paid' => round((float) $invoice->paid_amount, 3),
+            'remaining' => round((float) $invoice->remaining_amount, 3),
             'payment_status' => $invoice->payment_status,
             'entry_number' => $invoice->journalEntry?->entry_number,
             'entry_status' => $invoice->journalEntry?->status,
@@ -234,8 +234,8 @@ class NewReportsService
         $suppliers = Supplier::whereIn('id', $supplierQuery->pluck('supplier_id')->filter())->get()->keyBy('id');
 
         $supplierRows = $supplierQuery->map(function ($row) use ($suppliers) {
-            $total = round((float) $row->total, 2);
-            $paid = round((float) $row->paid, 2);
+            $total = round((float) $row->total, 3);
+            $paid = round((float) $row->paid, 3);
 
             return [
                 'supplier' => $suppliers->get($row->supplier_id)?->name ?? '—',
@@ -243,7 +243,7 @@ class NewReportsService
                 'invoices_count' => (int) $row->invoices_count,
                 'total' => $total,
                 'paid' => $paid,
-                'remaining' => round($total - $paid, 2),
+                'remaining' => round($total - $paid, 3),
             ];
         })->sortByDesc('remaining')->values()->all();
 
@@ -254,13 +254,13 @@ class NewReportsService
             'suppliers' => $supplierRows,
             'summary' => [
                 'invoices_count' => count($rows),
-                'subtotal' => round(array_sum(array_column($rows, 'subtotal')), 2),
-                'discount' => round(array_sum(array_column($rows, 'discount')), 2),
-                'total' => round(array_sum(array_column($rows, 'total')), 2),
-                'paid' => round(array_sum(array_column($rows, 'paid')), 2),
-                'remaining' => round(array_sum(array_column($rows, 'remaining')), 2),
+                'subtotal' => round(array_sum(array_column($rows, 'subtotal')), 3),
+                'discount' => round(array_sum(array_column($rows, 'discount')), 3),
+                'total' => round(array_sum(array_column($rows, 'total')), 3),
+                'paid' => round(array_sum(array_column($rows, 'paid')), 3),
+                'remaining' => round(array_sum(array_column($rows, 'remaining')), 3),
                 'overdue_count' => $overdue->count(),
-                'overdue_remaining' => round((float) $overdue->sum('remaining'), 2),
+                'overdue_remaining' => round((float) $overdue->sum('remaining'), 3),
                 'suppliers_count' => count($supplierRows),
             ],
             'filters' => [
@@ -286,6 +286,7 @@ class NewReportsService
         $toDate        = $filters['to_date'] ?? now()->toDateString();
         $statusFilter  = $filters['status'] ?? 'posted'; // posted | all
         $balanceFilter = $filters['balance_filter'] ?? 'active'; // active | with_balance | all
+        $withLines     = !empty($filters['with_lines']); // collect per-line detail (supplier statement)
 
         // Resolve AP Control Account(s) (حساب الموردين الرئيسي)
         $apAccountIds = DB::table('accounting_posting_rules')
@@ -343,7 +344,15 @@ class NewReportsService
                     'jel.debit',
                     'jel.credit',
                     'je.entry_date',
+                    'je.id as journal_entry_id',
+                    'je.entry_number',
+                    'je.reference',
+                    'je.narration',
+                    'jel.description',
                 ])
+                ->orderBy('je.entry_date')
+                ->orderBy('je.id')
+                ->orderBy('jel.id')
                 ->get();
 
         $buckets = [];
@@ -407,6 +416,7 @@ class NewReportsService
                     'opening_credit' => 0.0,
                     'period_debit'   => 0.0,
                     'period_credit'  => 0.0,
+                    'lines'          => [],
                 ];
             }
 
@@ -418,6 +428,17 @@ class NewReportsService
                 $buckets[$bucketKey]['period_debit']  += $debit;
                 $buckets[$bucketKey]['period_credit'] += $credit;
                 $buckets[$bucketKey]['entries_count']++;
+                if ($withLines) {
+                    $buckets[$bucketKey]['lines'][] = [
+                        'journal_entry_id' => $line->journal_entry_id,
+                        'entry_number'     => $line->entry_number,
+                        'entry_date'       => $entryDate,
+                        'reference'        => $line->reference,
+                        'description'      => $line->description ?: $line->narration,
+                        'debit'            => $debit,
+                        'credit'           => $credit,
+                    ];
+                }
             }
         }
 
@@ -439,6 +460,7 @@ class NewReportsService
                         'opening_credit' => 0.0,
                         'period_debit'   => 0.0,
                         'period_credit'  => 0.0,
+                        'lines'          => [],
                     ];
                 }
             }
@@ -446,14 +468,14 @@ class NewReportsService
 
         $rows = [];
         foreach ($buckets as $b) {
-            $openingNet    = round($b['opening_credit'] - $b['opening_debit'], 2);
+            $openingNet    = round($b['opening_credit'] - $b['opening_debit'], 3);
             $openingDebit  = $openingNet < 0 ? abs($openingNet) : 0.0;
             $openingCredit = $openingNet > 0 ? $openingNet : 0.0;
 
-            $periodDebit   = round($b['period_debit'], 2);
-            $periodCredit  = round($b['period_credit'], 2);
+            $periodDebit   = round($b['period_debit'], 3);
+            $periodCredit  = round($b['period_credit'], 3);
 
-            $closingNet    = round($openingNet + $periodCredit - $periodDebit, 2);
+            $closingNet    = round($openingNet + $periodCredit - $periodDebit, 3);
             $closingDebit  = $closingNet < 0 ? abs($closingNet) : 0.0;
             $closingCredit = $closingNet > 0 ? $closingNet : 0.0;
 
@@ -472,7 +494,7 @@ class NewReportsService
                 'code'           => $b['code'],
                 'supplier'       => $b['supplier'],
                 'phone'          => $b['phone'],
-                'invoices_count' => $b['entries_count'],
+                'entries_count'  => $b['entries_count'],
                 'opening_debit'  => $openingDebit,
                 'opening_credit' => $openingCredit,
                 'period_debit'   => $periodDebit,
@@ -481,24 +503,33 @@ class NewReportsService
                 'closing_credit' => $closingCredit,
                 'net_balance'    => $closingNet,
             ];
+            if ($withLines) {
+                $running = $openingNet;
+                $rows[count($rows) - 1]['lines'] = array_map(function ($l) use (&$running) {
+                    $running = round($running + $l['credit'] - $l['debit'], 3);
+                    $l['balance'] = $running;
+                    return $l;
+                }, $b['lines']);
+                $rows[count($rows) - 1]['opening_net'] = $openingNet;
+            }
         }
 
         usort($rows, fn ($a, $b) => $b['net_balance'] <=> $a['net_balance']);
 
         $totals = [
             'suppliers_count' => count($rows),
-            'invoices_count'  => (int) array_sum(array_column($rows, 'invoices_count')),
-            'opening_debit'   => round(array_sum(array_column($rows, 'opening_debit')), 2),
-            'opening_credit'  => round(array_sum(array_column($rows, 'opening_credit')), 2),
-            'period_debit'    => round(array_sum(array_column($rows, 'period_debit')), 2),
-            'period_credit'   => round(array_sum(array_column($rows, 'period_credit')), 2),
-            'closing_debit'   => round(array_sum(array_column($rows, 'closing_debit')), 2),
-            'closing_credit'  => round(array_sum(array_column($rows, 'closing_credit')), 2),
-            'net_payable'     => round(array_sum(array_column($rows, 'closing_credit')) - array_sum(array_column($rows, 'closing_debit')), 2),
+            'entries_count'   => (int) array_sum(array_column($rows, 'entries_count')),
+            'opening_debit'   => round(array_sum(array_column($rows, 'opening_debit')), 3),
+            'opening_credit'  => round(array_sum(array_column($rows, 'opening_credit')), 3),
+            'period_debit'    => round(array_sum(array_column($rows, 'period_debit')), 3),
+            'period_credit'   => round(array_sum(array_column($rows, 'period_credit')), 3),
+            'closing_debit'   => round(array_sum(array_column($rows, 'closing_debit')), 3),
+            'closing_credit'  => round(array_sum(array_column($rows, 'closing_credit')), 3),
+            'net_payable'     => round(array_sum(array_column($rows, 'closing_credit')) - array_sum(array_column($rows, 'closing_debit')), 3),
         ];
 
-        $glBalance = round($glTotalCredit - $glTotalDebit, 2);
-        $diff = round($totals['net_payable'] - $glBalance, 2);
+        $glBalance = round($glTotalCredit - $glTotalDebit, 3);
+        $diff = round($totals['net_payable'] - $glBalance, 3);
         $isReconciled = abs($diff) <= 0.02;
         if ($isReconciled) {
             $diff = 0.0;
@@ -588,12 +619,12 @@ class NewReportsService
                 'runs_count' => $runs,
                 'remaining_months' => $remainingMonths,
                 'original_amount' => $original,
-                'recognised_amount' => round($recognised, 2),
-                'balance' => round($balance, 2),
+                'recognised_amount' => round($recognised, 3),
+                'balance' => round($balance, 3),
                 'is_active' => (bool) $rule->is_active,
                 'last_recognized_at' => $rule->last_recognized_at?->format('Y-m-d'),
                 'execution_mode' => $rule->execution_mode,
-                'next_amount' => $remainingMonths > 0 ? round($balance / $remainingMonths, 2) : 0.0,
+                'next_amount' => $remainingMonths > 0 ? round($balance / $remainingMonths, 3) : 0.0,
             ];
 
             if ($rule->deferred_account_id) {
@@ -608,9 +639,9 @@ class NewReportsService
             'rows' => $rows,
             'summary' => [
                 'rules_count' => count($rows),
-                'original_amount' => round($totalOriginal, 2),
-                'recognised_amount' => round($totalRecognised, 2),
-                'balance' => round(array_sum($balancesByAccount), 2),
+                'original_amount' => round($totalOriginal, 3),
+                'recognised_amount' => round($totalRecognised, 3),
+                'balance' => round(array_sum($balancesByAccount), 3),
                 'accounts_count' => count($accountsUsed),
                 'shared_accounts' => $this->sharedDeferredAccounts($rows),
             ],

@@ -19,9 +19,9 @@
     "All Types": "كل الأنواع",
     "Main Warehouse": "مخزن رئيسي",
     "Branch Warehouse": "مخزن فرعي",
-    "Main \/ General": "رئيسي \/ عام",
+    "Main / General": "رئيسي / عام",
     "Headquarters": "المقر الرئيسي",
-    "General \/ No Branch": "عام \/ بدون فرع",
+    "General / No Branch": "عام / بدون فرع",
     "Warehouse Code": "كود المخزن",
     "Branch": "الفرع",
     "Select Branch": "اختر الفرع",
@@ -223,5 +223,9 @@
     "Earned discount on :number": "خصم مكتسب على فاتورة :number",
     "Earned Purchase Discount :number — :supplier": "خصم مشتريات مكتسب :number — :supplier",
     "Supplier payment for :number — :supplier": "سداد مورد لفاتورة :number — :supplier",
-    "Ref": "مرجع"
+    "Ref": "مرجع",
+    "auto, editable": "تلقائي، قابل للتعديل",
+    "Journal Entry Preview": "معاينة القيد المحاسبي",
+    "Not balanced": "غير متوازن",
+    "Check the accounts before saving. You can change any account above.": "راجع الحسابات قبل الحفظ، ويمكنك تغيير أي حساب من الأعلى."
 }

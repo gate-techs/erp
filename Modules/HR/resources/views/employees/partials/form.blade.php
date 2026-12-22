@@ -156,8 +156,14 @@
                 <!-- System User Account Box (Inline) -->
                 @php
                     $webRoles = ($isEdit && $employee->user) ? $employee->user->roles->where('guard_name', 'web') : collect();
+                    $userApiRoles = ($isEdit && $employee->user) ? $employee->user->roles->where('guard_name', 'api') : collect();
                     $currentRole = old('role', $webRoles->first()?->name ?? 'employee');
+                    $currentApiRoles = old('api_roles', $userApiRoles->pluck('name')->all());
+                    if (!is_array($currentApiRoles)) {
+                        $currentApiRoles = array_filter([(string) $currentApiRoles]);
+                    }
                     $rolesList = $roles ?? collect();
+                    $apiRolesList = $apiRoles ?? collect();
                 @endphp
                 <div class="p-3 employee-form-surface rounded-3 border">
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
@@ -178,15 +184,18 @@
                         <div class="row align-items-center g-3">
                             @if ($isEdit && $employee->user)
                                 <div class="col-12">
-                                    <div class="alert alert-light-primary py-2 px-3 small mb-0 d-flex align-items-center gap-2 rounded-2">
+                                    <div class="alert alert-light-primary py-2 px-3 small mb-0 d-flex align-items-center gap-2 rounded-2 flex-wrap">
                                         <i class="bx bx-check-shield text-success font-18"></i>
-                                        <span class="text-truncate">{{ __('Linked User:') }} <strong>{{ $employee->user->email }}</strong> ({{ $webRoles->pluck('name')->join(', ') ?: __('No Role') }})</span>
+                                        <span class="text-truncate">
+                                            {{ __('Linked User:') }} <strong>{{ $employee->user->email }}</strong>
+                                            ({{ $webRoles->pluck('name')->join(', ') ?: __('No Role') }}@if ($userApiRoles->isNotEmpty()) | API: {{ $userApiRoles->pluck('name')->join(', ') }}@endif)
+                                        </span>
                                     </div>
                                 </div>
                             @endif
 
                             <!-- Email -->
-                            <div class="col-12 col-md-4">
+                            <div class="col-12 col-md-6">
                                 <label class="form-label text-muted small fw-semibold mb-1">
                                     {{ __('Email') }} <span class="text-danger">*</span>
                                 </label>
@@ -199,7 +208,7 @@
                             </div>
 
                             <!-- Password -->
-                            <div class="col-12 col-md-4">
+                            <div class="col-12 col-md-6">
                                 <label class="form-label text-muted small fw-semibold mb-1">
                                     {{ $isEdit && $employee->user_id ? __('Change Password') : __('Password') }}
                                     @if (!$isEdit) <span class="text-muted font-11">({{ __('Default:') }} astro@123)</span> @endif
@@ -212,8 +221,8 @@
                                 </div>
                             </div>
 
-                            <!-- Role -->
-                            <div class="col-12 col-md-4">
+                            <!-- Role (Web) -->
+                            <div class="col-12 col-md-6">
                                 <label class="form-label text-muted small fw-semibold mb-1">
                                     {{ __('Role & Permissions') }} <span class="text-danger">*</span>
                                 </label>
@@ -225,6 +234,24 @@
                                         </option>
                                     @endforeach
                                 </select>
+                            </div>
+
+                            <!-- API Roles -->
+                            <div class="col-12 col-md-6">
+                                <label class="form-label text-muted small fw-semibold mb-1">
+                                    {{ __('API Roles') }} <span class="badge bg-label-info font-10 ms-1">API</span>
+                                </label>
+                                <input type="hidden" name="api_roles_present" value="1">
+                                <select name="api_roles[]" class="form-select select2 @error('api_roles') is-invalid @enderror @error('api_roles.*') is-invalid @enderror"
+                                        data-control="select2" multiple data-placeholder="{{ __('Select API Roles...') }}">
+                                    @foreach ($apiRolesList as $r)
+                                        <option value="{{ $r->name }}" {{ in_array($r->name, $currentApiRoles, true) ? 'selected' : '' }}>
+                                            {{ $r->display_name ?? __($r->name) }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('api_roles') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
+                                @error('api_roles.*') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                             </div>
 
                             @if(!$isEdit)
@@ -468,10 +495,33 @@
             </div>
             <div class="card-body">
                 <div class="row g-3">
+                    <!-- Head Office Toggle -->
+                    @php
+                        $isHeadOffice = old('is_head_office', $isEdit && $employee->is_head_office ? '1' : '0') == '1';
+                    @endphp
+                    <div class="col-12">
+                        <div class="p-3 employee-form-surface rounded-3 border d-flex align-items-center justify-content-between flex-wrap gap-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="icon-base bx bx-buildings text-primary font-22"></i>
+                                <div>
+                                    <label class="form-check-label fw-semibold text-heading small mb-0 cursor-pointer" for="isHeadOfficeSwitch">
+                                        {{ __('Head Office') }}
+                                    </label>
+                                    <span class="text-muted x-small d-block">{{ __('Assign this employee to the Head Office instead of a branch. Head Office employees are automatically excluded from overtime calculation in payroll.') }}</span>
+                                </div>
+                            </div>
+                            <div class="form-check form-switch m-0">
+                                <input type="hidden" name="is_head_office" value="0">
+                                <input class="form-check-input" type="checkbox" id="isHeadOfficeSwitch" name="is_head_office" value="1"
+                                       {{ $isHeadOffice ? 'checked' : '' }} style="cursor: pointer;">
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Primary Branch -->
-                    <div class="col-12 col-md-6">
-                        <label class="form-label small fw-semibold mb-1">{{ __('Primary Branch') }} <span class="text-danger">*</span></label>
-                        <select name="primary_branch_id" id="primary_branch_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('Select Primary Branch...') }}" required>
+                    <div class="col-12 col-md-6" id="primaryBranchWrapper">
+                        <label class="form-label small fw-semibold mb-1">{{ __('Primary Branch') }} <span class="text-danger {{ $isHeadOffice ? 'd-none' : '' }}" id="primaryBranchRequiredMark">*</span></label>
+                        <select name="primary_branch_id" id="primary_branch_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('Select Primary Branch...') }}" {{ $isHeadOffice ? 'disabled' : 'required' }}>
                             <option value=""></option>
                             @foreach ($branches as $branch)
                                 <option value="{{ $branch->id }}" {{ old('primary_branch_id', $isEdit ? $employee->primary_branch_id : '') == $branch->id ? 'selected' : '' }}>
@@ -1326,6 +1376,39 @@ document.addEventListener('DOMContentLoaded', function () {
         btnBadgeTranslate.addEventListener('click', function () {
             performTranslation(true);
         });
+    }
+
+    // Head Office toggle handler (keeps original branches row layout intact)
+    const headOfficeSwitch = document.getElementById('isHeadOfficeSwitch');
+    const primaryBranchSelect = document.getElementById('primary_branch_id');
+    const primaryBranchRequiredMark = document.getElementById('primaryBranchRequiredMark');
+
+    function syncHeadOfficeState() {
+        if (!headOfficeSwitch || !primaryBranchSelect) return;
+        const isHO = headOfficeSwitch.checked;
+        if (isHO) {
+            primaryBranchSelect.removeAttribute('required');
+            primaryBranchSelect.setAttribute('disabled', 'disabled');
+            if (primaryBranchRequiredMark) {
+                primaryBranchRequiredMark.classList.add('d-none');
+            }
+            if (window.jQuery && $(primaryBranchSelect).data('select2')) {
+                $(primaryBranchSelect).val(null).trigger('change');
+            } else {
+                primaryBranchSelect.value = '';
+            }
+        } else {
+            primaryBranchSelect.removeAttribute('disabled');
+            primaryBranchSelect.setAttribute('required', 'required');
+            if (primaryBranchRequiredMark) {
+                primaryBranchRequiredMark.classList.remove('d-none');
+            }
+        }
+    }
+
+    if (headOfficeSwitch) {
+        syncHeadOfficeState();
+        headOfficeSwitch.addEventListener('change', syncHeadOfficeState);
     }
 });
 </script>

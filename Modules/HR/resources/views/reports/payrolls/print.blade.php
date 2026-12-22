@@ -442,7 +442,7 @@
                         <td>{{ $row->employee->department->name ?? '-' }}</td>
                     @endif
                     @if(!empty($selectedColumns['branch']))
-                        <td>{{ $row->employee->primaryBranch->name ?? '-' }}</td>
+                        <td>{{ $row->employee?->is_head_office ? __('Head Office') : ($row->employee->primaryBranch->name ?? '-') }}</td>
                     @endif
                     @if(!empty($selectedColumns['iban']))
                         <td style="text-align: center; font-family: monospace; direction: ltr; {{ isset($changeHighlights['iban']) ? 'font-weight: 700; color: #0369a1;' : '' }}">{{ $row->iban ?: ($row->employee->iban ?? '-') }}</td>

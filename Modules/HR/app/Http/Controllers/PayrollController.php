@@ -52,7 +52,11 @@ class PayrollController extends Controller
         }
 
         if ($request->filled('branch_id')) {
-            $query->where('branch_id', $request->branch_id);
+            if ($request->branch_id === 'head_office') {
+                $query->where('is_head_office', true);
+            } else {
+                $query->where('branch_id', $request->branch_id)->where('is_head_office', false);
+            }
         }
 
         if ($request->filled('status')) {
@@ -72,6 +76,9 @@ class PayrollController extends Controller
                 </div>';
             })
             ->addColumn('branch_info', function (Payroll $payroll) {
+                if ($payroll->is_head_office) {
+                    return '<span class="fw-semibold text-info d-inline-flex align-items-center gap-1"><i class="icon-base bx bx-buildings font-14"></i>' . __('Head Office') . '</span>';
+                }
                 if ($payroll->branch) {
                     return '<span class="fw-medium text-heading d-inline-flex align-items-center gap-1"><i class="icon-base bx bx-building font-14 text-muted"></i>' . e($payroll->branch->name) . '</span>';
                 }
@@ -168,7 +175,8 @@ class PayrollController extends Controller
                 branchId: $request->branch_id ? (int) $request->branch_id : null,
                 title: $request->title,
                 notes: $request->notes,
-                userId: auth()->id() ?? 1
+                userId: auth()->id() ?? 1,
+                isHeadOffice: (bool) $request->boolean('is_head_office')
             );
 
             return response()->json([
@@ -273,12 +281,13 @@ class PayrollController extends Controller
                 return '<span class="text-muted">-</span>';
             })
             ->addColumn('gross_formatted', fn($item) => '<strong class="text-heading">' . number_format($item->gross_salary, 2) . ' ' . __('KWD') . '</strong>')
-            ->addColumn('deductions_breakdown', function ($item) {
+            ->addColumn('deductions_breakdown', function ($item) use ($payroll) {
+                $isHeadOffice = (bool) ($payroll->is_head_office || $item->employee?->is_head_office);
                 $html = '<div class="small">';
-                if ($item->absence_deduction > 0) {
+                if (!$isHeadOffice && $item->absence_deduction > 0) {
                     $html .= '<span class="d-block text-danger">' . __('Absence') . ': -' . number_format($item->absence_deduction, 2) . '</span>';
                 }
-                if ($item->late_deduction > 0) {
+                if (!$isHeadOffice && $item->late_deduction > 0) {
                     $html .= '<span class="d-block text-danger">' . __('Late') . ': -' . number_format($item->late_deduction, 2) . '</span>';
                 }
                 if ($item->loans_deduction > 0) {

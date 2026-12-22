@@ -25,16 +25,16 @@
         <table style="width: 100%; border-collapse: collapse;">
             <tr>
                 <td style="padding: 4px; width: 25%;"><strong>{{ __('Statement Balance (Bank):') }}</strong></td>
-                <td style="padding: 4px; width: 25%; font-family: monospace; font-size: 13px; font-weight: bold; color: #1e40af;">{{ number_format($reconciliation->statement_balance, 2) }}</td>
+                <td style="padding: 4px; width: 25%; font-family: monospace; font-size: 13px; font-weight: bold; color: #1e40af;">{{ number_format($reconciliation->statement_balance, 3) }}</td>
                 <td style="padding: 4px; width: 25%;"><strong>{{ __('Book Balance (GL):') }}</strong></td>
-                <td style="padding: 4px; width: 25%; font-family: monospace; font-size: 13px; font-weight: bold;">{{ number_format($reconciliation->book_balance, 2) }}</td>
+                <td style="padding: 4px; width: 25%; font-family: monospace; font-size: 13px; font-weight: bold;">{{ number_format($reconciliation->book_balance, 3) }}</td>
             </tr>
             <tr>
                 <td style="padding: 4px;"><strong>{{ __('Reconciled Cleared Total:') }}</strong></td>
-                <td style="padding: 4px; font-family: monospace; font-size: 13px; font-weight: bold; color: #15803d;">{{ number_format($reconciliation->reconciled_balance, 2) }}</td>
+                <td style="padding: 4px; font-family: monospace; font-size: 13px; font-weight: bold; color: #15803d;">{{ number_format($reconciliation->reconciled_balance, 3) }}</td>
                 <td style="padding: 4px;"><strong>{{ __('Difference:') }}</strong></td>
                 <td style="padding: 4px; font-family: monospace; font-size: 13px; font-weight: bold; color: {{ abs((float)$reconciliation->difference) < 0.0001 ? '#15803d' : '#b91c1c' }};">
-                    {{ number_format($reconciliation->difference, 2) }}
+                    {{ number_format($reconciliation->difference, 3) }}
                 </td>
             </tr>
         </table>
@@ -67,10 +67,10 @@
                         {{ $item->notes ?: ($item->journalEntryLine?->description ?: $item->statement_reference ?: '-') }}
                     </td>
                     <td style="text-align: end; font-family: monospace; font-weight: bold; padding: 6px; color: #15803d;">
-                        {{ $item->debit > 0 ? number_format($item->debit, 2) : '-' }}
+                        {{ $item->debit > 0 ? number_format($item->debit, 3) : '-' }}
                     </td>
                     <td style="text-align: end; font-family: monospace; font-weight: bold; padding: 6px; color: #b91c1c;">
-                        {{ $item->credit > 0 ? number_format($item->credit, 2) : '-' }}
+                        {{ $item->credit > 0 ? number_format($item->credit, 3) : '-' }}
                     </td>
                 </tr>
             @empty
@@ -82,8 +82,8 @@
         <tfoot>
             <tr style="background-color: #f1f5f9; border-top: 2px solid #94a3b8; font-weight: bold;">
                 <td colspan="4" style="text-align: end; padding: 8px;">{{ __('Total Cleared:') }}</td>
-                <td style="text-align: end; font-family: monospace; padding: 8px; color: #15803d;">{{ number_format($reconciliation->items->sum('debit'), 2) }}</td>
-                <td style="text-align: end; font-family: monospace; padding: 8px; color: #b91c1c;">{{ number_format($reconciliation->items->sum('credit'), 2) }}</td>
+                <td style="text-align: end; font-family: monospace; padding: 8px; color: #15803d;">{{ number_format($reconciliation->items->sum('debit'), 3) }}</td>
+                <td style="text-align: end; font-family: monospace; padding: 8px; color: #b91c1c;">{{ number_format($reconciliation->items->sum('credit'), 3) }}</td>
             </tr>
         </tfoot>
     </table>

@@ -89,11 +89,18 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
             });
         }
 
-        // 3. Branch Filter
+        // 3. Branch Filter (supports 'head_office')
         if (!empty($filters['branch_id'])) {
-            $query->whereHas('employee', function ($q) use ($filters) {
-                $q->where('primary_branch_id', $filters['branch_id']);
-            });
+            if ($filters['branch_id'] === 'head_office') {
+                $query->whereHas('employee', function ($q) {
+                    $q->where('is_head_office', true);
+                });
+            } else {
+                $query->whereHas('employee', function ($q) use ($filters) {
+                    $q->where('primary_branch_id', $filters['branch_id'])
+                      ->where('is_head_office', false);
+                });
+            }
         }
 
         // 4. Employee Filter
@@ -650,13 +657,13 @@ class PayrollReportRepository implements PayrollReportRepositoryInterface
 
         $penaltiesByEmp = $penaltyQuery->get()->groupBy('employee_id');
 
-        // Batch-load Pending Loan Installments due in the date range
+        // Batch-load Pending/Postponed Loan Installments due in the date range
         $installmentsByEmp = LoanInstallment::with(['loan'])
             ->whereHas('loan', function ($q) use ($employeeIds) {
                 $q->whereIn('employee_id', $employeeIds)
-                  ->where('status', LoanStatus::DISBURSED->value);
+                  ->whereIn('status', [LoanStatus::APPROVED->value, LoanStatus::DISBURSED->value]);
             })
-            ->where('status', InstallmentStatus::PENDING->value)
+            ->whereIn('status', [InstallmentStatus::PENDING->value, InstallmentStatus::POSTPONED->value])
             ->whereBetween('due_date', [$startDate, $endDate])
             ->orderBy('due_date', 'asc')
             ->get()

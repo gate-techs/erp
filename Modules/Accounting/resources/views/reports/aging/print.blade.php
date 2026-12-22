@@ -19,9 +19,9 @@
     <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 11px; margin-top: 4px;">
         <span><strong>{{ __('As Of Date:') }}</strong> {{ $filters['as_of'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('Total Receivables:') }}</strong> {{ number_format($receivables['total'], 2) }}</span>
+        <span><strong>{{ __('Total Receivables:') }}</strong> {{ number_format($receivables['total'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Total Payables:') }}</strong> {{ number_format($payables['total'], 2) }}</span>
+        <span><strong>{{ __('Total Payables:') }}</strong> {{ number_format($payables['total'], 3) }}</span>
         <span>•</span>
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
@@ -45,8 +45,8 @@
                 <tr>
                     <td style="text-align:center;white-space:nowrap;">{{ $row['party_code'] }}</td>
                     <td>{{ $row['party'] }}</td>
-                    @foreach(array_keys($labels) as $key)<td class="num">{{ $row[$key] > 0 ? number_format($row[$key], 2) : '—' }}</td>@endforeach
-                    <td class="num">{{ number_format($row['remaining'], 2) }}</td>
+                    @foreach(array_keys($labels) as $key)<td class="num">{{ $row[$key] > 0 ? number_format($row[$key], 3) : '—' }}</td>@endforeach
+                    <td class="num">{{ number_format($row['remaining'], 3) }}</td>
                 </tr>
             @empty
                 <tr><td colspan="8" style="text-align:center;padding:8px;">{{ __('No open receivables as of this date.') }}</td></tr>
@@ -55,8 +55,8 @@
         <tfoot>
             <tr>
                 <td colspan="2">{{ __('Total') }}</td>
-                @foreach(array_keys($labels) as $key)<td class="num">{{ number_format($receivables['buckets'][$key], 2) }}</td>@endforeach
-                <td class="num">{{ number_format($receivables['total'], 2) }}</td>
+                @foreach(array_keys($labels) as $key)<td class="num">{{ number_format($receivables['buckets'][$key], 3) }}</td>@endforeach
+                <td class="num">{{ number_format($receivables['total'], 3) }}</td>
             </tr>
         </tfoot>
     </table>
@@ -78,8 +78,8 @@
                     <td style="text-align:center;white-space:nowrap;">{{ $row['party_code'] }}</td>
                     <td>{{ $row['party'] }}</td>
                     <td style="text-align:center;">{{ $row['invoices'] }}</td>
-                    @foreach(array_keys($labels) as $key)<td class="num">{{ $row[$key] > 0 ? number_format($row[$key], 2) : '—' }}</td>@endforeach
-                    <td class="num">{{ number_format($row['remaining'], 2) }}</td>
+                    @foreach(array_keys($labels) as $key)<td class="num">{{ $row[$key] > 0 ? number_format($row[$key], 3) : '—' }}</td>@endforeach
+                    <td class="num">{{ number_format($row['remaining'], 3) }}</td>
                 </tr>
             @empty
                 <tr><td colspan="9" style="text-align:center;padding:8px;">{{ __('No open payables as of this date.') }}</td></tr>
@@ -88,8 +88,8 @@
         <tfoot>
             <tr>
                 <td colspan="3">{{ __('Total') }}</td>
-                @foreach(array_keys($labels) as $key)<td class="num">{{ number_format($payables['buckets'][$key], 2) }}</td>@endforeach
-                <td class="num">{{ number_format($payables['total'], 2) }}</td>
+                @foreach(array_keys($labels) as $key)<td class="num">{{ number_format($payables['buckets'][$key], 3) }}</td>@endforeach
+                <td class="num">{{ number_format($payables['total'], 3) }}</td>
             </tr>
         </tfoot>
     </table>
@@ -116,9 +116,9 @@
                         <td>{{ $row['party'] }}</td>
                         <td style="text-align:center;white-space:nowrap;">{{ $row['date'] }}</td>
                         <td style="text-align:center;white-space:nowrap;">{{ $row['due_date'] ?: '—' }}</td>
-                        <td class="num">{{ number_format($row['total'], 2) }}</td>
-                        <td class="num">{{ number_format($row['paid'], 2) }}</td>
-                        <td class="num">{{ number_format($row['remaining'], 2) }}</td>
+                        <td class="num">{{ number_format($row['total'], 3) }}</td>
+                        <td class="num">{{ number_format($row['paid'], 3) }}</td>
+                        <td class="num">{{ number_format($row['remaining'], 3) }}</td>
                         <td style="text-align:center;">{{ $row['days_label'] }}</td>
                     </tr>
                 @endforeach
@@ -126,7 +126,7 @@
             <tfoot>
                 <tr>
                     <td colspan="6">{{ __('Total') }}</td>
-                    <td class="num">{{ number_format($payables['total'], 2) }}</td>
+                    <td class="num">{{ number_format($payables['total'], 3) }}</td>
                     <td></td>
                 </tr>
             </tfoot>
@@ -145,18 +145,18 @@
         <tbody>
             <tr>
                 <td>{{ __('As shown above') }}</td>
-                <td class="num">{{ number_format($reconciliation['receivable_documents'], 2) }}</td>
-                <td class="num">{{ number_format($reconciliation['payable_documents'], 2) }}</td>
+                <td class="num">{{ number_format($reconciliation['receivable_documents'], 3) }}</td>
+                <td class="num">{{ number_format($reconciliation['payable_documents'], 3) }}</td>
             </tr>
             <tr>
                 <td>{{ __('Ledger balance') }}</td>
-                <td class="num">{{ number_format($reconciliation['receivable_ledger'], 2) }}</td>
-                <td class="num">{{ number_format($reconciliation['payable_ledger'], 2) }}</td>
+                <td class="num">{{ number_format($reconciliation['receivable_ledger'], 3) }}</td>
+                <td class="num">{{ number_format($reconciliation['payable_ledger'], 3) }}</td>
             </tr>
             <tr>
                 <td>{{ __('Difference') }}</td>
-                <td class="num">{{ number_format($reconciliation['receivable_ledger'] - $reconciliation['receivable_documents'], 2) }}</td>
-                <td class="num">{{ number_format($reconciliation['payable_ledger'] - $reconciliation['payable_documents'], 2) }}</td>
+                <td class="num">{{ number_format($reconciliation['receivable_ledger'] - $reconciliation['receivable_documents'], 3) }}</td>
+                <td class="num">{{ number_format($reconciliation['payable_ledger'] - $reconciliation['payable_documents'], 3) }}</td>
             </tr>
         </tbody>
     </table>

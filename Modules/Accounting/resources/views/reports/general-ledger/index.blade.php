@@ -269,20 +269,20 @@
                                 <div class="text-muted font-11">
                                     <span>{{ __('Initial Balance:') }}</span>
                                     <strong class="text-dark ms-1">
-                                        {{ number_format(abs($accData['initial_net']), 2) }}
+                                        {{ number_format(abs($accData['initial_net']), 3) }}
                                         <small>{{ $accData['initial_net'] >= 0 ? ($accData['is_debit_normal'] ? __('Dr') : __('Cr')) : ($accData['is_debit_normal'] ? __('Cr') : __('Dr')) }}</small>
                                     </strong>
                                 </div>
                             </div>
                         </td>
                         <td class="text-end py-2 fw-bold text-dark">
-                            {{ $accData['period_debit'] > 0 ? number_format($accData['period_debit'], 2) : '—' }}
+                            {{ $accData['period_debit'] > 0 ? number_format($accData['period_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end py-2 fw-bold text-dark">
-                            {{ $accData['period_credit'] > 0 ? number_format($accData['period_credit'], 2) : '—' }}
+                            {{ $accData['period_credit'] > 0 ? number_format($accData['period_credit'], 3) : '—' }}
                         </td>
                         <td class="text-end py-2 fw-bold text-dark">
-                            {{ number_format(abs($accData['ending_net']), 2) }}
+                            {{ number_format(abs($accData['ending_net']), 3) }}
                             <small class="text-muted font-10">
                                 {{ $accData['ending_net'] >= 0 ? ($accData['is_debit_normal'] ? __('Dr') : __('Cr')) : ($accData['is_debit_normal'] ? __('Cr') : __('Dr')) }}
                             </small>
@@ -310,13 +310,13 @@
                                 {{ $move->description ?: ($move->journalEntry?->description ?? '—') }}
                             </td>
                             <td class="text-end text-nowrap">
-                                {{ $move->debit > 0 ? number_format($move->debit, 2) : '—' }}
+                                {{ $move->debit > 0 ? number_format($move->debit, 3) : '—' }}
                             </td>
                             <td class="text-end text-nowrap">
-                                {{ $move->credit > 0 ? number_format($move->credit, 2) : '—' }}
+                                {{ $move->credit > 0 ? number_format($move->credit, 3) : '—' }}
                             </td>
                             <td class="text-end fw-semibold text-dark text-nowrap">
-                                {{ number_format(abs($move->running_balance), 2) }}
+                                {{ number_format(abs($move->running_balance), 3) }}
                                 <small class="text-muted font-10">
                                     {{ $move->running_balance >= 0 ? ($accData['is_debit_normal'] ? __('Dr') : __('Cr')) : ($accData['is_debit_normal'] ? __('Cr') : __('Dr')) }}
                                 </small>
@@ -340,16 +340,16 @@
                             {{ __('Grand Total') }}
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['period_debit'], 2) }}
+                            {{ number_format($summary['period_debit'], 3) }}
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['period_credit'], 2) }}
+                            {{ number_format($summary['period_credit'], 3) }}
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
                             @if($summary['is_balanced'])
                                 <span class="text-success font-11">✔ {{ __('Balanced') }}</span>
                             @else
-                                <span class="text-danger font-11">{{ number_format(abs($summary['period_debit'] - $summary['period_credit']), 2) }}</span>
+                                <span class="text-danger font-11">{{ number_format(abs($summary['period_debit'] - $summary['period_credit']), 3) }}</span>
                             @endif
                         </td>
                     </tr>

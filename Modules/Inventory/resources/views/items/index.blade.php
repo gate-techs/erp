@@ -140,8 +140,8 @@ document.addEventListener('DOMContentLoaded', function () {
             { data: 'name_ar', name: 'name_ar', className: 'align-middle', render: (data, type, row) => `<div><span class="fw-bold text-heading d-block">${data || '-'}</span><small class="text-muted" dir="ltr">${row.name_en || ''} · ${row.code || ''}</small></div>` },
             { data: 'category_name', name: 'category_id', orderable: false, className: 'align-middle' },
             { data: 'unit_name', name: 'unit_id', orderable: false, className: 'text-center align-middle' },
-            { data: 'cost_price', name: 'cost_price', className: 'text-center align-middle', render: d => Number(d).toLocaleString('ar-SA', {minimumFractionDigits: 2}) },
-            { data: 'selling_price', name: 'selling_price', className: 'text-center align-middle', render: d => Number(d).toLocaleString('ar-SA', {minimumFractionDigits: 2}) },
+            { data: 'cost_price', name: 'cost_price', className: 'text-center align-middle', render: d => Number(d).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) },
+            { data: 'selling_price', name: 'selling_price', className: 'text-center align-middle', render: d => Number(d).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) },
             { data: 'total_quantity', name: 'total_quantity', orderable: false, searchable: false, className: 'text-center align-middle', render: d => `<span class="badge bg-label-info">${d}</span>` },
             { data: 'status_badge', name: 'status', className: 'text-center align-middle' },
             { data: 'actions', name: 'actions', orderable: false, searchable: false, className: 'text-center align-middle' }

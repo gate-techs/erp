@@ -121,6 +121,15 @@
                     </div>
 
                     <div class="col-md-6">
+                        <label class="form-label fw-semibold">{{ __('Credit Account') }} <small class="text-muted">({{ __('auto, editable') }})</small></label>
+                        <select name="credit_account_id" id="pi_credit_account" class="form-select select2" data-control="select2" data-allow-clear="false">
+                            @foreach($postingAccounts as $acc)
+                                <option value="{{ $acc->id }}">{{ $accLabel($acc) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
                         <label class="form-label fw-semibold">{{ __('Cost Center (Optional)') }}</label>
                         <select name="cost_center_id" class="form-select select2" data-control="select2" data-allow-clear="true" data-placeholder="{{ __('None') }}">
                             <option value="">{{ __('None') }}</option>
@@ -151,6 +160,7 @@
                             <tr>
                                 <th style="min-width:260px">{{ __('Inventory Item') }} <span class="text-danger">*</span></th>
                                 <th style="min-width:200px">{{ __('Warehouse') }}</th>
+                                <th style="min-width:240px">{{ __('Account') }} <small class="text-muted">({{ __('auto, editable') }})</small></th>
                                 <th style="width:120px">{{ __('Qty') }}</th>
                                 <th style="width:140px">{{ __('Unit Price') }}</th>
                                 <th style="width:140px" class="text-end">{{ __('Line Total') }}</th>
@@ -187,6 +197,36 @@
             </div>
         </div>
 
+        <!-- 3. Journal entry preview -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
+                <div>
+                    <h6 class="card-title mb-0 fw-bold">{{ __('Journal Entry Preview') }}</h6>
+                    <small class="text-muted">{{ __('Check the accounts before saving. You can change any account above.') }}</small>
+                </div>
+                <span class="badge bg-label-success" id="jePreviewBalance">{{ __('Balanced') }}</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-sm align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>{{ __('Account') }}</th>
+                            <th class="text-end" style="width:160px">{{ __('Debit') }}</th>
+                            <th class="text-end" style="width:160px">{{ __('Credit') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jePreviewBody"></tbody>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td>{{ __('Total') }}</td>
+                            <td class="text-end" id="jePreviewDebit">0.000</td>
+                            <td class="text-end" id="jePreviewCredit">0.000</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
         <div class="d-flex justify-content-end gap-2">
             <a href="{{ route('inventory.purchases.index', ['entity_id' => $selectedEntity->id]) }}" class="btn btn-outline-secondary">{{ __('Cancel') }}</a>
             <button type="submit" class="btn btn-primary px-4 shadow-sm">
@@ -210,6 +250,12 @@
         $n = $wh->translate($locale)?->name ?? $wh->translate('ar')?->name ?? ('#' . $wh->id);
         $warehousesOptionsHtml .= '<option value="' . $wh->id . '">' . e($n) . '</option>';
     }
+    $accountsOptionsHtml = '';
+    $accountNames = [];
+    foreach ($postingAccounts as $acc) {
+        $accountNames[$acc->id] = $accLabel($acc);
+        $accountsOptionsHtml .= '<option value="' . $acc->id . '">' . e($accountNames[$acc->id]) . '</option>';
+    }
 @endphp
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -218,7 +264,59 @@ document.addEventListener('DOMContentLoaded', function () {
     const itemsOptions = @json($itemsOptionsHtml);
     const warehousesOptions = @json($warehousesOptionsHtml);
     let rowIdx = 0;
+    const accountsOptions = @json($accountsOptionsHtml);
+    const accountNames = @json((object) $accountNames);
+    const defaults = @json($accountDefaults);
+    const discountAccountLabel = @json(__('Earned Discount'));
 
+    function paymentType() { return $ ? $('#pi_payment_type').val() : 'credit'; }
+
+    // Order: item → category → warehouse (line, then header) → posting rule.
+    function defaultLineAccount(tr) {
+        const itemId = $(tr).find('.js-item-select').val();
+        const whId = $(tr).find('.js-wh-select').val() || $('#pi_default_warehouse').val();
+        if (itemId && defaults.items[itemId]) return defaults.items[itemId];
+        const catId = itemId ? defaults.itemCategory[itemId] : null;
+        if (catId && defaults.categories[catId]) return defaults.categories[catId];
+        if (whId && defaults.warehouses[whId]) return defaults.warehouses[whId];
+        return defaults.debit[paymentType()] || '';
+    }
+
+    function applyLineDefault(tr) {
+        const sel = $(tr).find('.js-account-select');
+        if (sel.data('manual')) return;
+        sel.val(String(defaultLineAccount(tr) || '')).trigger('change.select2');
+        renderPreview();
+    }
+
+    function renderPreview() {
+        const body = document.getElementById('jePreviewBody');
+        if (!body) return;
+        const debits = {};
+        let subtotal = 0;
+        document.querySelectorAll('#itemsTableBody tr').forEach(tr => {
+            const total = (parseFloat(tr.querySelector('.js-qty')?.value || 0) || 0) * (parseFloat(tr.querySelector('.js-price')?.value || 0) || 0);
+            if (total <= 0) return;
+            const acc = $(tr).find('.js-account-select').val() || '';
+            debits[acc] = (debits[acc] || 0) + total;
+            subtotal += total;
+        });
+        const discount = Math.min(subtotal, parseFloat(document.getElementById('pi_discount_amount')?.value || 0) || 0);
+        const creditAcc = $('#pi_credit_account').val();
+        const rows = [];
+        Object.keys(debits).forEach(acc => rows.push([accountNames[acc] || '—', debits[acc], 0]));
+        if (subtotal > 0) rows.push([accountNames[creditAcc] || '—', 0, subtotal - discount]);
+        if (discount > 0) rows.push([discountAccountLabel, 0, discount]);
+        const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        body.innerHTML = rows.map(r => `<tr><td>${esc(r[0])}</td><td class="text-end">${r[1] ? r[1].toFixed(3) : ''}</td><td class="text-end">${r[2] ? r[2].toFixed(3) : ''}</td></tr>`).join('');
+        const dr = rows.reduce((a, r) => a + r[1], 0), cr = rows.reduce((a, r) => a + r[2], 0);
+        document.getElementById('jePreviewDebit').textContent = dr.toFixed(3);
+        document.getElementById('jePreviewCredit').textContent = cr.toFixed(3);
+        const ok = Math.abs(dr - cr) < 0.0005;
+        const badge = document.getElementById('jePreviewBalance');
+        badge.className = 'badge ' + (ok ? 'bg-label-success' : 'bg-label-danger');
+        badge.textContent = ok ? @json(__('Balanced')) : @json(__('Not balanced'));
+    }
     if ($) {
         $('#header_entity_id').on('change', function () {
             $('#entitySwitchForm').trigger('submit');
@@ -226,18 +324,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function syncPaymentType() {
             const isCash = $('#pi_payment_type').val() === 'cash';
+            const credit = $('#pi_credit_account');
+            if (!credit.data('manual') && defaults.credit[isCash ? 'cash' : 'credit']) {
+                credit.val(String(defaults.credit[isCash ? 'cash' : 'credit'])).trigger('change.select2');
+            }
+            document.querySelectorAll('#itemsTableBody tr').forEach(applyLineDefault);
             if (isCash) {
-                $('#pi_cash_account_wrapper').removeClass('d-none');
                 $('#pi_supplier_id').prop('required', false);
                 $('#pi_supplier_required_mark').addClass('d-none');
             } else {
-                $('#pi_cash_account_wrapper').addClass('d-none');
+
                 $('#pi_supplier_id').prop('required', true);
                 $('#pi_supplier_required_mark').removeClass('d-none');
             }
         }
         $('#pi_payment_type').on('change', syncPaymentType);
-        syncPaymentType();
+        $('#pi_credit_account').on('select2:select', function () { $(this).data('manual', true); });
+        $('#pi_credit_account').on('change', renderPreview);
+        $('#pi_default_warehouse').on('change', function () { document.querySelectorAll('#itemsTableBody tr').forEach(applyLineDefault); });
     }
 
     function recalcTotals() {
@@ -253,6 +357,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const net = Math.max(0, subtotal - discount);
         document.getElementById('summarySubtotal').textContent = subtotal.toFixed(3) + ' ' + currency;
         document.getElementById('summaryTotal').textContent = net.toFixed(3) + ' ' + currency;
+        renderPreview();
     }
 
     function addRow() {
@@ -265,8 +370,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 </select>
             </td>
             <td>
-                <select name="items[${idx}][warehouse_id]" class="form-select form-select-sm select2" data-control="select2" data-allow-clear="true">
+                <select name="items[${idx}][warehouse_id]" class="form-select form-select-sm select2 js-wh-select" data-control="select2" data-allow-clear="true">
                     ${warehousesOptions}
+                </select>
+            </td>
+            <td>
+                <select name="items[${idx}][expense_account_id]" class="form-select form-select-sm select2 js-account-select" data-control="select2" data-allow-clear="false">
+                    ${accountsOptions}
                 </select>
             </td>
             <td><input type="number" step="0.001" min="0.001" name="items[${idx}][quantity]" class="form-control form-control-sm js-qty" value="1" required></td>
@@ -279,14 +389,22 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('itemsTableBody').appendChild(tr);
 
         if ($ && $.fn.select2) {
-            $(tr).find('select.select2').select2({ width: '100%' });
+            $(tr).find('select.select2').each(function () {
+                $(this).select2({ theme: 'bootstrap-5', width: '100%', dir: document.documentElement.dir || 'ltr' });
+            });
             $(tr).find('.js-item-select').on('change', function () {
                 const price = parseFloat($(this).find(':selected').data('price') || 0);
                 if (price > 0) {
                     $(tr).find('.js-price').val(price);
                     recalcTotals();
                 }
+                applyLineDefault(tr);
             });
+            $(tr).find('.js-wh-select').on('change', function () { applyLineDefault(tr); });
+            // Once the user picks an account by hand, item/warehouse changes no longer overwrite it.
+            $(tr).find('.js-account-select').on('select2:select', function () { $(this).data('manual', true); });
+            $(tr).find('.js-account-select').on('change', renderPreview);
+            applyLineDefault(tr);
         }
 
         tr.querySelector('.js-qty').addEventListener('input', recalcTotals);
@@ -302,6 +420,8 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('btnAddItemRow')?.addEventListener('click', addRow);
     document.getElementById('pi_discount_amount')?.addEventListener('input', recalcTotals);
     addRow();
+    if ($) syncPaymentType();
+    renderPreview();
 });
 </script>
 @endsection

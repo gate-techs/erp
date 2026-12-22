@@ -84,17 +84,17 @@ class BankReconciliationController extends Controller
                 </div>';
             })
             ->addColumn('statement_balance_fmt', function (BankReconciliation $item) {
-                return '<span class="fw-bold font-monospace text-primary">' . number_format($item->statement_balance, 2) . '</span> <small class="text-muted">' . e($item->cashAccount?->currency ?? '') . '</small>';
+                return '<span class="fw-bold font-monospace text-primary">' . number_format($item->statement_balance, 3) . '</span> <small class="text-muted">' . e($item->cashAccount?->currency ?? '') . '</small>';
             })
             ->addColumn('book_balance_fmt', function (BankReconciliation $item) {
-                return '<span class="fw-semibold font-monospace">' . number_format($item->book_balance, 2) . '</span>';
+                return '<span class="fw-semibold font-monospace">' . number_format($item->book_balance, 3) . '</span>';
             })
             ->addColumn('difference_fmt', function (BankReconciliation $item) {
                 $diff = (float) $item->difference;
                 if (abs($diff) < 0.0001) {
                     return '<span class="badge bg-label-success d-inline-flex align-items-center"><i class="icon-base bx bx-check-circle me-1 font-12"></i>0.00</span>';
                 }
-                return '<span class="badge bg-label-danger d-inline-flex align-items-center"><i class="icon-base bx bx-error me-1 font-12"></i>' . number_format($diff, 2) . '</span>';
+                return '<span class="badge bg-label-danger d-inline-flex align-items-center"><i class="icon-base bx bx-error me-1 font-12"></i>' . number_format($diff, 3) . '</span>';
             })
             ->addColumn('status_badge', function (BankReconciliation $item) {
                 return '<span class="badge ' . $item->status->badgeClass() . ' d-inline-flex align-items-center">' . e($item->status->label()) . '</span>';

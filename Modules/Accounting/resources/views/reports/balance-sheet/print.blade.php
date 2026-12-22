@@ -47,13 +47,13 @@
                         @endif
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '—' }}
+                        {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '—' }}
+                        {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; font-weight: 600;">
-                        {{ number_format($row['balance'], 2) }}
+                        {{ number_format($row['balance'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
                         {{ $row['percentage'] }}%
@@ -72,7 +72,7 @@
                 <td style="padding: 6px 8px; padding-inline-start: 18px;">{{ __('Total Assets') }}</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
-                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_assets'], 2) }}</td>
+                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_assets'], 3) }}</td>
                 <td style="text-align: end; padding: 6px 8px;">100.00%</td>
             </tr>
 
@@ -96,13 +96,13 @@
                         @endif
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '—' }}
+                        {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '—' }}
+                        {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; font-weight: 600;">
-                        {{ number_format($row['balance'], 2) }}
+                        {{ number_format($row['balance'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
                         {{ $row['percentage'] }}%
@@ -121,7 +121,7 @@
                 <td style="padding: 6px 8px; padding-inline-start: 18px;">{{ __('Total Liabilities') }}</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
-                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_liabilities'], 2) }}</td>
+                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_liabilities'], 3) }}</td>
                 <td style="text-align: end; padding: 6px 8px;">
                     @if($summary['total_assets'] > 0)
                         {{ round(($summary['total_liabilities'] / $summary['total_assets']) * 100, 2) }}%
@@ -151,13 +151,13 @@
                         @endif
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '—' }}
+                        {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '—' }}
+                        {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; font-weight: 600;">
-                        {{ number_format($row['balance'], 2) }}
+                        {{ number_format($row['balance'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
                         {{ $row['percentage'] }}%
@@ -179,7 +179,7 @@
                 <td style="text-align: end; padding: 5px 8px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 5px 8px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 5px 8px; font-weight: 600;">
-                    {{ number_format($summary['current_period_profit'], 2) }}
+                    {{ number_format($summary['current_period_profit'], 3) }}
                 </td>
                 <td style="text-align: end; padding: 5px 8px; color: #64748b;">
                     @if($summary['total_assets'] > 0)
@@ -195,7 +195,7 @@
                 <td style="padding: 6px 8px; padding-inline-start: 18px;">{{ __('Total Equity') }}</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
-                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_equity'], 2) }}</td>
+                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_equity'], 3) }}</td>
                 <td style="text-align: end; padding: 6px 8px;">
                     @if($summary['total_assets'] > 0)
                         {{ round(($summary['total_equity'] / $summary['total_assets']) * 100, 2) }}%
@@ -212,13 +212,13 @@
                     @if($summary['is_balanced'])
                         <span style="color: #166534; font-size: 9.5px; margin-inline-start: 6px;">(✔ {{ __('Balanced with Assets') }})</span>
                     @else
-                        <span style="color: #991b1b; font-size: 9.5px; margin-inline-start: 6px;">(⚠ {{ __('Difference:') }} {{ number_format(abs($summary['difference']), 2) }})</span>
+                        <span style="color: #991b1b; font-size: 9.5px; margin-inline-start: 6px;">(⚠ {{ __('Difference:') }} {{ number_format(abs($summary['difference']), 3) }})</span>
                     @endif
                 </td>
                 <td style="text-align: end; padding: 8px 10px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 8px 10px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 8px 10px; color: #0f172a;">
-                    {{ number_format($summary['total_liabilities_equity'], 2) }}
+                    {{ number_format($summary['total_liabilities_equity'], 3) }}
                 </td>
                 <td style="text-align: end; padding: 8px 10px;">
                     100.00%

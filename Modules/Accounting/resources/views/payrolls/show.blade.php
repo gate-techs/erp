@@ -75,7 +75,7 @@
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body">
                 <span class="text-muted small">{{ __('Total Gross') }}</span>
-                <h4 class="fw-bold mb-0 mt-1" id="acc_total_gross">{{ number_format((float) $payroll->total_gross, 2) }}</h4>
+                <h4 class="fw-bold mb-0 mt-1" id="acc_total_gross">{{ number_format((float) $payroll->total_gross, 3) }}</h4>
             </div>
         </div>
     </div>
@@ -83,7 +83,7 @@
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body">
                 <span class="text-muted small">{{ __('Total Deductions') }}</span>
-                <h4 class="fw-bold text-danger mb-0 mt-1" id="acc_total_deductions">{{ number_format((float) $payroll->total_deductions, 2) }}</h4>
+                <h4 class="fw-bold text-danger mb-0 mt-1" id="acc_total_deductions">{{ number_format((float) $payroll->total_deductions, 3) }}</h4>
             </div>
         </div>
     </div>
@@ -91,7 +91,7 @@
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body">
                 <span class="text-muted small">{{ __('Loans Deduction') }}</span>
-                <h4 class="fw-bold text-warning mb-0 mt-1">{{ number_format((float) $payroll->total_loans_deduction, 2) }}</h4>
+                <h4 class="fw-bold text-warning mb-0 mt-1">{{ number_format((float) $payroll->total_loans_deduction, 3) }}</h4>
             </div>
         </div>
     </div>
@@ -99,7 +99,7 @@
         <div class="card border-0 shadow-sm h-100">
             <div class="card-body">
                 <span class="text-muted small">{{ __('Total Net') }}</span>
-                <h4 class="fw-bold text-success mb-0 mt-1" id="acc_total_net">{{ number_format((float) $payroll->total_net, 2) }}</h4>
+                <h4 class="fw-bold text-success mb-0 mt-1" id="acc_total_net">{{ number_format((float) $payroll->total_net, 3) }}</h4>
             </div>
         </div>
     </div>
@@ -139,24 +139,24 @@
                             <small class="text-muted">{{ $item->employee?->employee_code }}</small>
                         </td>
                         @if($canEditItems)
-                            <td style="width: 110px;"><input type="number" step="0.01" class="form-control form-control-sm text-end acc-field" data-field="basic_salary" value="{{ number_format((float)$item->basic_salary, 2, '.', '') }}"></td>
-                            <td style="width: 110px;"><input type="number" step="0.01" class="form-control form-control-sm text-end acc-field" data-field="allowances_amount" value="{{ number_format((float)$item->allowances_amount, 2, '.', '') }}"></td>
-                            <td style="width: 110px;"><input type="number" step="0.01" class="form-control form-control-sm text-end acc-field" data-field="overtime_amount" value="{{ number_format((float)$item->overtime_amount, 2, '.', '') }}"></td>
-                            <td style="width: 110px;"><input type="number" step="0.01" class="form-control form-control-sm text-end acc-field" data-field="rewards_amount" value="{{ number_format((float)$item->rewards_amount, 2, '.', '') }}"></td>
-                            <td style="width: 110px;"><input type="number" step="0.01" class="form-control form-control-sm text-end text-danger acc-field" data-field="other_deductions" value="{{ number_format((float)$item->total_deductions, 2, '.', '') }}"></td>
-                            <td class="text-end fw-bold text-success acc-row-net">{{ number_format((float)$item->net_salary, 2) }}</td>
+                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end acc-field" data-field="basic_salary" value="{{ number_format((float)$item->basic_salary, 3, '.', '') }}"></td>
+                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end acc-field" data-field="allowances_amount" value="{{ number_format((float)$item->allowances_amount, 3, '.', '') }}"></td>
+                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end acc-field" data-field="overtime_amount" value="{{ number_format((float)$item->overtime_amount, 3, '.', '') }}"></td>
+                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end acc-field" data-field="rewards_amount" value="{{ number_format((float)$item->rewards_amount, 3, '.', '') }}"></td>
+                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end text-danger acc-field" data-field="other_deductions" value="{{ number_format((float)$item->total_deductions, 3, '.', '') }}"></td>
+                            <td class="text-end fw-bold text-success acc-row-net">{{ number_format((float)$item->net_salary, 3) }}</td>
                             <td class="text-center">
                                 <button type="button" class="btn btn-sm btn-outline-primary btn-save-acc-item" data-item-id="{{ $item->id }}">
                                     <i class="bx bx-save"></i>
                                 </button>
                             </td>
                         @else
-                            <td class="text-end">{{ number_format((float)$item->basic_salary, 2) }}</td>
-                            <td class="text-end">{{ number_format((float)$item->allowances_amount, 2) }}</td>
-                            <td class="text-end">{{ number_format((float)$item->overtime_amount, 2) }}</td>
-                            <td class="text-end">{{ number_format((float)$item->rewards_amount, 2) }}</td>
-                            <td class="text-end text-danger">{{ number_format((float)$item->total_deductions, 2) }}</td>
-                            <td class="text-end fw-bold text-success">{{ number_format((float)$item->net_salary, 2) }}</td>
+                            <td class="text-end">{{ number_format((float)$item->basic_salary, 3) }}</td>
+                            <td class="text-end">{{ number_format((float)$item->allowances_amount, 3) }}</td>
+                            <td class="text-end">{{ number_format((float)$item->overtime_amount, 3) }}</td>
+                            <td class="text-end">{{ number_format((float)$item->rewards_amount, 3) }}</td>
+                            <td class="text-end text-danger">{{ number_format((float)$item->total_deductions, 3) }}</td>
+                            <td class="text-end fw-bold text-success">{{ number_format((float)$item->net_salary, 3) }}</td>
                         @endif
                     </tr>
                 @endforeach

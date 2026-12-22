@@ -31,6 +31,7 @@ class StoreEmployeeRequest extends FormRequest
             'employee_code'               => ['nullable', 'string', 'max:50', 'unique:employees,employee_code'],
             'is_teacher'                  => ['nullable', 'boolean'],
             'is_attendance_exempt'        => ['nullable', 'boolean'],
+            'is_head_office'              => ['nullable', 'boolean'],
             'avatar'                      => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
 
             // Names (Full Name)
@@ -101,6 +102,9 @@ class StoreEmployeeRequest extends FormRequest
             'user_id'                     => ['nullable', 'integer', 'exists:users,id'],
             'user_password'               => ['nullable', 'string', 'min:6'],
             'role'                        => ['nullable', 'string', 'exists:roles,name'],
+            'api_roles'                   => ['nullable', 'array'],
+            'api_roles.*'                 => ['string', Rule::exists('roles', 'name')->where('guard_name', 'api')],
+            'api_roles_present'           => ['nullable', 'boolean'],
             'send_onboarding_email'       => ['nullable', 'boolean'],
 
             // 7. Allowances
@@ -156,6 +160,8 @@ class StoreEmployeeRequest extends FormRequest
             'email'               => __('Email'),
             'basic_salary'        => __('Basic Salary'),
             'daily_working_hours' => __('Daily Working Hours'),
+            'api_roles'           => __('API Roles'),
+            'api_roles.*'         => __('API Roles'),
         ];
     }
 }

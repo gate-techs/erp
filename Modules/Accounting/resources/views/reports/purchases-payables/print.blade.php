@@ -22,11 +22,11 @@
         <span>•</span>
         <span><strong>{{ __('Invoices:') }}</strong> {{ $summary['invoices_count'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('Total Purchases:') }}</strong> {{ number_format($summary['total'], 2) }}</span>
+        <span><strong>{{ __('Total Purchases:') }}</strong> {{ number_format($summary['total'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Paid:') }}</strong> {{ number_format($summary['paid'], 2) }}</span>
+        <span><strong>{{ __('Paid:') }}</strong> {{ number_format($summary['paid'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Remaining:') }}</strong> {{ number_format($summary['remaining'], 2) }}</span>
+        <span><strong>{{ __('Remaining:') }}</strong> {{ number_format($summary['remaining'], 3) }}</span>
         <span>•</span>
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
@@ -61,11 +61,11 @@
                     <td style="text-align:center;white-space:nowrap;">{{ $row['invoice_date'] }}</td>
                     <td style="text-align:center;white-space:nowrap;">{{ $row['due_date'] ?: '—' }}</td>
                     <td style="text-align:center;">{{ $row['payment_type'] === 'cash' ? __('Cash') : __('Credit') }}</td>
-                    <td class="num">{{ number_format($row['subtotal'], 2) }}</td>
-                    <td class="num">{{ number_format($row['discount'], 2) }}</td>
-                    <td class="num">{{ number_format($row['total'], 2) }}</td>
-                    <td class="num">{{ number_format($row['paid'], 2) }}</td>
-                    <td class="num">{{ number_format($row['remaining'], 2) }}</td>
+                    <td class="num">{{ number_format($row['subtotal'], 3) }}</td>
+                    <td class="num">{{ number_format($row['discount'], 3) }}</td>
+                    <td class="num">{{ number_format($row['total'], 3) }}</td>
+                    <td class="num">{{ number_format($row['paid'], 3) }}</td>
+                    <td class="num">{{ number_format($row['remaining'], 3) }}</td>
                     <td style="text-align:center;">{{ $row['payment_status'] === 'paid' ? __('Paid') : ($row['payment_status'] === 'partial' ? __('Partially Paid') : __('Unpaid')) }}</td>
                     <td style="text-align:center;white-space:nowrap;">{{ $row['entry_number'] ?: '—' }}</td>
                 </tr>
@@ -76,11 +76,11 @@
         <tfoot>
             <tr>
                 <td colspan="6">{{ __('Total') }}</td>
-                <td class="num">{{ number_format($summary['subtotal'], 2) }}</td>
-                <td class="num">{{ number_format($summary['discount'], 2) }}</td>
-                <td class="num">{{ number_format($summary['total'], 2) }}</td>
-                <td class="num">{{ number_format($summary['paid'], 2) }}</td>
-                <td class="num">{{ number_format($summary['remaining'], 2) }}</td>
+                <td class="num">{{ number_format($summary['subtotal'], 3) }}</td>
+                <td class="num">{{ number_format($summary['discount'], 3) }}</td>
+                <td class="num">{{ number_format($summary['total'], 3) }}</td>
+                <td class="num">{{ number_format($summary['paid'], 3) }}</td>
+                <td class="num">{{ number_format($summary['remaining'], 3) }}</td>
                 <td colspan="2"></td>
             </tr>
         </tfoot>
@@ -104,9 +104,9 @@
                     <td style="text-align:center;white-space:nowrap;">{{ $row['code'] ?: '—' }}</td>
                     <td>{{ $row['supplier'] }}</td>
                     <td style="text-align:center;">{{ $row['invoices_count'] }}</td>
-                    <td class="num">{{ number_format($row['total'], 2) }}</td>
-                    <td class="num">{{ number_format($row['paid'], 2) }}</td>
-                    <td class="num">{{ number_format($row['remaining'], 2) }}</td>
+                    <td class="num">{{ number_format($row['total'], 3) }}</td>
+                    <td class="num">{{ number_format($row['paid'], 3) }}</td>
+                    <td class="num">{{ number_format($row['remaining'], 3) }}</td>
                 </tr>
             @empty
                 <tr><td colspan="6" style="text-align:center;padding:10px;">{{ __('No supplier activity in this period.') }}</td></tr>
@@ -115,15 +115,15 @@
         <tfoot>
             <tr>
                 <td colspan="3">{{ __('Total Payables') }}</td>
-                <td class="num">{{ number_format($summary['total'], 2) }}</td>
-                <td class="num">{{ number_format($summary['paid'], 2) }}</td>
-                <td class="num">{{ number_format($summary['remaining'], 2) }}</td>
+                <td class="num">{{ number_format($summary['total'], 3) }}</td>
+                <td class="num">{{ number_format($summary['paid'], 3) }}</td>
+                <td class="num">{{ number_format($summary['remaining'], 3) }}</td>
             </tr>
         </tfoot>
     </table>
 
     <p style="font-size:10px;margin-top:8px;color:#475569;">
         {{ __('Overdue invoices:') }} {{ $summary['overdue_count'] }} —
-        {{ __('overdue remaining:') }} {{ number_format($summary['overdue_remaining'], 2) }}
+        {{ __('overdue remaining:') }} {{ number_format($summary['overdue_remaining'], 3) }}
     </p>
 @endsection

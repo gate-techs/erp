@@ -31,23 +31,23 @@
             </tr>
             <tr>
                 <td style="padding: 5px 16px;">{{ __('Net Income from Operations (Profit / Loss)') }}</td>
-                <td style="text-align: end; padding: 5px 10px;">{{ number_format($operating['net_income'], 2) }}</td>
+                <td style="text-align: end; padding: 5px 10px;">{{ number_format($operating['net_income'], 3) }}</td>
                 <td style="text-align: end; color: #64748b; padding: 5px 10px;">—</td>
             </tr>
             <tr>
                 <td style="padding: 5px 16px;">{{ __('(Increase) Decrease in Accounts Receivable and Customers') }}</td>
-                <td style="text-align: end; padding: 5px 10px;">{{ number_format($operating['change_ar'], 2) }}</td>
+                <td style="text-align: end; padding: 5px 10px;">{{ number_format($operating['change_ar'], 3) }}</td>
                 <td style="text-align: end; color: #64748b; padding: 5px 10px;">—</td>
             </tr>
             <tr>
                 <td style="padding: 5px 16px;">{{ __('Increase (Decrease) in Accounts Payable and Suppliers') }}</td>
-                <td style="text-align: end; padding: 5px 10px;">{{ number_format($operating['change_ap'], 2) }}</td>
+                <td style="text-align: end; padding: 5px 10px;">{{ number_format($operating['change_ap'], 3) }}</td>
                 <td style="text-align: end; color: #64748b; padding: 5px 10px;">—</td>
             </tr>
             <tr style="background-color: #f8fafc; font-weight: 700; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #cbd5e1;">
                 <td style="padding: 6px 16px; color: #334155;">{{ __('Net Cash Flow from Operating Activities') }}</td>
                 <td style="text-align: end; color: #64748b; padding: 6px 10px;">—</td>
-                <td style="text-align: end; padding: 6px 10px; color: #1e293b;">{{ number_format($operating['subtotal'], 2) }}</td>
+                <td style="text-align: end; padding: 6px 10px; color: #1e293b;">{{ number_format($operating['subtotal'], 3) }}</td>
             </tr>
 
             {{-- 2. Investing Activities --}}
@@ -58,13 +58,13 @@
             </tr>
             <tr>
                 <td style="padding: 5px 16px;">{{ __('Change in Non-Current Assets (Fixed Assets and Projects)') }}</td>
-                <td style="text-align: end; padding: 5px 10px;">{{ number_format($investing['fixed_assets_change'], 2) }}</td>
+                <td style="text-align: end; padding: 5px 10px;">{{ number_format($investing['fixed_assets_change'], 3) }}</td>
                 <td style="text-align: end; color: #64748b; padding: 5px 10px;">—</td>
             </tr>
             <tr style="background-color: #f8fafc; font-weight: 700; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #cbd5e1;">
                 <td style="padding: 6px 16px; color: #334155;">{{ __('Net Cash Flow from Investing Activities') }}</td>
                 <td style="text-align: end; color: #64748b; padding: 6px 10px;">—</td>
-                <td style="text-align: end; padding: 6px 10px; color: #1e293b;">{{ number_format($investing['subtotal'], 2) }}</td>
+                <td style="text-align: end; padding: 6px 10px; color: #1e293b;">{{ number_format($investing['subtotal'], 3) }}</td>
             </tr>
 
             {{-- 3. Financing Activities --}}
@@ -75,30 +75,30 @@
             </tr>
             <tr>
                 <td style="padding: 5px 16px;">{{ __('Change in Equity and Long-Term Liabilities') }}</td>
-                <td style="text-align: end; padding: 5px 10px;">{{ number_format($financing['equity_loans_change'], 2) }}</td>
+                <td style="text-align: end; padding: 5px 10px;">{{ number_format($financing['equity_loans_change'], 3) }}</td>
                 <td style="text-align: end; color: #64748b; padding: 5px 10px;">—</td>
             </tr>
             <tr style="background-color: #f8fafc; font-weight: 700; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #cbd5e1;">
                 <td style="padding: 6px 16px; color: #334155;">{{ __('Net Cash Flow from Financing Activities') }}</td>
                 <td style="text-align: end; color: #64748b; padding: 6px 10px;">—</td>
-                <td style="text-align: end; padding: 6px 10px; color: #1e293b;">{{ number_format($financing['subtotal'], 2) }}</td>
+                <td style="text-align: end; padding: 6px 10px; color: #1e293b;">{{ number_format($financing['subtotal'], 3) }}</td>
             </tr>
 
             {{-- Summary Rows --}}
             <tr style="background-color: #e2e8f0; font-weight: 800; border-top: 2px solid #334155; border-bottom: 1px solid #cbd5e1;">
                 <td style="padding: 7px 10px; color: #0f172a;">{{ __('Net Change in Cash and Cash Equivalents during the Period') }}</td>
                 <td style="text-align: end; color: #64748b; padding: 7px 10px;">—</td>
-                <td style="text-align: end; padding: 7px 10px; color: #0f172a;">{{ number_format($summary['net_cash_change'], 2) }}</td>
+                <td style="text-align: end; padding: 7px 10px; color: #0f172a;">{{ number_format($summary['net_cash_change'], 3) }}</td>
             </tr>
             <tr>
                 <td style="padding: 6px 10px; font-weight: 600;">{{ __('Cash and Cash Equivalents at Beginning of Period') }} ({{ $filters['from_date'] }})</td>
                 <td style="text-align: end; color: #64748b; padding: 6px 10px;">—</td>
-                <td style="text-align: end; padding: 6px 10px; font-weight: 600;">{{ number_format($summary['beginning_cash'], 2) }}</td>
+                <td style="text-align: end; padding: 6px 10px; font-weight: 600;">{{ number_format($summary['beginning_cash'], 3) }}</td>
             </tr>
             <tr style="background-color: #f1f5f9; font-weight: 800; font-size: 11.5px; border-bottom: 3px double #334155;">
                 <td style="padding: 8px 10px; color: #0f172a;">{{ __('Cash and Cash Equivalents at End of Period') }} ({{ $filters['to_date'] }})</td>
                 <td style="text-align: end; color: #64748b; padding: 8px 10px;">—</td>
-                <td style="text-align: end; padding: 8px 10px; color: #0f172a;">{{ number_format($summary['ending_cash'], 2) }}</td>
+                <td style="text-align: end; padding: 8px 10px; color: #0f172a;">{{ number_format($summary['ending_cash'], 3) }}</td>
             </tr>
         </tbody>
     </table>

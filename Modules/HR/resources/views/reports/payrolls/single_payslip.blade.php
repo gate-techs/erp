@@ -13,6 +13,10 @@
     </div>
 @endsection
 
+@php
+    $isHeadOfficePayslip = (bool) ($item->payroll?->is_head_office || $item->employee?->is_head_office);
+@endphp
+
 @section('content')
 <div style="font-family: inherit; color: #1e293b;">
 
@@ -33,7 +37,7 @@
             </tr>
             <tr>
                 <td style="padding: 4px 8px;"><strong>{{ __('الفرع:') }}</strong></td>
-                <td style="padding: 4px 8px;">{{ $item->employee->primaryBranch->name ?? '-' }}</td>
+                <td style="padding: 4px 8px;">{{ $isHeadOfficePayslip ? __('Head Office') : ($item->employee->primaryBranch->name ?? '-') }}</td>
                 <td style="padding: 4px 8px;"><strong>{{ __('رقم الهوية / الإقامة:') }}</strong></td>
                 <td style="padding: 4px 8px;">{{ $item->employee->national_id ?? '-' }}</td>
             </tr>
@@ -74,7 +78,7 @@
                     </tr>
                 @endif
 
-                @if($item->overtime_amount > 0)
+                @if(!$isHeadOfficePayslip && $item->overtime_amount > 0)
                     <tr style="border-bottom: 1px solid #e2e8f0;">
                         <td style="padding: 6px 10px;">{{ __('أجر ساعات إضافية') }} @if($item->overtime_hours > 0) <small>({{ $item->overtime_hours }} {{ __('hrs') }})</small> @endif</td>
                         <td style="padding: 6px 10px; text-align: end;">{{ number_format($item->overtime_amount, 2) }}</td>
@@ -108,14 +112,14 @@
                 <i class="bx bx-minus-circle"></i> {{ __('الاستقطاعات والخصومات (Deductions)') }}
             </div>
             <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
-                @if($item->late_deduction > 0)
+                @if(!$isHeadOfficePayslip && $item->late_deduction > 0)
                     <tr style="border-bottom: 1px solid #e2e8f0;">
                         <td style="padding: 6px 10px;">{{ __('خصم التأخير') }} @if($item->late_minutes > 0) <small>({{ $item->late_minutes }} {{ __('د') }})</small> @endif</td>
                         <td style="padding: 6px 10px; text-align: end; color: #991b1b;">-{{ number_format($item->late_deduction, 2) }}</td>
                     </tr>
                 @endif
 
-                @if($item->absence_deduction > 0)
+                @if(!$isHeadOfficePayslip && $item->absence_deduction > 0)
                     <tr style="border-bottom: 1px solid #e2e8f0;">
                         <td style="padding: 6px 10px;">{{ __('خصم أيام الغياب') }} @if($item->absence_days > 0) <small>({{ $item->absence_days }} {{ __('يوم') }})</small> @endif</td>
                         <td style="padding: 6px 10px; text-align: end; color: #991b1b;">-{{ number_format($item->absence_deduction, 2) }}</td>

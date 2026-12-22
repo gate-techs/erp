@@ -15,6 +15,19 @@ class GeneratePayrollRequest extends FormRequest
     }
 
     /**
+     * Normalize Head Office scope option sent via branch_id select.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->input('branch_id') === 'head_office') {
+            $this->merge([
+                'branch_id'      => null,
+                'is_head_office' => true,
+            ]);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
@@ -22,10 +35,11 @@ class GeneratePayrollRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'payroll_month' => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
-            'branch_id'     => ['nullable', 'integer', 'exists:nursery_branches,id'],
-            'title'         => ['nullable', 'string', 'max:255'],
-            'notes'         => ['nullable', 'string', 'max:1000'],
+            'payroll_month'  => ['required', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'branch_id'      => ['nullable', 'integer', 'exists:nursery_branches,id'],
+            'is_head_office' => ['nullable', 'boolean'],
+            'title'          => ['nullable', 'string', 'max:255'],
+            'notes'          => ['nullable', 'string', 'max:1000'],
         ];
     }
 

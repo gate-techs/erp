@@ -451,7 +451,7 @@ class StudentCollectionReportsService
                 ->where('je.entry_date', '<=', $filters['to_date'])
                 ->selectRaw('COALESCE(SUM(jel.debit - jel.credit), 0) as net_debit')
                 ->first();
-            $glNet = round((float) ($glRow->net_debit ?? 0.0), 2);
+            $glNet = round((float) ($glRow->net_debit ?? 0.0), 3);
         }
 
         // Mode B: Directly from GL Student AR Account (1113111001) by partner_name / partner_id
@@ -508,12 +508,12 @@ class StudentCollectionReportsService
 
             $rows = [];
             foreach ($buckets as $b) {
-                $openingNet    = round($b['opening_debit'] - $b['opening_credit'], 2);
+                $openingNet    = round($b['opening_debit'] - $b['opening_credit'], 3);
                 $openingDebit  = $openingNet > 0 ? $openingNet : 0.0;
                 $openingCredit = $openingNet < 0 ? abs($openingNet) : 0.0;
-                $periodDebit   = round($b['period_debit'], 2);
-                $periodCredit  = round($b['period_credit'], 2);
-                $closingNet    = round($openingNet + $periodDebit - $periodCredit, 2);
+                $periodDebit   = round($b['period_debit'], 3);
+                $periodCredit  = round($b['period_credit'], 3);
+                $closingNet    = round($openingNet + $periodDebit - $periodCredit, 3);
                 $closingDebit  = $closingNet > 0 ? $closingNet : 0.0;
                 $closingCredit = $closingNet < 0 ? abs($closingNet) : 0.0;
 
@@ -550,16 +550,16 @@ class StudentCollectionReportsService
             $summary = [
                 'students_count'  => count($rows),
                 'documents_count' => (int) array_sum(array_column($rows, 'documents_count')),
-                'opening_debit'   => round(array_sum(array_column($rows, 'opening_debit')), 2),
-                'opening_credit'  => round(array_sum(array_column($rows, 'opening_credit')), 2),
-                'period_debit'    => round(array_sum(array_column($rows, 'period_debit')), 2),
-                'period_credit'   => round(array_sum(array_column($rows, 'period_credit')), 2),
-                'closing_debit'   => round(array_sum(array_column($rows, 'closing_debit')), 2),
-                'closing_credit'  => round(array_sum(array_column($rows, 'closing_credit')), 2),
-                'net_receivable'  => round(array_sum(array_column($rows, 'closing_debit')) - array_sum(array_column($rows, 'closing_credit')), 2),
+                'opening_debit'   => round(array_sum(array_column($rows, 'opening_debit')), 3),
+                'opening_credit'  => round(array_sum(array_column($rows, 'opening_credit')), 3),
+                'period_debit'    => round(array_sum(array_column($rows, 'period_debit')), 3),
+                'period_credit'   => round(array_sum(array_column($rows, 'period_credit')), 3),
+                'closing_debit'   => round(array_sum(array_column($rows, 'closing_debit')), 3),
+                'closing_credit'  => round(array_sum(array_column($rows, 'closing_credit')), 3),
+                'net_receivable'  => round(array_sum(array_column($rows, 'closing_debit')) - array_sum(array_column($rows, 'closing_credit')), 3),
             ];
 
-            $diff = round($summary['net_receivable'] - $glNet, 2);
+            $diff = round($summary['net_receivable'] - $glNet, 3);
             $isReconciled = abs($diff) <= 0.05;
             if ($isReconciled) {
                 $diff = 0.0;
@@ -600,7 +600,7 @@ class StudentCollectionReportsService
                     'account_codes' => $glAccountCodes,
                     'subledger_net' => 0.0,
                     'gl_net'        => $glNet,
-                    'difference'    => round(0.0 - $glNet, 2),
+                    'difference'    => round(0.0 - $glNet, 3),
                     'is_reconciled' => false,
                 ],
             ]);
@@ -658,14 +658,14 @@ class StudentCollectionReportsService
 
         $rows = [];
         foreach ($buckets as $b) {
-            $openingNet    = round($b['opening_debit'] - $b['opening_credit'], 2);
+            $openingNet    = round($b['opening_debit'] - $b['opening_credit'], 3);
             $openingDebit  = $openingNet > 0 ? $openingNet : 0.0;
             $openingCredit = $openingNet < 0 ? abs($openingNet) : 0.0;
 
-            $periodDebit   = round($b['period_debit'], 2);
-            $periodCredit  = round($b['period_credit'], 2);
+            $periodDebit   = round($b['period_debit'], 3);
+            $periodCredit  = round($b['period_credit'], 3);
 
-            $closingNet    = round($openingNet + $periodDebit - $periodCredit, 2);
+            $closingNet    = round($openingNet + $periodDebit - $periodCredit, 3);
             $closingDebit  = $closingNet > 0 ? $closingNet : 0.0;
             $closingCredit = $closingNet < 0 ? abs($closingNet) : 0.0;
 
@@ -702,16 +702,16 @@ class StudentCollectionReportsService
         $summary = [
             'students_count'  => count($rows),
             'documents_count' => (int) array_sum(array_column($rows, 'documents_count')),
-            'opening_debit'   => round(array_sum(array_column($rows, 'opening_debit')), 2),
-            'opening_credit'  => round(array_sum(array_column($rows, 'opening_credit')), 2),
-            'period_debit'    => round(array_sum(array_column($rows, 'period_debit')), 2),
-            'period_credit'   => round(array_sum(array_column($rows, 'period_credit')), 2),
-            'closing_debit'   => round(array_sum(array_column($rows, 'closing_debit')), 2),
-            'closing_credit'  => round(array_sum(array_column($rows, 'closing_credit')), 2),
-            'net_receivable'  => round(array_sum(array_column($rows, 'closing_debit')) - array_sum(array_column($rows, 'closing_credit')), 2),
+            'opening_debit'   => round(array_sum(array_column($rows, 'opening_debit')), 3),
+            'opening_credit'  => round(array_sum(array_column($rows, 'opening_credit')), 3),
+            'period_debit'    => round(array_sum(array_column($rows, 'period_debit')), 3),
+            'period_credit'   => round(array_sum(array_column($rows, 'period_credit')), 3),
+            'closing_debit'   => round(array_sum(array_column($rows, 'closing_debit')), 3),
+            'closing_credit'  => round(array_sum(array_column($rows, 'closing_credit')), 3),
+            'net_receivable'  => round(array_sum(array_column($rows, 'closing_debit')) - array_sum(array_column($rows, 'closing_credit')), 3),
         ];
 
-        $diff = round($summary['net_receivable'] - $glNet, 2);
+        $diff = round($summary['net_receivable'] - $glNet, 3);
         $isReconciled = abs($diff) <= 0.02;
         if ($isReconciled) {
             $diff = 0.0;

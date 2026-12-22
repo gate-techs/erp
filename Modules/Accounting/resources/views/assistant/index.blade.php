@@ -100,7 +100,7 @@
                 <span class="text-muted d-flex align-items-center gap-1">
                     <i class="bx bx-pulse text-success"></i>
                     <strong class="text-dark">{{ __('السيولة النقدية المتاحة:') }}</strong>
-                    <span class="fw-bold text-primary">{{ number_format($financialFacts['total_liquidity'] ?? 0, 2) }} {{ $financialFacts['currency'] ?? '' }}</span>
+                    <span class="fw-bold text-primary">{{ number_format($financialFacts['total_liquidity'] ?? 0, 3) }} {{ $financialFacts['currency'] ?? '' }}</span>
                 </span>
                 @if (($financialFacts['pending_actions']['draft_entries'] ?? 0) > 0)
                 <span class="badge bg-label-warning rounded-pill py-0 px-2">
@@ -246,7 +246,7 @@
             <div class="bg-white p-2 rounded-3 border small">
                 <div class="d-flex justify-content-between">
                     <span class="text-muted">{{ __('إجمالي السيولة') }}:</span>
-                    <strong class="text-primary">{{ number_format($financialFacts['total_liquidity'] ?? 0, 2) }} {{ $financialFacts['currency'] ?? '' }}</strong>
+                    <strong class="text-primary">{{ number_format($financialFacts['total_liquidity'] ?? 0, 3) }} {{ $financialFacts['currency'] ?? '' }}</strong>
                 </div>
             </div>
         </div>

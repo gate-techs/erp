@@ -53,6 +53,9 @@ class StudentBillingPostingService
     // References (the link between a movement and its entry)
     //--------------------------------------------------
 
+    /** fee_payments.payment_method of rows imported from the old system (already posted there). */
+    public const IMPORTED_METHOD = 'Imported';
+
     public function feePaymentReference(int $feePaymentId): string
     {
         return 'FEEPAY-' . $feePaymentId;
@@ -107,6 +110,13 @@ class StudentBillingPostingService
         if ((int) ($row->is_refunded ?? 0) === 1) {
             return $this->result(self::TYPE_FEES, $feePaymentId, $reference, self::STATE_SKIPPED, 0.0, null, $row->student_id,
                 __('حركة السداد مُستردة، ولن تُرحّل.'));
+        }
+
+        // Payments imported from the old system are already in the books through the imported journal
+        // (receipt vouchers); posting them again would count the same money twice.
+        if (strcasecmp((string) ($row->payment_method ?? ''), self::IMPORTED_METHOD) === 0) {
+            return $this->result(self::TYPE_FEES, $feePaymentId, $reference, self::STATE_SKIPPED, 0.0, null, $row->student_id ?? null,
+                __('حركة سداد مستوردة من النظام القديم وقيدها موجود بالفعل، ولن تُرحّل.'));
         }
 
         if (!$this->isPaidRow($row)) {
@@ -630,6 +640,7 @@ class StudentBillingPostingService
                 ->where('fp.is_cancelled', 0)
                 ->where('fp.is_refunded', 0)
                 ->where('fp.amount', '>', 0)
+                ->where(fn ($q) => $q->whereNull('fp.payment_method')->orWhere('fp.payment_method', '!=', self::IMPORTED_METHOD))
                 ->orderBy('fp.payment_date')
                 ->orderBy('fp.id');
 
@@ -861,6 +872,7 @@ class StudentBillingPostingService
                 'fp.is_paid',
                 'fp.is_cancelled',
                 'fp.is_refunded',
+                'fp.payment_method',
                 'fp.user_id as payer_user_id',
             ]);
 

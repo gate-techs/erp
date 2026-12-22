@@ -476,6 +476,7 @@
                         <label class="form-label small fw-semibold">{{ __('الفرع') }}</label>
                         <select name="branch_id" class="form-select select2">
                             <option value="">{{ __('جميع الفروع') }}</option>
+                            <option value="head_office" {{ request('branch_id') === 'head_office' ? 'selected' : '' }}>{{ __('Head Office') }}</option>
                             @foreach($branches as $branch)
                                 <option value="{{ $branch->id }}" {{ request('branch_id') == $branch->id ? 'selected' : '' }}>
                                     {{ $branch->name }}
@@ -1155,7 +1156,13 @@
                                     <td>{{ $row->employee->department->name ?? '-' }}</td>
                                 @endif
                                 @if(!empty($selectedColumns['branch']))
-                                    <td>{{ $row->employee->primaryBranch->name ?? '-' }}</td>
+                                    <td>
+                                        @if($row->employee?->is_head_office)
+                                            <span class="badge bg-label-info">{{ __('Head Office') }}</span>
+                                        @else
+                                            {{ $row->employee->primaryBranch->name ?? '-' }}
+                                        @endif
+                                    </td>
                                 @endif
                                 @if(!empty($selectedColumns['iban']))
                                     <td class="text-center font-monospace {{ isset($changeHighlights['iban']) ? 'fw-bold text-info' : '' }}" dir="ltr" title="{{ $changeHighlights['iban'] ?? '' }}">{{ $row->iban ?: ($row->employee->iban ?? '-') }}</td>

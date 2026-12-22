@@ -239,22 +239,22 @@
                             @endif
                         </td>
                         <td class="text-end border-start text-secondary">
-                            {{ $row['initial_debit'] > 0 ? number_format($row['initial_debit'], 2) : '—' }}
+                            {{ $row['initial_debit'] > 0 ? number_format($row['initial_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end border-end text-secondary">
-                            {{ $row['initial_credit'] > 0 ? number_format($row['initial_credit'], 2) : '—' }}
+                            {{ $row['initial_credit'] > 0 ? number_format($row['initial_credit'], 3) : '—' }}
                         </td>
                         <td class="text-end text-dark">
-                            {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 2) : '—' }}
+                            {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end border-end text-dark">
-                            {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 2) : '—' }}
+                            {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-bold text-dark">
-                            {{ $row['ending_debit'] > 0 ? number_format($row['ending_debit'], 2) : '—' }}
+                            {{ $row['ending_debit'] > 0 ? number_format($row['ending_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-bold text-dark">
-                            {{ $row['ending_credit'] > 0 ? number_format($row['ending_credit'], 2) : '—' }}
+                            {{ $row['ending_credit'] > 0 ? number_format($row['ending_credit'], 3) : '—' }}
                         </td>
                     </tr>
                 @empty
@@ -275,27 +275,27 @@
                                 @if($summary['is_balanced'])
                                     <span class="text-success font-11">✔ {{ __('Balanced') }}</span>
                                 @else
-                                    <span class="text-danger font-11">⚠ {{ __('Difference:') }} {{ number_format(abs($summary['ending_debit'] - $summary['ending_credit']), 2) }}</span>
+                                    <span class="text-danger font-11">⚠ {{ __('Difference:') }} {{ number_format(abs($summary['ending_debit'] - $summary['ending_credit']), 3) }}</span>
                                 @endif
                             </div>
                         </td>
                         <td class="text-end border-start py-3 text-dark text-nowrap">
-                            {{ number_format($summary['initial_debit'], 2) }}
+                            {{ number_format($summary['initial_debit'], 3) }}
                         </td>
                         <td class="text-end border-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['initial_credit'], 2) }}
+                            {{ number_format($summary['initial_credit'], 3) }}
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['period_debit'], 2) }}
+                            {{ number_format($summary['period_debit'], 3) }}
                         </td>
                         <td class="text-end border-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['period_credit'], 2) }}
+                            {{ number_format($summary['period_credit'], 3) }}
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['ending_debit'], 2) }}
+                            {{ number_format($summary['ending_debit'], 3) }}
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['ending_credit'], 2) }}
+                            {{ number_format($summary['ending_credit'], 3) }}
                         </td>
                     </tr>
                 </tfoot>

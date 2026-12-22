@@ -79,10 +79,10 @@
     @php
         $cards = [
             ['label' => __('Installments'), 'value' => number_format($summary['lines_count']), 'class' => 'primary'],
-            ['label' => __('Total Depreciation'), 'value' => number_format($summary['total_amount'], 2), 'class' => 'info'],
-            ['label' => __('Posted'), 'value' => number_format($summary['posted_amount'], 2), 'class' => 'success'],
-            ['label' => __('Pending'), 'value' => number_format($summary['pending_amount'], 2), 'class' => 'warning'],
-            ['label' => __('Draft'), 'value' => number_format($summary['draft_amount'], 2), 'class' => 'secondary'],
+            ['label' => __('Total Depreciation'), 'value' => number_format($summary['total_amount'], 3), 'class' => 'info'],
+            ['label' => __('Posted'), 'value' => number_format($summary['posted_amount'], 3), 'class' => 'success'],
+            ['label' => __('Pending'), 'value' => number_format($summary['pending_amount'], 3), 'class' => 'warning'],
+            ['label' => __('Draft'), 'value' => number_format($summary['draft_amount'], 3), 'class' => 'secondary'],
         ];
     @endphp
     @foreach($cards as $card)
@@ -122,9 +122,9 @@
                         <td class="fw-semibold">{{ $row['asset_code'] }}</td>
                         <td>{{ $row['asset_name'] }}</td>
                         <td class="text-center">{{ $row['period_number'] }} / {{ $row['total_periods'] }}</td>
-                        <td class="text-end">{{ number_format($row['amount'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['accumulated_after'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['net_book_value_after'], 2) }}</td>
+                        <td class="text-end">{{ number_format($row['amount'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['accumulated_after'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['net_book_value_after'], 3) }}</td>
                         <td>
                             <span class="badge bg-label-{{ $row['status'] === 'posted' ? 'success' : ($row['status'] === 'draft' ? 'info' : 'warning') }}">
                                 {{ __(ucfirst($row['status'])) }}
@@ -139,7 +139,7 @@
             <tfoot>
                 <tr class="fw-bold">
                     <td colspan="5">{{ __('Total') }}</td>
-                    <td class="text-end">{{ number_format($summary['total_amount'], 2) }}</td>
+                    <td class="text-end">{{ number_format($summary['total_amount'], 3) }}</td>
                     <td colspan="4"></td>
                 </tr>
             </tfoot>

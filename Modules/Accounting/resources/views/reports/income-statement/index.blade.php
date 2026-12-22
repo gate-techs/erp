@@ -239,13 +239,13 @@
                             @endif
                         </td>
                         <td class="text-end text-muted">
-                            {{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '—' }}
+                            {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : '—' }}
                         </td>
                         <td class="text-end text-muted">
-                            {{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '—' }}
+                            {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-semibold">
-                            {{ number_format($row['amount'], 2) }}
+                            {{ number_format($row['amount'], 3) }}
                         </td>
                         <td class="text-end text-muted">
                             {{ $row['percentage'] }}%
@@ -264,7 +264,7 @@
                     <td class="ps-4">{{ __('Total Revenues') }}</td>
                     <td class="text-end text-muted">—</td>
                     <td class="text-end text-muted">—</td>
-                    <td class="text-end">{{ number_format($summary['total_revenues'], 2) }}</td>
+                    <td class="text-end">{{ number_format($summary['total_revenues'], 3) }}</td>
                     <td class="text-end">100.00%</td>
                 </tr>
 
@@ -297,13 +297,13 @@
                             @endif
                         </td>
                         <td class="text-end text-muted">
-                            {{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '—' }}
+                            {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : '—' }}
                         </td>
                         <td class="text-end text-muted">
-                            {{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '—' }}
+                            {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-semibold">
-                            {{ number_format($row['amount'], 2) }}
+                            {{ number_format($row['amount'], 3) }}
                         </td>
                         <td class="text-end text-muted">
                             {{ $row['percentage'] }}%
@@ -322,7 +322,7 @@
                     <td class="ps-4">{{ __('Total Expenses') }}</td>
                     <td class="text-end text-muted">—</td>
                     <td class="text-end text-muted">—</td>
-                    <td class="text-end">{{ number_format($summary['total_expenses'], 2) }}</td>
+                    <td class="text-end">{{ number_format($summary['total_expenses'], 3) }}</td>
                     <td class="text-end">
                         @if($summary['total_revenues'] > 0)
                             {{ round(($summary['total_expenses'] / $summary['total_revenues']) * 100, 2) }}%
@@ -341,7 +341,7 @@
                     <td class="text-end py-3 text-muted">—</td>
                     <td class="text-end py-3 text-muted">—</td>
                     <td class="text-end py-3 text-dark">
-                        {{ number_format($summary['net_profit'], 2) }}
+                        {{ number_format($summary['net_profit'], 3) }}
                     </td>
                     <td class="text-end py-3 text-dark">
                         {{ $summary['profit_margin'] }}%

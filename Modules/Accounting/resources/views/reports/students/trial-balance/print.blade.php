@@ -10,7 +10,7 @@
         <span>•</span>
         <span><strong>{{ __('عدد الطلاب:') }}</strong> {{ $summary['students_count'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('صافي المستحق:') }}</strong> {{ number_format($summary['net_receivable'], 2) }}</span>
+        <span><strong>{{ __('صافي المستحق:') }}</strong> {{ number_format($summary['net_receivable'], 3) }}</span>
         <span>•</span>
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
@@ -51,22 +51,22 @@
                         @endif
                     </td>
                     <td style="text-align: end;">
-                        {{ $row['opening_debit'] > 0 ? number_format($row['opening_debit'], 2) : '—' }}
+                        {{ $row['opening_debit'] > 0 ? number_format($row['opening_debit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; border-inline-end: 1px solid #e2e8f0;">
-                        {{ $row['opening_credit'] > 0 ? number_format($row['opening_credit'], 2) : '—' }}
+                        {{ $row['opening_credit'] > 0 ? number_format($row['opening_credit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end;">
-                        {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 2) : '—' }}
+                        {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; border-inline-end: 1px solid #e2e8f0;">
-                        {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 2) : '—' }}
+                        {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; font-weight: 600;">
-                        {{ $row['closing_debit'] > 0 ? number_format($row['closing_debit'], 2) : '—' }}
+                        {{ $row['closing_debit'] > 0 ? number_format($row['closing_debit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; font-weight: 600;">
-                        {{ $row['closing_credit'] > 0 ? number_format($row['closing_credit'], 2) : '—' }}
+                        {{ $row['closing_credit'] > 0 ? number_format($row['closing_credit'], 3) : '—' }}
                     </td>
                 </tr>
             @empty
@@ -86,26 +86,26 @@
                         @if(!empty($reconciliation['is_reconciled']))
                             <span style="color: #166534; font-size: 9.5px; margin-inline-start: 6px;">(✔ {{ __('مطابق للأستاذ العام') }})</span>
                         @elseif(isset($reconciliation['gl_net']))
-                            <span style="color: #991b1b; font-size: 9.5px; margin-inline-start: 6px;">(⚠ {{ __('الأستاذ العام:') }} {{ number_format($reconciliation['gl_net'], 2) }})</span>
+                            <span style="color: #991b1b; font-size: 9.5px; margin-inline-start: 6px;">(⚠ {{ __('الأستاذ العام:') }} {{ number_format($reconciliation['gl_net'], 3) }})</span>
                         @endif
                     </td>
                     <td style="text-align: end; padding: 7px 8px; color: #1e293b;">
-                        {{ number_format($summary['opening_debit'], 2) }}
+                        {{ number_format($summary['opening_debit'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 7px 8px; color: #1e293b; border-inline-end: 1px solid #cbd5e1;">
-                        {{ number_format($summary['opening_credit'], 2) }}
+                        {{ number_format($summary['opening_credit'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 7px 8px; color: #1e293b;">
-                        {{ number_format($summary['period_debit'], 2) }}
+                        {{ number_format($summary['period_debit'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 7px 8px; color: #1e293b; border-inline-end: 1px solid #cbd5e1;">
-                        {{ number_format($summary['period_credit'], 2) }}
+                        {{ number_format($summary['period_credit'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 7px 8px; color: #1e293b;">
-                        {{ number_format($summary['closing_debit'], 2) }}
+                        {{ number_format($summary['closing_debit'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 7px 8px; color: #1e293b;">
-                        {{ number_format($summary['closing_credit'], 2) }}
+                        {{ number_format($summary['closing_credit'], 3) }}
                     </td>
                 </tr>
             </tfoot>

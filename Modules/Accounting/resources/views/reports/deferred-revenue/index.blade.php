@@ -70,9 +70,9 @@
     @php
         $cards = [
             ['label' => __('Rules'), 'value' => number_format($summary['rules_count']), 'class' => 'primary'],
-            ['label' => __('Original Deferred Amount'), 'value' => number_format($summary['original_amount'], 2), 'class' => 'info'],
-            ['label' => __('Recognised Revenue'), 'value' => number_format($summary['recognised_amount'], 2), 'class' => 'success'],
-            ['label' => __('Remaining Deferred Balance'), 'value' => number_format($summary['balance'], 2), 'class' => 'warning'],
+            ['label' => __('Original Deferred Amount'), 'value' => number_format($summary['original_amount'], 3), 'class' => 'info'],
+            ['label' => __('Recognised Revenue'), 'value' => number_format($summary['recognised_amount'], 3), 'class' => 'success'],
+            ['label' => __('Remaining Deferred Balance'), 'value' => number_format($summary['balance'], 3), 'class' => 'warning'],
         ];
     @endphp
     @foreach($cards as $card)
@@ -125,10 +125,10 @@
                         <td class="text-center">{{ $row['installment_months'] }}</td>
                         <td class="text-center">{{ $row['runs_count'] }}</td>
                         <td class="text-center">{{ $row['remaining_months'] }}</td>
-                        <td class="text-end">{{ number_format($row['original_amount'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['recognised_amount'], 2) }}</td>
-                        <td class="text-end fw-semibold">{{ number_format($row['balance'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['next_amount'], 2) }}</td>
+                        <td class="text-end">{{ number_format($row['original_amount'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['recognised_amount'], 3) }}</td>
+                        <td class="text-end fw-semibold">{{ number_format($row['balance'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['next_amount'], 3) }}</td>
                         <td>{{ $row['last_recognized_at'] ?: '—' }}</td>
                         <td>
                             <span class="badge bg-label-{{ $row['is_active'] ? 'success' : 'secondary' }}">{{ $row['is_active'] ? __('Active') : __('Inactive') }}</span>
@@ -141,9 +141,9 @@
             <tfoot>
                 <tr class="fw-bold">
                     <td colspan="6">{{ __('Total') }}</td>
-                    <td class="text-end">{{ number_format($summary['original_amount'], 2) }}</td>
-                    <td class="text-end">{{ number_format($summary['recognised_amount'], 2) }}</td>
-                    <td class="text-end">{{ number_format($summary['balance'], 2) }}</td>
+                    <td class="text-end">{{ number_format($summary['original_amount'], 3) }}</td>
+                    <td class="text-end">{{ number_format($summary['recognised_amount'], 3) }}</td>
+                    <td class="text-end">{{ number_format($summary['balance'], 3) }}</td>
                     <td colspan="3"></td>
                 </tr>
             </tfoot>

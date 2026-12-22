@@ -171,7 +171,7 @@
                         <span>{{ __('Net Income from Operations (Profit / Loss)') }}</span>
                     </td>
                     <td class="text-end">
-                        {{ number_format($operating['net_income'], 2) }}
+                        {{ number_format($operating['net_income'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
                 </tr>
@@ -181,7 +181,7 @@
                         <small class="text-muted d-block ps-3">{{ __('Current and Trade Receivables') }}</small>
                     </td>
                     <td class="text-end">
-                        {{ number_format($operating['change_ar'], 2) }}
+                        {{ number_format($operating['change_ar'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
                 </tr>
@@ -191,7 +191,7 @@
                         <small class="text-muted d-block ps-3">{{ __('Current and Trade Payables') }}</small>
                     </td>
                     <td class="text-end">
-                        {{ number_format($operating['change_ap'], 2) }}
+                        {{ number_format($operating['change_ap'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
                 </tr>
@@ -201,7 +201,7 @@
                     </td>
                     <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 fw-bold">
-                        {{ number_format($operating['subtotal'], 2) }}
+                        {{ number_format($operating['subtotal'], 3) }}
                     </td>
                 </tr>
 
@@ -217,7 +217,7 @@
                         <span>{{ __('Change in Non-Current Assets (Fixed Assets and Projects)') }}</span>
                     </td>
                     <td class="text-end">
-                        {{ number_format($investing['fixed_assets_change'], 2) }}
+                        {{ number_format($investing['fixed_assets_change'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
                 </tr>
@@ -227,7 +227,7 @@
                     </td>
                     <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 fw-bold">
-                        {{ number_format($investing['subtotal'], 2) }}
+                        {{ number_format($investing['subtotal'], 3) }}
                     </td>
                 </tr>
 
@@ -243,7 +243,7 @@
                         <span>{{ __('Change in Equity and Long-Term Liabilities (Loans and Financing)') }}</span>
                     </td>
                     <td class="text-end">
-                        {{ number_format($financing['equity_loans_change'], 2) }}
+                        {{ number_format($financing['equity_loans_change'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
                 </tr>
@@ -253,7 +253,7 @@
                     </td>
                     <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 fw-bold">
-                        {{ number_format($financing['subtotal'], 2) }}
+                        {{ number_format($financing['subtotal'], 3) }}
                     </td>
                 </tr>
 
@@ -265,7 +265,7 @@
                     </td>
                     <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 py-2">
-                        {{ number_format($summary['net_cash_change'], 2) }}
+                        {{ number_format($summary['net_cash_change'], 3) }}
                     </td>
                 </tr>
                 <tr>
@@ -274,7 +274,7 @@
                     </td>
                     <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3">
-                        {{ number_format($summary['beginning_cash'], 2) }}
+                        {{ number_format($summary['beginning_cash'], 3) }}
                     </td>
                 </tr>
                 <tr class="table-light fw-bold border-bottom">
@@ -283,7 +283,7 @@
                     </td>
                     <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 py-2">
-                        {{ number_format($summary['ending_cash'], 2) }}
+                        {{ number_format($summary['ending_cash'], 3) }}
                     </td>
                 </tr>
             </tbody>

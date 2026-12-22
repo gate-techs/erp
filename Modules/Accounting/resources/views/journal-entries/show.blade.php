@@ -160,10 +160,10 @@
                                 @endif
                             </td>
                             <td class="text-end fw-semibold {{ (float) $line->debit > 0 ? 'text-success' : 'text-muted' }}" style="font-variant-numeric: tabular-nums; font-size: 0.875rem;">
-                                {{ (float) $line->debit > 0 ? number_format((float) $line->debit, 2) : '-' }}
+                                {{ (float) $line->debit > 0 ? number_format((float) $line->debit, 3) : '-' }}
                             </td>
                             <td class="text-end fw-semibold {{ (float) $line->credit > 0 ? 'text-danger' : 'text-muted' }}" style="font-variant-numeric: tabular-nums; font-size: 0.875rem;">
-                                {{ (float) $line->credit > 0 ? number_format((float) $line->credit, 2) : '-' }}
+                                {{ (float) $line->credit > 0 ? number_format((float) $line->credit, 3) : '-' }}
                             </td>
                             <td>{{ $line->description }}</td>
                         </tr>
@@ -172,8 +172,8 @@
                 <tfoot class="table-light">
                     <tr>
                         <td colspan="3" class="text-end fw-bold text-muted font-13">{{ __('Total') }} ({{ $entry->currency }}):</td>
-                        <td class="text-end fw-bold text-success" style="font-variant-numeric: tabular-nums; font-size: 0.875rem;">{{ number_format((float) $entry->total_debit, 2) }}</td>
-                        <td class="text-end fw-bold text-danger" style="font-variant-numeric: tabular-nums; font-size: 0.875rem;">{{ number_format((float) $entry->total_credit, 2) }}</td>
+                        <td class="text-end fw-bold text-success" style="font-variant-numeric: tabular-nums; font-size: 0.875rem;">{{ number_format((float) $entry->total_debit, 3) }}</td>
+                        <td class="text-end fw-bold text-danger" style="font-variant-numeric: tabular-nums; font-size: 0.875rem;">{{ number_format((float) $entry->total_credit, 3) }}</td>
                         <td></td>
                     </tr>
                 </tfoot>

@@ -13,6 +13,35 @@ class StoreJournalEntryRequest extends FormRequest
         return true;
     }
 
+    /**
+     * Each line fills either debit or credit; treat the empty side as 0
+     * (empty strings become null and would fail the numeric rule).
+     */
+    protected function prepareForValidation(): void
+    {
+        $lines = $this->input('lines');
+
+        if (! is_array($lines)) {
+            return;
+        }
+
+        foreach ($lines as $i => $line) {
+            if (! is_array($line)) {
+                continue;
+            }
+            foreach (['debit', 'credit'] as $side) {
+                $value = $line[$side] ?? null;
+                if ($value === null || $value === '') {
+                    $lines[$i][$side] = 0;
+                } elseif (is_string($value)) {
+                    $lines[$i][$side] = str_replace([',', ' '], '', $value);
+                }
+            }
+        }
+
+        $this->merge(['lines' => $lines]);
+    }
+
     public function rules(): array
     {
         return [
@@ -35,8 +64,8 @@ class StoreJournalEntryRequest extends FormRequest
             'lines.*.partner_type' => ['nullable', 'string', 'max:100'],
             'lines.*.partner_name' => ['nullable', 'string', 'max:255'],
             'lines.*.description' => ['nullable', 'string', 'max:500'],
-            'lines.*.debit' => ['required_without:lines.*.credit', 'numeric', 'min:0'],
-            'lines.*.credit' => ['required_without:lines.*.debit', 'numeric', 'min:0'],
+            'lines.*.debit' => ['nullable', 'numeric', 'min:0'],
+            'lines.*.credit' => ['nullable', 'numeric', 'min:0'],
             'lines.*.currency' => ['nullable', 'string', 'max:10'],
             'lines.*.amount_currency' => ['nullable', 'numeric'],
 

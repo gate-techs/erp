@@ -171,9 +171,9 @@ class FinancialReportService
                         $move->journalEntry?->entry_number ?? '',
                         $move->journalEntry?->journal?->name ?? '',
                         $move->description ?: ($move->journalEntry?->description ?? ''),
-                        $move->debit > 0 ? number_format($move->debit, 2, '.', '') : '',
-                        $move->credit > 0 ? number_format($move->credit, 2, '.', '') : '',
-                        number_format($move->running_balance, 2, '.', ''),
+                        $move->debit > 0 ? number_format($move->debit, 3, '.', '') : '',
+                        $move->credit > 0 ? number_format($move->credit, 3, '.', '') : '',
+                        number_format($move->running_balance, 3, '.', ''),
                     ]);
                 }
 
@@ -202,8 +202,8 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['period_debit'], 2, '.', ''),
-                number_format($summary['period_credit'], 2, '.', ''),
+                number_format($summary['period_debit'], 3, '.', ''),
+                number_format($summary['period_credit'], 3, '.', ''),
                 '',
             ]);
 
@@ -310,12 +310,12 @@ class FinancialReportService
                 fputcsv($handle, [
                     $acc->code,
                     $acc->name,
-                    $r['initial_debit'] > 0 ? number_format($r['initial_debit'], 2, '.', '') : '',
-                    $r['initial_credit'] > 0 ? number_format($r['initial_credit'], 2, '.', '') : '',
-                    $r['period_debit'] > 0 ? number_format($r['period_debit'], 2, '.', '') : '',
-                    $r['period_credit'] > 0 ? number_format($r['period_credit'], 2, '.', '') : '',
-                    $r['ending_debit'] > 0 ? number_format($r['ending_debit'], 2, '.', '') : '',
-                    $r['ending_credit'] > 0 ? number_format($r['ending_credit'], 2, '.', '') : '',
+                    $r['initial_debit'] > 0 ? number_format($r['initial_debit'], 3, '.', '') : '',
+                    $r['initial_credit'] > 0 ? number_format($r['initial_credit'], 3, '.', '') : '',
+                    $r['period_debit'] > 0 ? number_format($r['period_debit'], 3, '.', '') : '',
+                    $r['period_credit'] > 0 ? number_format($r['period_credit'], 3, '.', '') : '',
+                    $r['ending_debit'] > 0 ? number_format($r['ending_debit'], 3, '.', '') : '',
+                    $r['ending_credit'] > 0 ? number_format($r['ending_credit'], 3, '.', '') : '',
                 ]);
             }
 
@@ -323,12 +323,12 @@ class FinancialReportService
             fputcsv($handle, [
                 __('Grand Total'),
                 '',
-                number_format($summary['initial_debit'], 2, '.', ''),
-                number_format($summary['initial_credit'], 2, '.', ''),
-                number_format($summary['period_debit'], 2, '.', ''),
-                number_format($summary['period_credit'], 2, '.', ''),
-                number_format($summary['ending_debit'], 2, '.', ''),
-                number_format($summary['ending_credit'], 2, '.', ''),
+                number_format($summary['initial_debit'], 3, '.', ''),
+                number_format($summary['initial_credit'], 3, '.', ''),
+                number_format($summary['period_debit'], 3, '.', ''),
+                number_format($summary['period_credit'], 3, '.', ''),
+                number_format($summary['ending_debit'], 3, '.', ''),
+                number_format($summary['ending_credit'], 3, '.', ''),
             ]);
 
             fclose($handle);
@@ -434,9 +434,9 @@ class FinancialReportService
                 fputcsv($handle, [
                     $acc->code,
                     $acc->name,
-                    $r['debit'] > 0 ? number_format($r['debit'], 2, '.', '') : '',
-                    $r['credit'] > 0 ? number_format($r['credit'], 2, '.', '') : '',
-                    number_format($r['amount'], 2, '.', ''),
+                    $r['debit'] > 0 ? number_format($r['debit'], 3, '.', '') : '',
+                    $r['credit'] > 0 ? number_format($r['credit'], 3, '.', '') : '',
+                    number_format($r['amount'], 3, '.', ''),
                     $r['percentage'] . '%',
                 ]);
             }
@@ -446,7 +446,7 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['total_revenues'], 2, '.', ''),
+                number_format($summary['total_revenues'], 3, '.', ''),
                 '100.00%',
             ]);
 
@@ -468,9 +468,9 @@ class FinancialReportService
                 fputcsv($handle, [
                     $acc->code,
                     $acc->name,
-                    $e['debit'] > 0 ? number_format($e['debit'], 2, '.', '') : '',
-                    $e['credit'] > 0 ? number_format($e['credit'], 2, '.', '') : '',
-                    number_format($e['amount'], 2, '.', ''),
+                    $e['debit'] > 0 ? number_format($e['debit'], 3, '.', '') : '',
+                    $e['credit'] > 0 ? number_format($e['credit'], 3, '.', '') : '',
+                    number_format($e['amount'], 3, '.', ''),
                     $e['percentage'] . '%',
                 ]);
             }
@@ -480,7 +480,7 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['total_expenses'], 2, '.', ''),
+                number_format($summary['total_expenses'], 3, '.', ''),
                 '',
             ]);
 
@@ -492,7 +492,7 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['net_profit'], 2, '.', ''),
+                number_format($summary['net_profit'], 3, '.', ''),
                 $summary['profit_margin'] . '%',
             ]);
 
@@ -600,9 +600,9 @@ class FinancialReportService
                 fputcsv($handle, [
                     $acc->code,
                     $acc->name,
-                    $r['debit'] > 0 ? number_format($r['debit'], 2, '.', '') : '',
-                    $r['credit'] > 0 ? number_format($r['credit'], 2, '.', '') : '',
-                    number_format($r['balance'], 2, '.', ''),
+                    $r['debit'] > 0 ? number_format($r['debit'], 3, '.', '') : '',
+                    $r['credit'] > 0 ? number_format($r['credit'], 3, '.', '') : '',
+                    number_format($r['balance'], 3, '.', ''),
                     $r['percentage'] . '%',
                 ]);
             }
@@ -612,7 +612,7 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['total_assets'], 2, '.', ''),
+                number_format($summary['total_assets'], 3, '.', ''),
                 '100.00%',
             ]);
 
@@ -634,9 +634,9 @@ class FinancialReportService
                 fputcsv($handle, [
                     $acc->code,
                     $acc->name,
-                    $r['debit'] > 0 ? number_format($r['debit'], 2, '.', '') : '',
-                    $r['credit'] > 0 ? number_format($r['credit'], 2, '.', '') : '',
-                    number_format($r['balance'], 2, '.', ''),
+                    $r['debit'] > 0 ? number_format($r['debit'], 3, '.', '') : '',
+                    $r['credit'] > 0 ? number_format($r['credit'], 3, '.', '') : '',
+                    number_format($r['balance'], 3, '.', ''),
                     $r['percentage'] . '%',
                 ]);
             }
@@ -646,7 +646,7 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['total_liabilities'], 2, '.', ''),
+                number_format($summary['total_liabilities'], 3, '.', ''),
                 '',
             ]);
 
@@ -668,9 +668,9 @@ class FinancialReportService
                 fputcsv($handle, [
                     $acc->code,
                     $acc->name,
-                    $r['debit'] > 0 ? number_format($r['debit'], 2, '.', '') : '',
-                    $r['credit'] > 0 ? number_format($r['credit'], 2, '.', '') : '',
-                    number_format($r['balance'], 2, '.', ''),
+                    $r['debit'] > 0 ? number_format($r['debit'], 3, '.', '') : '',
+                    $r['credit'] > 0 ? number_format($r['credit'], 3, '.', '') : '',
+                    number_format($r['balance'], 3, '.', ''),
                     $r['percentage'] . '%',
                 ]);
             }
@@ -681,7 +681,7 @@ class FinancialReportService
                 __('Current Period Net Profit / (Loss)'),
                 '',
                 '',
-                number_format($summary['current_period_profit'], 2, '.', ''),
+                number_format($summary['current_period_profit'], 3, '.', ''),
                 '',
             ]);
 
@@ -690,7 +690,7 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['total_equity'], 2, '.', ''),
+                number_format($summary['total_equity'], 3, '.', ''),
                 '',
             ]);
 
@@ -702,7 +702,7 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['total_liabilities_equity'], 2, '.', ''),
+                number_format($summary['total_liabilities_equity'], 3, '.', ''),
                 $summary['is_balanced'] ? __('Balanced ✔') : __('Difference:') . ' ' . $summary['difference'],
             ]);
 
@@ -795,7 +795,7 @@ class FinancialReportService
             if ($account) {
                 fputcsv($handle, [__('Account:'), $account->code . ' - ' . $account->name]);
             }
-            fputcsv($handle, [__('Opening Balance:'), number_format($summary['initial_balance'], 2, '.', '')]);
+            fputcsv($handle, [__('Opening Balance:'), number_format($summary['initial_balance'], 3, '.', '')]);
             fputcsv($handle, []);
 
             fputcsv($handle, [
@@ -816,9 +816,9 @@ class FinancialReportService
                     $line['journal_name'],
                     $line['description'],
                     $line['reference'],
-                    $line['debit'] > 0 ? number_format($line['debit'], 2, '.', '') : '',
-                    $line['credit'] > 0 ? number_format($line['credit'], 2, '.', '') : '',
-                    number_format($line['running_balance'], 2, '.', ''),
+                    $line['debit'] > 0 ? number_format($line['debit'], 3, '.', '') : '',
+                    $line['credit'] > 0 ? number_format($line['credit'], 3, '.', '') : '',
+                    number_format($line['running_balance'], 3, '.', ''),
                 ]);
             }
 
@@ -829,9 +829,9 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['total_debit'], 2, '.', ''),
-                number_format($summary['total_credit'], 2, '.', ''),
-                number_format($summary['ending_balance'], 2, '.', ''),
+                number_format($summary['total_debit'], 3, '.', ''),
+                number_format($summary['total_credit'], 3, '.', ''),
+                number_format($summary['ending_balance'], 3, '.', ''),
             ]);
 
             fclose($handle);
@@ -925,28 +925,28 @@ class FinancialReportService
 
             // Operating
             fputcsv($handle, [__('1. Operating Activities')]);
-            fputcsv($handle, [__('Net Income from Operations'), number_format($op['net_income'], 2, '.', '')]);
-            fputcsv($handle, [__('Change in Accounts Receivable'), number_format($op['change_ar'], 2, '.', '')]);
-            fputcsv($handle, [__('Change in Accounts Payable'), number_format($op['change_ap'], 2, '.', '')]);
-            fputcsv($handle, [__('Net Cash Flows from Operating Activities'), number_format($op['subtotal'], 2, '.', '')]);
+            fputcsv($handle, [__('Net Income from Operations'), number_format($op['net_income'], 3, '.', '')]);
+            fputcsv($handle, [__('Change in Accounts Receivable'), number_format($op['change_ar'], 3, '.', '')]);
+            fputcsv($handle, [__('Change in Accounts Payable'), number_format($op['change_ap'], 3, '.', '')]);
+            fputcsv($handle, [__('Net Cash Flows from Operating Activities'), number_format($op['subtotal'], 3, '.', '')]);
             fputcsv($handle, []);
 
             // Investing
             fputcsv($handle, [__('2. Investing Activities')]);
-            fputcsv($handle, [__('Change in Non-Current (Fixed) Assets'), number_format($inv['fixed_assets_change'], 2, '.', '')]);
-            fputcsv($handle, [__('Net Cash Flows from Investing Activities'), number_format($inv['subtotal'], 2, '.', '')]);
+            fputcsv($handle, [__('Change in Non-Current (Fixed) Assets'), number_format($inv['fixed_assets_change'], 3, '.', '')]);
+            fputcsv($handle, [__('Net Cash Flows from Investing Activities'), number_format($inv['subtotal'], 3, '.', '')]);
             fputcsv($handle, []);
 
             // Financing
             fputcsv($handle, [__('3. Financing Activities')]);
-            fputcsv($handle, [__('Change in Equity and Financing'), number_format($fin['equity_loans_change'], 2, '.', '')]);
-            fputcsv($handle, [__('Net Cash Flows from Financing Activities'), number_format($fin['subtotal'], 2, '.', '')]);
+            fputcsv($handle, [__('Change in Equity and Financing'), number_format($fin['equity_loans_change'], 3, '.', '')]);
+            fputcsv($handle, [__('Net Cash Flows from Financing Activities'), number_format($fin['subtotal'], 3, '.', '')]);
             fputcsv($handle, []);
 
             // Summary
-            fputcsv($handle, [__('Beginning Cash Balance'), number_format($sum['beginning_cash'], 2, '.', '')]);
-            fputcsv($handle, [__('Net Change in Cash'), number_format($sum['net_cash_change'], 2, '.', '')]);
-            fputcsv($handle, [__('Ending Cash Balance'), number_format($sum['ending_cash'], 2, '.', '')]);
+            fputcsv($handle, [__('Beginning Cash Balance'), number_format($sum['beginning_cash'], 3, '.', '')]);
+            fputcsv($handle, [__('Net Change in Cash'), number_format($sum['net_cash_change'], 3, '.', '')]);
+            fputcsv($handle, [__('Ending Cash Balance'), number_format($sum['ending_cash'], 3, '.', '')]);
 
             fclose($handle);
         }, 200, $headers);
@@ -1049,9 +1049,9 @@ class FinancialReportService
                 fputcsv($handle, [
                     $cc ? $cc->code : '—',
                     $cc ? $cc->name : __('Unassigned to Cost Center'),
-                    number_format($r['revenues'], 2, '.', ''),
-                    number_format($r['expenses'], 2, '.', ''),
-                    number_format($r['net_profit'], 2, '.', ''),
+                    number_format($r['revenues'], 3, '.', ''),
+                    number_format($r['expenses'], 3, '.', ''),
+                    number_format($r['net_profit'], 3, '.', ''),
                     $r['profit_margin'] . '%',
                 ]);
             }
@@ -1060,9 +1060,9 @@ class FinancialReportService
             fputcsv($handle, [
                 __('Grand Total'),
                 '',
-                number_format($summary['total_revenues'], 2, '.', ''),
-                number_format($summary['total_expenses'], 2, '.', ''),
-                number_format($summary['net_profit'], 2, '.', ''),
+                number_format($summary['total_revenues'], 3, '.', ''),
+                number_format($summary['total_expenses'], 3, '.', ''),
+                number_format($summary['net_profit'], 3, '.', ''),
                 $summary['profit_margin'] . '%',
             ]);
 
@@ -1174,8 +1174,8 @@ class FinancialReportService
                             $line->account?->name,
                             $line->description ?: $entry->narration,
                             $line->costCenter?->name,
-                            number_format((float) $line->debit, 2, '.', ''),
-                            number_format((float) $line->credit, 2, '.', ''),
+                            number_format((float) $line->debit, 3, '.', ''),
+                            number_format((float) $line->credit, 3, '.', ''),
                             $entry->status?->label(),
                         ]);
                     }
@@ -1189,8 +1189,8 @@ class FinancialReportService
                     '',
                     '',
                     '',
-                    number_format($group['total_debit'], 2, '.', ''),
-                    number_format($group['total_credit'], 2, '.', ''),
+                    number_format($group['total_debit'], 3, '.', ''),
+                    number_format($group['total_credit'], 3, '.', ''),
                     '',
                 ]);
             }
@@ -1204,8 +1204,8 @@ class FinancialReportService
                 '',
                 '',
                 '',
-                number_format($summary['total_debit'], 2, '.', ''),
-                number_format($summary['total_credit'], 2, '.', ''),
+                number_format($summary['total_debit'], 3, '.', ''),
+                number_format($summary['total_credit'], 3, '.', ''),
                 '',
             ]);
 

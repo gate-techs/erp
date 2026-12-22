@@ -272,10 +272,10 @@
                     <tr>
                         <td colspan="3" class="text-end totals-label">{{ __('Totals') }}:</td>
                         <td class="text-end">
-                            <span class="total-amount-display text-success" id="totalDebitDisplay">{{ number_format((float) $entry->total_debit, 2) }}</span>
+                            <span class="total-amount-display text-success" id="totalDebitDisplay">{{ number_format((float) $entry->total_debit, 3) }}</span>
                         </td>
                         <td class="text-end">
-                            <span class="total-amount-display text-danger" id="totalCreditDisplay">{{ number_format((float) $entry->total_credit, 2) }}</span>
+                            <span class="total-amount-display text-danger" id="totalCreditDisplay">{{ number_format((float) $entry->total_credit, 3) }}</span>
                         </td>
                         <td colspan="2"></td>
                     </tr>
@@ -326,7 +326,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const existingLines = @json($entry->lines);
 
     function formatNumber(num) {
-        return Number(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return Number(num).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     }
 
     function formatAccountOption(account) {
@@ -339,8 +339,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const selectedAccountId = lineData ? lineData.account_id : '';
         const selectedCcId = lineData ? lineData.cost_center_id : '';
         const desc = lineData ? (lineData.description || '') : ($('#narration').val() || '');
-        const debitVal = lineData && parseFloat(lineData.debit) > 0 ? parseFloat(lineData.debit).toFixed(2) : '';
-        const creditVal = lineData && parseFloat(lineData.credit) > 0 ? parseFloat(lineData.credit).toFixed(2) : '';
+        const debitVal = lineData && parseFloat(lineData.debit) > 0 ? parseFloat(lineData.debit).toFixed(3) : '';
+        const creditVal = lineData && parseFloat(lineData.credit) > 0 ? parseFloat(lineData.credit).toFixed(3) : '';
 
         let accountsOptions = '<option value="">' + "{{ __('Select Account') }}" + '</option>';
         accountsData.forEach(function (acc) {
@@ -373,10 +373,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     </select>
                 </td>
                 <td>
-                    <input type="number" step="0.01" min="0" name="lines[${lineIndex}][debit]" class="form-control form-control-sm text-end line-debit" value="${debitVal}" placeholder="0.00">
+                    <input type="number" step="0.001" min="0" name="lines[${lineIndex}][debit]" class="form-control form-control-sm text-end line-debit" value="${debitVal}" placeholder="0.000">
                 </td>
                 <td>
-                    <input type="number" step="0.01" min="0" name="lines[${lineIndex}][credit]" class="form-control form-control-sm text-end line-credit" value="${creditVal}" placeholder="0.00">
+                    <input type="number" step="0.001" min="0" name="lines[${lineIndex}][credit]" class="form-control form-control-sm text-end line-credit" value="${creditVal}" placeholder="0.000">
                 </td>
                 <td>
                     <input type="text" name="lines[${lineIndex}][description]" class="form-control form-control-sm line-desc" value="${desc}" placeholder="{{ __('Description') }}">
@@ -464,9 +464,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let autoDebit = '', autoCredit = '';
         if (totalDebit > totalCredit) {
-            autoCredit = (totalDebit - totalCredit).toFixed(2);
+            autoCredit = (totalDebit - totalCredit).toFixed(3);
         } else if (totalCredit > totalDebit) {
-            autoDebit = (totalCredit - totalDebit).toFixed(2);
+            autoDebit = (totalCredit - totalDebit).toFixed(3);
         }
 
         createLineRow({ debit: autoDebit, credit: autoCredit });

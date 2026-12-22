@@ -181,42 +181,43 @@
             <tbody>
                 @forelse($rows as $row)
                     @php
-                        $detailUrl = route('accounting.reports.purchases-payables', [
-                            'supplier_id' => $row['supplier_id'],
+                        $detailUrl = $row['supplier_id'] ? route('accounting.reports.suppliers-trial-balance.statement', [
+                            'supplier'    => $row['supplier_id'],
                             'entity_id'   => $filters['entity_id'],
+                            'status'      => $filters['status'],
                             'from_date'   => $filters['from_date'],
                             'to_date'     => $filters['to_date'],
-                        ]);
+                        ]) : null;
                     @endphp
                     <tr>
                         <td class="text-start">
                             @if($row['supplier_id'])
-                                <a href="{{ $detailUrl }}" class="supplier-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض فواتير المورد') }}">
+                                <a href="{{ $detailUrl }}" class="supplier-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض كشف حساب المورد') }}">
                                     <span class="fw-bold text-primary me-1">[{{ $row['code'] }}]</span>
                                     <span>{{ $row['supplier'] }}</span>
                                 </a>
                             @else
                                 <span class="text-dark fw-semibold">{{ $row['supplier'] }}</span>
                             @endif
-                            <small class="text-muted ms-1">({{ $row['invoices_count'] }} {{ __('حركة') }})</small>
+                            <small class="text-muted ms-1">({{ $row['entries_count'] }} {{ __('حركة') }})</small>
                         </td>
                         <td class="text-end border-start text-secondary">
-                            {{ $row['opening_debit'] > 0 ? number_format($row['opening_debit'], 2) : '—' }}
+                            {{ $row['opening_debit'] > 0 ? number_format($row['opening_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end border-end text-secondary">
-                            {{ $row['opening_credit'] > 0 ? number_format($row['opening_credit'], 2) : '—' }}
+                            {{ $row['opening_credit'] > 0 ? number_format($row['opening_credit'], 3) : '—' }}
                         </td>
                         <td class="text-end text-dark">
-                            {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 2) : '—' }}
+                            {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end border-end text-dark">
-                            {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 2) : '—' }}
+                            {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-bold text-dark">
-                            {{ $row['closing_debit'] > 0 ? number_format($row['closing_debit'], 2) : '—' }}
+                            {{ $row['closing_debit'] > 0 ? number_format($row['closing_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-bold text-dark">
-                            {{ $row['closing_credit'] > 0 ? number_format($row['closing_credit'], 2) : '—' }}
+                            {{ $row['closing_credit'] > 0 ? number_format($row['closing_credit'], 3) : '—' }}
                         </td>
                     </tr>
                 @empty
@@ -237,29 +238,29 @@
                                 @if($reconciliation['is_reconciled'])
                                     <span class="text-success font-11">✔ {{ __('مطابق للأستاذ العام') }}</span>
                                 @else
-                                    <span class="text-danger font-11" title="{{ __('الأستاذ العام') }}: {{ number_format($reconciliation['gl_net'], 2) }}">
-                                        ⚠ {{ __('الأستاذ العام:') }} {{ number_format($reconciliation['gl_net'], 2) }} ({{ __('الفرق:') }} {{ number_format($reconciliation['difference'], 2) }})
+                                    <span class="text-danger font-11" title="{{ __('الأستاذ العام') }}: {{ number_format($reconciliation['gl_net'], 3) }}">
+                                        ⚠ {{ __('الأستاذ العام:') }} {{ number_format($reconciliation['gl_net'], 3) }} ({{ __('الفرق:') }} {{ number_format($reconciliation['difference'], 3) }})
                                     </span>
                                 @endif
                             </div>
                         </td>
                         <td class="text-end border-start py-3 text-dark text-nowrap">
-                            {{ number_format($summary['opening_debit'], 2) }}
+                            {{ number_format($summary['opening_debit'], 3) }}
                         </td>
                         <td class="text-end border-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['opening_credit'], 2) }}
+                            {{ number_format($summary['opening_credit'], 3) }}
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['period_debit'], 2) }}
+                            {{ number_format($summary['period_debit'], 3) }}
                         </td>
                         <td class="text-end border-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['period_credit'], 2) }}
+                            {{ number_format($summary['period_credit'], 3) }}
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['closing_debit'], 2) }}
+                            {{ number_format($summary['closing_debit'], 3) }}
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['closing_credit'], 2) }}
+                            {{ number_format($summary['closing_credit'], 3) }}
                         </td>
                     </tr>
                 </tfoot>

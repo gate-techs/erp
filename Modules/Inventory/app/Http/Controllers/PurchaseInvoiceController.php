@@ -105,6 +105,8 @@ class PurchaseInvoiceController extends Controller
         $expenseAccounts = collect();
         $cashAccounts = collect();
         $costCenters = collect();
+        $postingAccounts = collect();
+        $accountDefaults = ['items' => [], 'categories' => [], 'itemCategory' => [], 'warehouses' => [], 'debit' => ['credit' => null, 'cash' => null], 'credit' => ['credit' => null, 'cash' => null]];
 
         if ($selectedEntity) {
             $suppliers = Supplier::where('entity_id', $selectedEntity->id)->active()->orderBy('name')->get();
@@ -131,6 +133,16 @@ class PurchaseInvoiceController extends Controller
                 ->active()
                 ->orderBy('code')
                 ->get();
+
+            // Every posting account can be picked on a line; defaults come from item → category → warehouse → posting rule.
+            $postingAccounts = $accounts;
+            $accountDefaults = array_merge($accountDefaults, $this->service->defaultLineAccounts());
+            $rules = app(\Modules\Accounting\Services\PostingRuleService::class);
+            foreach (['credit' => \Modules\Accounting\Services\PostingRuleService::RULE_PURCHASE_CREDIT, 'cash' => \Modules\Accounting\Services\PostingRuleService::RULE_PURCHASE_CASH] as $type => $key) {
+                $rule = $rules->getRule($selectedEntity->id, $key);
+                $accountDefaults['debit'][$type] = $rule?->debit_account_id;
+                $accountDefaults['credit'][$type] = $rule?->credit_account_id;
+            }
         }
 
         $suggestedNumber = $selectedEntity ? $this->service->generateNextNumber($selectedEntity->id) : 'PUR-' . now()->format('Y') . '-0001';
@@ -144,6 +156,8 @@ class PurchaseInvoiceController extends Controller
             'expenseAccounts',
             'cashAccounts',
             'costCenters',
+            'postingAccounts',
+            'accountDefaults',
             'suggestedNumber'
         ));
     }
@@ -181,9 +195,19 @@ class PurchaseInvoiceController extends Controller
                 'integer',
                 Rule::exists('accounts', 'id')->where(fn ($q) => $q->where('entity_id', $entityId)),
             ],
+            'credit_account_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('accounts', 'id')->where(fn ($q) => $q->where('entity_id', $entityId)),
+            ],
             'discount_amount' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'items' => ['required', 'array', 'min:1'],
+            'items.*.expense_account_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('accounts', 'id')->where(fn ($q) => $q->where('entity_id', $entityId)),
+            ],
             'items.*.item_id' => ['required', 'integer', 'exists:items,id'],
             'items.*.warehouse_id' => ['nullable', 'integer', 'exists:warehouses,id'],
             'items.*.description' => ['nullable', 'string', 'max:255'],
