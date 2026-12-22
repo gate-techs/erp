@@ -20,11 +20,11 @@
         <span>•</span>
         <span><strong>{{ __('Rules:') }}</strong> {{ $summary['rules_count'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('Original Deferred Amount:') }}</strong> {{ number_format($summary['original_amount'], 2) }}</span>
+        <span><strong>{{ __('Original Deferred Amount:') }}</strong> {{ number_format($summary['original_amount'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Recognised Revenue:') }}</strong> {{ number_format($summary['recognised_amount'], 2) }}</span>
+        <span><strong>{{ __('Recognised Revenue:') }}</strong> {{ number_format($summary['recognised_amount'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Remaining Balance:') }}</strong> {{ number_format($summary['balance'], 2) }}</span>
+        <span><strong>{{ __('Remaining Balance:') }}</strong> {{ number_format($summary['balance'], 3) }}</span>
         <span>•</span>
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
@@ -57,10 +57,10 @@
                     <td style="text-align:center;">{{ $row['installment_months'] }}</td>
                     <td style="text-align:center;">{{ $row['runs_count'] }}</td>
                     <td style="text-align:center;">{{ $row['remaining_months'] }}</td>
-                    <td class="num">{{ number_format($row['original_amount'], 2) }}</td>
-                    <td class="num">{{ number_format($row['recognised_amount'], 2) }}</td>
-                    <td class="num">{{ number_format($row['balance'], 2) }}</td>
-                    <td class="num">{{ number_format($row['next_amount'], 2) }}</td>
+                    <td class="num">{{ number_format($row['original_amount'], 3) }}</td>
+                    <td class="num">{{ number_format($row['recognised_amount'], 3) }}</td>
+                    <td class="num">{{ number_format($row['balance'], 3) }}</td>
+                    <td class="num">{{ number_format($row['next_amount'], 3) }}</td>
                     <td style="text-align:center;white-space:nowrap;">{{ $row['last_recognized_at'] ?: '—' }}</td>
                     <td style="text-align:center;">{{ $row['is_active'] ? __('Active') : __('Inactive') }}</td>
                 </tr>
@@ -71,9 +71,9 @@
         <tfoot>
             <tr>
                 <td colspan="6">{{ __('Total') }}</td>
-                <td class="num">{{ number_format($summary['original_amount'], 2) }}</td>
-                <td class="num">{{ number_format($summary['recognised_amount'], 2) }}</td>
-                <td class="num">{{ number_format($summary['balance'], 2) }}</td>
+                <td class="num">{{ number_format($summary['original_amount'], 3) }}</td>
+                <td class="num">{{ number_format($summary['recognised_amount'], 3) }}</td>
+                <td class="num">{{ number_format($summary['balance'], 3) }}</td>
                 <td colspan="3"></td>
             </tr>
         </tfoot>

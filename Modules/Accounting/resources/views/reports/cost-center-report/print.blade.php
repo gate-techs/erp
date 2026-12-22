@@ -47,13 +47,13 @@
                         @endif
                     </td>
                     <td style="text-align: end; padding: 6px 8px;">
-                        {{ $r['revenues'] > 0 ? number_format($r['revenues'], 2) : '—' }}
+                        {{ $r['revenues'] > 0 ? number_format($r['revenues'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 6px 8px;">
-                        {{ $r['expenses'] > 0 ? number_format($r['expenses'], 2) : '—' }}
+                        {{ $r['expenses'] > 0 ? number_format($r['expenses'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 6px 8px; font-weight: 600;">
-                        {{ number_format($r['net_profit'], 2) }}
+                        {{ number_format($r['net_profit'], 3) }}
                     </td>
                     <td style="text-align: center; padding: 6px 8px;">
                         {{ $r['profit_margin'] }}%
@@ -75,13 +75,13 @@
                         {{ __('Grand Total for All Centers') }}
                     </td>
                     <td style="text-align: end; padding: 7px 8px; color: #1e293b;">
-                        {{ number_format($summary['total_revenues'], 2) }}
+                        {{ number_format($summary['total_revenues'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 7px 8px; color: #1e293b;">
-                        {{ number_format($summary['total_expenses'], 2) }}
+                        {{ number_format($summary['total_expenses'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 7px 8px; color: #1e293b;">
-                        {{ number_format($summary['net_profit'], 2) }}
+                        {{ number_format($summary['net_profit'], 3) }}
                     </td>
                     <td style="text-align: center; padding: 7px 8px; color: #1e293b;">
                         {{ $summary['profit_margin'] }}%

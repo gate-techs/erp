@@ -88,17 +88,17 @@
             <div class="card-body py-3">
                 <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                     <span class="text-muted">{{ __('Statement Ending Balance') }}</span>
-                    <span class="fw-bold text-primary fs-6">{{ number_format($reconciliation->statement_balance, 2) }}</span>
+                    <span class="fw-bold text-primary fs-6">{{ number_format($reconciliation->statement_balance, 3) }}</span>
                 </div>
 
                 <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                     <span class="text-muted">{{ __('Book Balance (GL)') }}</span>
-                    <span class="fw-semibold">{{ number_format($reconciliation->book_balance, 2) }}</span>
+                    <span class="fw-semibold">{{ number_format($reconciliation->book_balance, 3) }}</span>
                 </div>
 
                 <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                     <span class="text-muted">{{ __('Reconciled Cleared Total') }}</span>
-                    <span class="fw-bold text-success fs-6">{{ number_format($reconciliation->reconciled_balance, 2) }}</span>
+                    <span class="fw-bold text-success fs-6">{{ number_format($reconciliation->reconciled_balance, 3) }}</span>
                 </div>
 
                 <div class="d-flex align-items-center justify-content-between">
@@ -106,7 +106,7 @@
                     @if(abs((float)$reconciliation->difference) < 0.0001)
                         <span class="badge bg-label-success fs-6"><i class="icon-base bx bx-check-circle me-1"></i> 0.00</span>
                     @else
-                        <span class="badge bg-label-danger fs-6"><i class="icon-base bx bx-error me-1"></i> {{ number_format($reconciliation->difference, 2) }}</span>
+                        <span class="badge bg-label-danger fs-6"><i class="icon-base bx bx-error me-1"></i> {{ number_format($reconciliation->difference, 3) }}</span>
                     @endif
                 </div>
             </div>
@@ -156,10 +156,10 @@
                                     </span>
                                 </td>
                                 <td class="text-end fw-semibold text-success">
-                                    {{ $item->debit > 0 ? number_format($item->debit, 2) : '-' }}
+                                    {{ $item->debit > 0 ? number_format($item->debit, 3) : '-' }}
                                 </td>
                                 <td class="text-end fw-semibold text-danger">
-                                    {{ $item->credit > 0 ? number_format($item->credit, 2) : '-' }}
+                                    {{ $item->credit > 0 ? number_format($item->credit, 3) : '-' }}
                                 </td>
                                 <td class="text-center">
                                     <span class="badge bg-label-success">{{ __('Cleared') }}</span>
@@ -174,8 +174,8 @@
                     <tfoot class="table-light fw-bold">
                         <tr>
                             <td colspan="4" class="text-end">{{ __('Total Cleared') }}:</td>
-                            <td class="text-end text-success">{{ number_format($reconciliation->items->sum('debit'), 2) }}</td>
-                            <td class="text-end text-danger">{{ number_format($reconciliation->items->sum('credit'), 2) }}</td>
+                            <td class="text-end text-success">{{ number_format($reconciliation->items->sum('debit'), 3) }}</td>
+                            <td class="text-end text-danger">{{ number_format($reconciliation->items->sum('credit'), 3) }}</td>
                             <td></td>
                         </tr>
                     </tfoot>

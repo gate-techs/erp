@@ -322,7 +322,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const costCentersData = @json($costCenters);
 
     function formatNumber(num) {
-        return Number(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return Number(num).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     }
 
     function formatAccountOption(account) {
@@ -363,10 +363,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     </select>
                 </td>
                 <td>
-                    <input type="number" step="0.01" min="0" name="lines[${lineIndex}][debit]" class="form-control form-control-sm text-end line-debit" value="${debitVal}" placeholder="0.00">
+                    <input type="number" step="0.001" min="0" name="lines[${lineIndex}][debit]" class="form-control form-control-sm text-end line-debit" value="${debitVal}" placeholder="0.000">
                 </td>
                 <td>
-                    <input type="number" step="0.01" min="0" name="lines[${lineIndex}][credit]" class="form-control form-control-sm text-end line-credit" value="${creditVal}" placeholder="0.00">
+                    <input type="number" step="0.001" min="0" name="lines[${lineIndex}][credit]" class="form-control form-control-sm text-end line-credit" value="${creditVal}" placeholder="0.000">
                 </td>
                 <td>
                     <input type="text" name="lines[${lineIndex}][description]" class="form-control form-control-sm line-desc" value="${currentNarration}" placeholder="{{ __('Description') }}">
@@ -449,9 +449,9 @@ document.addEventListener('DOMContentLoaded', function () {
         // Smart counterpart auto-fill
         let autoDebit = '', autoCredit = '';
         if (totalDebit > totalCredit) {
-            autoCredit = (totalDebit - totalCredit).toFixed(2);
+            autoCredit = (totalDebit - totalCredit).toFixed(3);
         } else if (totalCredit > totalDebit) {
-            autoDebit = (totalCredit - totalDebit).toFixed(2);
+            autoDebit = (totalCredit - totalDebit).toFixed(3);
         }
 
         createLineRow(autoDebit, autoCredit);

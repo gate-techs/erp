@@ -166,7 +166,7 @@ class AccountingDashboardRepository implements AccountingDashboardRepositoryInte
             }
 
             $monthRev = (float) $revQ->selectRaw('COALESCE(SUM(credit - debit), 0) as total')->value('total');
-            $revenueSeries[] = round(max(0, $monthRev), 2);
+            $revenueSeries[] = round(max(0, $monthRev), 3);
 
             // Expense for month
             $expQ = JournalEntryLine::query()
@@ -182,7 +182,7 @@ class AccountingDashboardRepository implements AccountingDashboardRepositoryInte
             }
 
             $monthExp = (float) $expQ->selectRaw('COALESCE(SUM(debit - credit), 0) as total')->value('total');
-            $expenseSeries[] = round(max(0, $monthExp), 2);
+            $expenseSeries[] = round(max(0, $monthExp), 3);
         }
 
         return [
@@ -223,7 +223,7 @@ class AccountingDashboardRepository implements AccountingDashboardRepositoryInte
                 'code'     => $ca->code,
                 'type'     => $ca->type instanceof CashAccountType ? $ca->type->value : (string) $ca->type,
                 'bank_name'=> $ca->bank_name,
-                'balance'  => round($balance, 2),
+                'balance'  => round($balance, 3),
             ];
         }
 
@@ -264,7 +264,7 @@ class AccountingDashboardRepository implements AccountingDashboardRepositoryInte
 
         foreach ($results as $row) {
             $labels[] = $row->account_name;
-            $series[] = round((float) $row->total, 2);
+            $series[] = round((float) $row->total, 3);
         }
 
         return [
@@ -301,7 +301,7 @@ class AccountingDashboardRepository implements AccountingDashboardRepositoryInte
             }
 
             $inVal = (float) $inQ->selectRaw('COALESCE(SUM(journal_entry_lines.debit), 0) as total')->value('total');
-            $inflows[] = round($inVal, 2);
+            $inflows[] = round($inVal, 3);
 
             // Cash & Bank Outflows (Credits)
             $outQ = JournalEntryLine::query()
@@ -316,7 +316,7 @@ class AccountingDashboardRepository implements AccountingDashboardRepositoryInte
             }
 
             $outVal = (float) $outQ->selectRaw('COALESCE(SUM(journal_entry_lines.credit), 0) as total')->value('total');
-            $outflows[] = round($outVal, 2);
+            $outflows[] = round($outVal, 3);
         }
 
         return [
@@ -337,7 +337,7 @@ class AccountingDashboardRepository implements AccountingDashboardRepositoryInte
         foreach ($accounts as $acc) {
             if ($acc['balance'] > 0) {
                 $labels[] = $acc['name'];
-                $series[] = round($acc['balance'], 2);
+                $series[] = round($acc['balance'], 3);
             }
         }
 

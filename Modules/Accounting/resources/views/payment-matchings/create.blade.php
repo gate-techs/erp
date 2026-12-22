@@ -185,7 +185,7 @@
         <!-- Amount Input -->
         <div class="border-start ps-3" style="min-width: 180px;">
             <label class="text-muted small d-block mb-0">{{ __('Amount to Match') }}:</label>
-            <input type="number" step="0.0001" min="0.0001" id="matchAmountInput" class="form-control form-control-sm fw-bold text-success financial-num mt-1" placeholder="0.00">
+            <input type="number" step="0.0001" min="0.0001" id="matchAmountInput" class="form-control form-control-sm fw-bold text-success financial-num mt-1" placeholder="0.000">
         </div>
         <!-- Notes Input -->
         <div class="border-start ps-3 d-none d-xl-block" style="min-width: 220px;">
@@ -321,7 +321,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             </a>
                         </td>
                         <td><span class="text-truncate d-inline-block font-12" style="max-width: 320px;">${line.description || '-'}</span></td>
-                        <td class="text-end fw-bold text-success font-monospace">${line.remaining_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                        <td class="text-end fw-bold text-success font-monospace">${line.remaining_amount.toLocaleString(undefined, { minimumFractionDigits: 3 })}</td>
                     </tr>
                 `);
                 debitsTbody.append(tr);
@@ -357,7 +357,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             </a>
                         </td>
                         <td><span class="text-truncate d-inline-block font-12" style="max-width: 320px;">${line.description || '-'}</span></td>
-                        <td class="text-end fw-bold text-primary font-monospace">${line.remaining_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                        <td class="text-end fw-bold text-primary font-monospace">${line.remaining_amount.toLocaleString(undefined, { minimumFractionDigits: 3 })}</td>
                     </tr>
                 `);
                 creditsTbody.append(tr);
@@ -396,20 +396,20 @@ document.addEventListener('DOMContentLoaded', function () {
     function autoCalculateAmount() {
         if (selectedDebit && selectedCredit) {
             const recommended = Math.min(selectedDebit.remaining_amount, selectedCredit.remaining_amount);
-            $('#matchAmountInput').val(recommended.toFixed(2));
+            $('#matchAmountInput').val(recommended.toFixed(3));
         }
         updateBottomBar();
     }
 
     function updateBottomBar() {
         if (selectedDebit) {
-            $('#barSelectedDebitText').html(`<i class="bx bx-check-circle me-1"></i> ${selectedDebit.entry_number} (${selectedDebit.remaining_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })})`);
+            $('#barSelectedDebitText').html(`<i class="bx bx-check-circle me-1"></i> ${selectedDebit.entry_number} (${selectedDebit.remaining_amount.toLocaleString(undefined, { minimumFractionDigits: 3 })})`);
         } else {
             $('#barSelectedDebitText').text('{{ __("Not Selected") }}');
         }
 
         if (selectedCredit) {
-            $('#barSelectedCreditText').html(`<i class="bx bx-check-circle me-1"></i> ${selectedCredit.entry_number} (${selectedCredit.remaining_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })})`);
+            $('#barSelectedCreditText').html(`<i class="bx bx-check-circle me-1"></i> ${selectedCredit.entry_number} (${selectedCredit.remaining_amount.toLocaleString(undefined, { minimumFractionDigits: 3 })})`);
         } else {
             $('#barSelectedCreditText').text('{{ __("Not Selected") }}');
         }

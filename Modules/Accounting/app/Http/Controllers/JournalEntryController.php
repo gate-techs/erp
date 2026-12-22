@@ -84,8 +84,8 @@ class JournalEntryController extends Controller
                 return '<div class="d-flex flex-column"><span class="fw-semibold text-heading">' . e($name) . '</span><small class="text-muted">' . e($entry->journal?->code) . '</small></div>';
             })
             ->addColumn('entry_date_formatted', fn (JournalEntry $entry) => '<span class="fw-semibold text-heading">' . $entry->entry_date->format('Y-m-d') . '</span>')
-            ->addColumn('total_debit_formatted', fn (JournalEntry $entry) => '<span class="fw-bold text-success font-13" style="font-variant-numeric: tabular-nums;">' . number_format((float) $entry->total_debit, 2) . '</span> <small class="text-muted font-11">' . e($entry->currency) . '</small>')
-            ->addColumn('total_credit_formatted', fn (JournalEntry $entry) => '<span class="fw-bold text-danger font-13" style="font-variant-numeric: tabular-nums;">' . number_format((float) $entry->total_credit, 2) . '</span> <small class="text-muted font-11">' . e($entry->currency) . '</small>')
+            ->addColumn('total_debit_formatted', fn (JournalEntry $entry) => '<span class="fw-bold text-success font-13" style="font-variant-numeric: tabular-nums;">' . number_format((float) $entry->total_debit, 3) . '</span> <small class="text-muted font-11">' . e($entry->currency) . '</small>')
+            ->addColumn('total_credit_formatted', fn (JournalEntry $entry) => '<span class="fw-bold text-danger font-13" style="font-variant-numeric: tabular-nums;">' . number_format((float) $entry->total_credit, 3) . '</span> <small class="text-muted font-11">' . e($entry->currency) . '</small>')
             ->addColumn('status_badge', function (JournalEntry $entry) {
                 return '<span class="badge ' . $entry->status->badgeClass() . ' fw-semibold">' . e($entry->status->label()) . '</span>';
             })

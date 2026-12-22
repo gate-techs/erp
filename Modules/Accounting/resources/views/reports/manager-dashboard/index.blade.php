@@ -7,7 +7,7 @@
     // negative amounts print in parentheses so RTL does not push the minus to the wrong side
     $money = function ($value) {
         $value = (float) $value;
-        return $value < 0 ? '(' . number_format(abs($value), 2) . ')' : number_format($value, 2);
+        return $value < 0 ? '(' . number_format(abs($value), 3) . ')' : number_format($value, 3);
     };
 @endphp
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
@@ -119,14 +119,14 @@
                             <tr>
                                 <td class="font-monospace small">{{ $row['code'] }}</td>
                                 <td>{{ $row['name'] }}</td>
-                                <td class="text-end">{{ number_format($row['amount'], 2) }}</td>
+                                <td class="text-end">{{ number_format($row['amount'], 3) }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="3" class="text-center text-muted py-4">{{ __('No expenses recorded this month.') }}</td></tr>
                         @endforelse
                     </tbody>
                     <tfoot>
-                        <tr class="fw-bold"><td colspan="2">{{ __('Total') }}</td><td class="text-end">{{ number_format($month['expenses'], 2) }}</td></tr>
+                        <tr class="fw-bold"><td colspan="2">{{ __('Total') }}</td><td class="text-end">{{ number_format($month['expenses'], 3) }}</td></tr>
                     </tfoot>
                 </table>
             </div>
@@ -141,8 +141,8 @@
             <div class="table-responsive">
                 <table class="table table-sm mb-0">
                     <tbody>
-                        <tr><td>{{ __('Revenue this year') }}</td><td class="text-end">{{ number_format($year['revenue'], 2) }}</td></tr>
-                        <tr><td>{{ __('Expenses this year') }}</td><td class="text-end">{{ number_format($year['expenses'], 2) }}</td></tr>
+                        <tr><td>{{ __('Revenue this year') }}</td><td class="text-end">{{ number_format($year['revenue'], 3) }}</td></tr>
+                        <tr><td>{{ __('Expenses this year') }}</td><td class="text-end">{{ number_format($year['expenses'], 3) }}</td></tr>
                         <tr class="fw-bold"><td>{{ __('Net this year') }}</td><td class="text-end">{{ $money($year['net']) }}</td></tr>
                     </tbody>
                 </table>
@@ -155,7 +155,7 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between mb-2">
                     <span>{{ __('Overdue payables') }}</span>
-                    <span class="fw-semibold text-danger">{{ number_format($overdue_payables['amount'], 2) }} ({{ $overdue_payables['count'] }})</span>
+                    <span class="fw-semibold text-danger">{{ number_format($overdue_payables['amount'], 3) }} ({{ $overdue_payables['count'] }})</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
                     <span>{{ __('Net this month') }}</span>

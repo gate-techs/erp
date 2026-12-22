@@ -87,10 +87,10 @@
     @php
         $cards = [
             ['label' => __('Invoices'), 'value' => number_format($summary['invoices_count']), 'class' => 'primary'],
-            ['label' => __('Total Purchases'), 'value' => number_format($summary['total'], 2), 'class' => 'info'],
-            ['label' => __('Paid'), 'value' => number_format($summary['paid'], 2), 'class' => 'success'],
-            ['label' => __('Remaining (Payables)'), 'value' => number_format($summary['remaining'], 2), 'class' => 'warning'],
-            ['label' => __('Overdue'), 'value' => number_format($summary['overdue_remaining'], 2) . ' (' . $summary['overdue_count'] . ')', 'class' => 'danger'],
+            ['label' => __('Total Purchases'), 'value' => number_format($summary['total'], 3), 'class' => 'info'],
+            ['label' => __('Paid'), 'value' => number_format($summary['paid'], 3), 'class' => 'success'],
+            ['label' => __('Remaining (Payables)'), 'value' => number_format($summary['remaining'], 3), 'class' => 'warning'],
+            ['label' => __('Overdue'), 'value' => number_format($summary['overdue_remaining'], 3) . ' (' . $summary['overdue_count'] . ')', 'class' => 'danger'],
         ];
     @endphp
     @foreach($cards as $card)
@@ -135,11 +135,11 @@
                         <td>{{ $row['invoice_date'] }}</td>
                         <td>{{ $row['due_date'] ?: '—' }}</td>
                         <td>{{ $row['payment_type'] === 'cash' ? __('Cash') : __('Credit') }}</td>
-                        <td class="text-end">{{ number_format($row['subtotal'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['discount'], 2) }}</td>
-                        <td class="text-end fw-semibold">{{ number_format($row['total'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['paid'], 2) }}</td>
-                        <td class="text-end {{ $row['remaining'] > 0 ? 'text-danger fw-semibold' : '' }}">{{ number_format($row['remaining'], 2) }}</td>
+                        <td class="text-end">{{ number_format($row['subtotal'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['discount'], 3) }}</td>
+                        <td class="text-end fw-semibold">{{ number_format($row['total'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['paid'], 3) }}</td>
+                        <td class="text-end {{ $row['remaining'] > 0 ? 'text-danger fw-semibold' : '' }}">{{ number_format($row['remaining'], 3) }}</td>
                         <td>
                             <span class="badge bg-label-{{ $row['payment_status'] === 'paid' ? 'success' : ($row['payment_status'] === 'partial' ? 'warning' : 'danger') }}">
                                 {{ $row['payment_status'] === 'paid' ? __('Paid') : ($row['payment_status'] === 'partial' ? __('Partially Paid') : __('Unpaid')) }}
@@ -154,11 +154,11 @@
             <tfoot>
                 <tr class="fw-bold">
                     <td colspan="6">{{ __('Total') }}</td>
-                    <td class="text-end">{{ number_format($summary['subtotal'], 2) }}</td>
-                    <td class="text-end">{{ number_format($summary['discount'], 2) }}</td>
-                    <td class="text-end">{{ number_format($summary['total'], 2) }}</td>
-                    <td class="text-end">{{ number_format($summary['paid'], 2) }}</td>
-                    <td class="text-end">{{ number_format($summary['remaining'], 2) }}</td>
+                    <td class="text-end">{{ number_format($summary['subtotal'], 3) }}</td>
+                    <td class="text-end">{{ number_format($summary['discount'], 3) }}</td>
+                    <td class="text-end">{{ number_format($summary['total'], 3) }}</td>
+                    <td class="text-end">{{ number_format($summary['paid'], 3) }}</td>
+                    <td class="text-end">{{ number_format($summary['remaining'], 3) }}</td>
                     <td colspan="2"></td>
                 </tr>
             </tfoot>
@@ -186,9 +186,9 @@
                         <td class="font-monospace small">{{ $row['code'] ?: '—' }}</td>
                         <td>{{ $row['supplier'] }}</td>
                         <td class="text-center">{{ $row['invoices_count'] }}</td>
-                        <td class="text-end">{{ number_format($row['total'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['paid'], 2) }}</td>
-                        <td class="text-end fw-semibold {{ $row['remaining'] > 0 ? 'text-danger' : '' }}">{{ number_format($row['remaining'], 2) }}</td>
+                        <td class="text-end">{{ number_format($row['total'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['paid'], 3) }}</td>
+                        <td class="text-end fw-semibold {{ $row['remaining'] > 0 ? 'text-danger' : '' }}">{{ number_format($row['remaining'], 3) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="text-center text-muted py-4">{{ __('No supplier activity in this period.') }}</td></tr>

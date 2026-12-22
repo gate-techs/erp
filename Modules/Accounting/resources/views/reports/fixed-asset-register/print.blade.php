@@ -20,11 +20,11 @@
         <span>•</span>
         <span><strong>{{ __('Assets:') }}</strong> {{ $summary['assets_count'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('Total Cost:') }}</strong> {{ number_format($summary['cost'], 2) }}</span>
+        <span><strong>{{ __('Total Cost:') }}</strong> {{ number_format($summary['cost'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Accumulated Depreciation:') }}</strong> {{ number_format($summary['accumulated'], 2) }}</span>
+        <span><strong>{{ __('Accumulated Depreciation:') }}</strong> {{ number_format($summary['accumulated'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Net Book Value:') }}</strong> {{ number_format($summary['net_book_value'], 2) }}</span>
+        <span><strong>{{ __('Net Book Value:') }}</strong> {{ number_format($summary['net_book_value'], 3) }}</span>
         <span>•</span>
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
@@ -55,13 +55,13 @@
                     <td>{{ $row['name'] }}</td>
                     <td style="text-align:center;">{{ $row['status']?->label() }}</td>
                     <td style="text-align:center;white-space:nowrap;">{{ $row['purchase_date'] }}</td>
-                    <td class="num">{{ number_format($row['cost'], 2) }}</td>
-                    <td class="num">{{ number_format($row['salvage_value'], 2) }}</td>
-                    <td class="num">{{ number_format($row['opening_accumulated'], 2) }}</td>
-                    <td class="num">{{ number_format($row['accumulated'], 2) }}</td>
-                    <td class="num">{{ number_format($row['net_book_value'], 2) }}</td>
-                    <td class="num">{{ number_format($row['monthly_depreciation'], 2) }}</td>
-                    <td class="num">{{ number_format($row['pending_due'], 2) }}</td>
+                    <td class="num">{{ number_format($row['cost'], 3) }}</td>
+                    <td class="num">{{ number_format($row['salvage_value'], 3) }}</td>
+                    <td class="num">{{ number_format($row['opening_accumulated'], 3) }}</td>
+                    <td class="num">{{ number_format($row['accumulated'], 3) }}</td>
+                    <td class="num">{{ number_format($row['net_book_value'], 3) }}</td>
+                    <td class="num">{{ number_format($row['monthly_depreciation'], 3) }}</td>
+                    <td class="num">{{ number_format($row['pending_due'], 3) }}</td>
                     <td style="text-align:center;">{{ $row['useful_life_months'] }}</td>
                 </tr>
             @empty
@@ -71,13 +71,13 @@
         <tfoot>
             <tr>
                 <td colspan="4">{{ __('Total (excluding disposed)') }}</td>
-                <td class="num">{{ number_format($summary['cost'], 2) }}</td>
+                <td class="num">{{ number_format($summary['cost'], 3) }}</td>
                 <td></td>
                 <td></td>
-                <td class="num">{{ number_format($summary['accumulated'], 2) }}</td>
-                <td class="num">{{ number_format($summary['net_book_value'], 2) }}</td>
+                <td class="num">{{ number_format($summary['accumulated'], 3) }}</td>
+                <td class="num">{{ number_format($summary['net_book_value'], 3) }}</td>
                 <td></td>
-                <td class="num">{{ number_format($summary['pending_due'], 2) }}</td>
+                <td class="num">{{ number_format($summary['pending_due'], 3) }}</td>
                 <td></td>
             </tr>
         </tfoot>
@@ -88,6 +88,6 @@
         {{ __('Paused:') }} {{ $summary['paused_count'] }} —
         {{ __('Fully Depreciated:') }} {{ $summary['fully_depreciated_count'] }} —
         {{ __('Disposed:') }} {{ $summary['disposed_count'] }}
-        ({{ __('cost of disposed assets:') }} {{ number_format($summary['disposed_cost'], 2) }})
+        ({{ __('cost of disposed assets:') }} {{ number_format($summary['disposed_cost'], 3) }})
     </p>
 @endsection

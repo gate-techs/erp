@@ -4,8 +4,8 @@
 
 @section('content')
 @php
-    $fmt = fn ($v) => $v > 0 ? number_format($v, 2) : '—';
-    $bal = fn ($v) => number_format(abs($v), 2) . ' ' . ($v > 0 ? __('دائن') : ($v < 0 ? __('مدين') : ''));
+    $fmt = fn ($v) => $v > 0 ? number_format($v, 3) : '—';
+    $bal = fn ($v) => number_format(abs($v), 3) . ' ' . ($v > 0 ? __('دائن') : ($v < 0 ? __('مدين') : ''));
 @endphp
 
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
@@ -25,8 +25,8 @@
 
 <div class="row g-3 mb-4">
     <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">{{ __('الرصيد الافتتاحي') }}</small><h5 class="mb-0">{{ $bal($row['opening_net']) }}</h5></div></div></div>
-    <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">{{ __('مدين الفترة') }}</small><h5 class="mb-0">{{ number_format($row['period_debit'], 2) }}</h5></div></div></div>
-    <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">{{ __('دائن الفترة') }}</small><h5 class="mb-0">{{ number_format($row['period_credit'], 2) }}</h5></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">{{ __('مدين الفترة') }}</small><h5 class="mb-0">{{ number_format($row['period_debit'], 3) }}</h5></div></div></div>
+    <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">{{ __('دائن الفترة') }}</small><h5 class="mb-0">{{ number_format($row['period_credit'], 3) }}</h5></div></div></div>
     <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">{{ __('الرصيد الختامي') }}</small><h5 class="mb-0 fw-bold">{{ $bal($row['net_balance']) }}</h5></div></div></div>
 </div>
 
@@ -69,8 +69,8 @@
             <tfoot class="table-light fw-bold">
                 <tr>
                     <td colspan="4">{{ __('الإجمالي') }}</td>
-                    <td class="text-end">{{ number_format($row['period_debit'], 2) }}</td>
-                    <td class="text-end">{{ number_format($row['period_credit'], 2) }}</td>
+                    <td class="text-end">{{ number_format($row['period_debit'], 3) }}</td>
+                    <td class="text-end">{{ number_format($row['period_credit'], 3) }}</td>
                     <td class="text-end">{{ $bal($row['net_balance']) }}</td>
                 </tr>
             </tfoot>

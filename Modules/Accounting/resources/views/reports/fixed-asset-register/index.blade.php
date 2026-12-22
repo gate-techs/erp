@@ -67,10 +67,10 @@
     @php
         $cards = [
             ['label' => __('Assets'), 'value' => number_format($summary['assets_count']), 'class' => 'primary'],
-            ['label' => __('Total Cost'), 'value' => number_format($summary['cost'], 2), 'class' => 'info'],
-            ['label' => __('Accumulated Depreciation'), 'value' => number_format($summary['accumulated'], 2), 'class' => 'warning'],
-            ['label' => __('Net Book Value'), 'value' => number_format($summary['net_book_value'], 2), 'class' => 'success'],
-            ['label' => __('Due But Not Posted'), 'value' => number_format($summary['pending_due'], 2), 'class' => 'danger'],
+            ['label' => __('Total Cost'), 'value' => number_format($summary['cost'], 3), 'class' => 'info'],
+            ['label' => __('Accumulated Depreciation'), 'value' => number_format($summary['accumulated'], 3), 'class' => 'warning'],
+            ['label' => __('Net Book Value'), 'value' => number_format($summary['net_book_value'], 3), 'class' => 'success'],
+            ['label' => __('Due But Not Posted'), 'value' => number_format($summary['pending_due'], 3), 'class' => 'danger'],
         ];
     @endphp
     @foreach($cards as $card)
@@ -114,13 +114,13 @@
                         <td>{{ $row['name'] }}</td>
                         <td><span class="badge {{ $row['status']?->badgeClass() }}">{{ $row['status']?->label() }}</span></td>
                         <td>{{ $row['purchase_date'] }}</td>
-                        <td class="text-end">{{ number_format($row['cost'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['salvage_value'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['opening_accumulated'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['accumulated'], 2) }}</td>
-                        <td class="text-end fw-semibold">{{ number_format($row['net_book_value'], 2) }}</td>
-                        <td class="text-end">{{ number_format($row['monthly_depreciation'], 2) }}</td>
-                        <td class="text-end text-danger">{{ number_format($row['pending_due'], 2) }}</td>
+                        <td class="text-end">{{ number_format($row['cost'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['salvage_value'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['opening_accumulated'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['accumulated'], 3) }}</td>
+                        <td class="text-end fw-semibold">{{ number_format($row['net_book_value'], 3) }}</td>
+                        <td class="text-end">{{ number_format($row['monthly_depreciation'], 3) }}</td>
+                        <td class="text-end text-danger">{{ number_format($row['pending_due'], 3) }}</td>
                         <td class="text-center">{{ $row['useful_life_months'] }}</td>
                     </tr>
                 @empty
@@ -130,13 +130,13 @@
             <tfoot>
                 <tr class="fw-bold">
                     <td colspan="4">{{ __('Total (excluding disposed)') }}</td>
-                    <td class="text-end">{{ number_format($summary['cost'], 2) }}</td>
+                    <td class="text-end">{{ number_format($summary['cost'], 3) }}</td>
                     <td></td>
                     <td></td>
-                    <td class="text-end">{{ number_format($summary['accumulated'], 2) }}</td>
-                    <td class="text-end">{{ number_format($summary['net_book_value'], 2) }}</td>
+                    <td class="text-end">{{ number_format($summary['accumulated'], 3) }}</td>
+                    <td class="text-end">{{ number_format($summary['net_book_value'], 3) }}</td>
                     <td></td>
-                    <td class="text-end">{{ number_format($summary['pending_due'], 2) }}</td>
+                    <td class="text-end">{{ number_format($summary['pending_due'], 3) }}</td>
                     <td></td>
                 </tr>
             </tfoot>

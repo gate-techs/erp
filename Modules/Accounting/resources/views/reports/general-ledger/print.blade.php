@@ -51,7 +51,7 @@
                     <td colspan="3" style="text-align: end; padding: 6px 8px; font-size: 10.5px; color: #1e293b;">
                         <span style="color: #64748b; font-weight: normal;">{{ __('Initial Balance:') }}</span>
                         <strong>
-                            {{ number_format(abs($accData['initial_net']), 2) }}
+                            {{ number_format(abs($accData['initial_net']), 3) }}
                             <span style="font-size: 9px; font-weight: normal;">{{ $accData['initial_net'] >= 0 ? ($accData['is_debit_normal'] ? __('Debit') : __('Credit')) : ($accData['is_debit_normal'] ? __('Credit') : __('Debit')) }}</span>
                         </strong>
                     </td>
@@ -70,13 +70,13 @@
                             {{ $move->description ?: ($move->journalEntry?->description ?? '—') }}
                         </td>
                         <td style="text-align: end; font-family: monospace;">
-                            {{ $move->debit > 0 ? number_format($move->debit, 2) : '—' }}
+                            {{ $move->debit > 0 ? number_format($move->debit, 3) : '—' }}
                         </td>
                         <td style="text-align: end; font-family: monospace;">
-                            {{ $move->credit > 0 ? number_format($move->credit, 2) : '—' }}
+                            {{ $move->credit > 0 ? number_format($move->credit, 3) : '—' }}
                         </td>
                         <td style="text-align: end; font-family: monospace; font-weight: 600;">
-                            {{ number_format(abs($move->running_balance), 2) }}
+                            {{ number_format(abs($move->running_balance), 3) }}
                             <span style="font-size: 8.5px; font-weight: normal; color: #64748b;">
                                 {{ $move->running_balance >= 0 ? ($accData['is_debit_normal'] ? __('Dr') : __('Cr')) : ($accData['is_debit_normal'] ? __('Cr') : __('Dr')) }}
                             </span>
@@ -96,13 +96,13 @@
                         {{ __('Account Period Total / Ending Balance:') }}
                     </td>
                     <td style="text-align: end; font-family: monospace;">
-                        {{ number_format($accData['period_debit'], 2) }}
+                        {{ number_format($accData['period_debit'], 3) }}
                     </td>
                     <td style="text-align: end; font-family: monospace;">
-                        {{ number_format($accData['period_credit'], 2) }}
+                        {{ number_format($accData['period_credit'], 3) }}
                     </td>
                     <td style="text-align: end; font-family: monospace;">
-                        {{ number_format(abs($accData['ending_net']), 2) }}
+                        {{ number_format(abs($accData['ending_net']), 3) }}
                         <span style="font-size: 8.5px; font-weight: normal;">
                             {{ $accData['ending_net'] >= 0 ? ($accData['is_debit_normal'] ? __('Debit') : __('Credit')) : ($accData['is_debit_normal'] ? __('Credit') : __('Debit')) }}
                         </span>
@@ -124,16 +124,16 @@
                         {{ __('Grand Total for All Accounts') }}
                     </td>
                     <td style="text-align: end; font-family: monospace; padding: 7px 8px; color: #1e293b;">
-                        {{ number_format($summary['period_debit'], 2) }}
+                        {{ number_format($summary['period_debit'], 3) }}
                     </td>
                     <td style="text-align: end; font-family: monospace; padding: 7px 8px; color: #1e293b;">
-                        {{ number_format($summary['period_credit'], 2) }}
+                        {{ number_format($summary['period_credit'], 3) }}
                     </td>
                     <td style="text-align: end; font-family: monospace; padding: 7px 8px; color: #1e293b;">
                         @if($summary['is_balanced'])
                             {{ __('Balanced') }}
                         @else
-                            {{ __('Difference:') }} {{ number_format(abs($summary['period_debit'] - $summary['period_credit']), 2) }}
+                            {{ __('Difference:') }} {{ number_format(abs($summary['period_debit'] - $summary['period_credit']), 3) }}
                         @endif
                     </td>
                 </tr>

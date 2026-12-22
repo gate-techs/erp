@@ -44,13 +44,13 @@
                         <span>{{ $acc->name }}</span>
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '—' }}
+                        {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '—' }}
+                        {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; font-weight: 600;">
-                        {{ number_format($row['amount'], 2) }}
+                        {{ number_format($row['amount'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
                         {{ $row['percentage'] }}%
@@ -69,7 +69,7 @@
                 <td style="padding: 6px 8px; padding-inline-start: 18px;">{{ __('Total Revenues') }}</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
-                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_revenues'], 2) }}</td>
+                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_revenues'], 3) }}</td>
                 <td style="text-align: end; padding: 6px 8px;">100.00%</td>
             </tr>
 
@@ -90,13 +90,13 @@
                         <span>{{ $acc->name }}</span>
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['debit'] > 0 ? number_format($row['debit'], 2) : '—' }}
+                        {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
-                        {{ $row['credit'] > 0 ? number_format($row['credit'], 2) : '—' }}
+                        {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; font-weight: 600;">
-                        {{ number_format($row['amount'], 2) }}
+                        {{ number_format($row['amount'], 3) }}
                     </td>
                     <td style="text-align: end; padding: 5px 8px; color: #64748b;">
                         {{ $row['percentage'] }}%
@@ -115,7 +115,7 @@
                 <td style="padding: 6px 8px; padding-inline-start: 18px;">{{ __('Total Expenses') }}</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">—</td>
-                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_expenses'], 2) }}</td>
+                <td style="text-align: end; padding: 6px 8px;">{{ number_format($summary['total_expenses'], 3) }}</td>
                 <td style="text-align: end; padding: 6px 8px;">
                     @if($summary['total_revenues'] > 0)
                         {{ round(($summary['total_expenses'] / $summary['total_revenues']) * 100, 2) }}%
@@ -133,7 +133,7 @@
                 <td style="text-align: end; padding: 8px 10px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 8px 10px; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 8px 10px; color: #0f172a;">
-                    {{ number_format($summary['net_profit'], 2) }}
+                    {{ number_format($summary['net_profit'], 3) }}
                 </td>
                 <td style="text-align: end; padding: 8px 10px;">
                     {{ $summary['profit_margin'] }}%

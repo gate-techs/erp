@@ -58,7 +58,7 @@
                         <td>{{ $p->title }}</td>
                         <td>{{ $p->payroll_month }}</td>
                         <td class="text-center">{{ $p->employees_count }}</td>
-                        <td class="text-end fw-bold text-primary">{{ number_format((float) $p->total_net, 2) }}</td>
+                        <td class="text-end fw-bold text-primary">{{ number_format((float) $p->total_net, 3) }}</td>
                         <td class="text-center">
                             @if($p->status === \Modules\HR\Enums\PayrollStatus::PAID)
                                 <span class="badge bg-label-success">{{ __('Paid / Disbursed') }}</span>

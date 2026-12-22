@@ -102,7 +102,7 @@ class PaymentMatchingController extends Controller
 
                 return '<div class="d-flex flex-column">
                     <span class="fw-semibold text-primary">' . e($entryNum) . '</span>
-                    <span class="text-muted small">' . e($accName) . ' &bull; ' . number_format($item->debitLine?->debit ?? 0, 2) . '</span>
+                    <span class="text-muted small">' . e($accName) . ' &bull; ' . number_format($item->debitLine?->debit ?? 0, 3) . '</span>
                 </div>';
             })
             ->addColumn('credit_info', function (PaymentMatching $item) {
@@ -111,11 +111,11 @@ class PaymentMatchingController extends Controller
 
                 return '<div class="d-flex flex-column">
                     <span class="fw-semibold text-success">' . e($entryNum) . '</span>
-                    <span class="text-muted small">' . e($accName) . ' &bull; ' . number_format($item->creditLine?->credit ?? 0, 2) . '</span>
+                    <span class="text-muted small">' . e($accName) . ' &bull; ' . number_format($item->creditLine?->credit ?? 0, 3) . '</span>
                 </div>';
             })
             ->addColumn('amount_fmt', function (PaymentMatching $item) {
-                return '<span class="badge bg-label-success fs-6">' . number_format($item->matched_amount, 2) . '</span>';
+                return '<span class="badge bg-label-success fs-6">' . number_format($item->matched_amount, 3) . '</span>';
             })
             ->addColumn('user_info', function (PaymentMatching $item) {
                 return '<span class="small text-muted">' . e($item->matchedBy?->name ?? '-') . '</span>';

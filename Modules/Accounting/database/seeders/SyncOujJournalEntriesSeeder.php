@@ -12,6 +12,7 @@ use RuntimeException;
  *
  * على عكس ImportOujLatestAccountingSeeder (اللي بيمسح ويستورد كل حاجة من الأول)، ده:
  *   - يضيف القيود الجديدة اللي مش موجودة في قاعدة البيانات.
+ *   - يصلّح القيود اللي اتحفظت متقرّبة لرقمين عشريين (من الشاشات القديمة) ويرجّعها 3 أرقام زي الإكسل.
  *   - يحدّث القيود اللي اتغيرت في الشيت (التاريخ/السطور/المبالغ/البيان...) مع الإبقاء على رقم الـ id،
  *     عشان روابط الأصول والإهلاك وفواتير المشتريات تفضل سليمة.
  *   - لا يلمس القيود المدخلة من النظام الجديد (ترقيم الدفاتر زي RCV/2026/00001).
@@ -99,7 +100,7 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
             $this->command?->info('Summary:');
             $this->command?->line(" - Unchanged: {$stats['unchanged']}");
             $this->command?->line(" - Added:     {$stats['added']}");
-            $this->command?->line(" - Updated:   {$stats['updated']}");
+            $this->command?->line(" - Updated:   {$stats['updated']} (of which rounding fixes: {$stats['rounding']})");
             $this->command?->line(" - Removed from file: {$stats['missing']} (deleted: {$stats['deleted']})");
             $this->command?->line(" - Entered in the new system (kept as is): {$stats['system']}");
 
@@ -153,7 +154,7 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
         return $entries;
     }
 
-    /** @return array{unchanged:int, added:int, updated:int, missing:int, deleted:int, system:int, file_numbers:array<string,true>} */
+    /** @return array{unchanged:int, added:int, updated:int, rounding:int, missing:int, deleted:int, system:int, file_numbers:array<string,true>} */
     private function sync(array $fileEntries, bool $allowDelete): array
     {
         $sourceNos = array_flip(array_unique(array_column($fileEntries, 'source')));
@@ -168,7 +169,7 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
             ->get(['journal_entry_id', 'account_id', 'cost_center_id', 'partner_name', 'description', 'debit', 'credit'])
             ->groupBy('journal_entry_id');
 
-        $stats = ['unchanged' => 0, 'added' => 0, 'updated' => 0, 'missing' => 0, 'deleted' => 0, 'system' => 0, 'file_numbers' => []];
+        $stats = ['unchanged' => 0, 'added' => 0, 'updated' => 0, 'rounding' => 0, 'missing' => 0, 'deleted' => 0, 'system' => 0, 'file_numbers' => []];
         $changes = [];
 
         foreach ($fileEntries as $number => $fe) {
@@ -208,7 +209,14 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
             DB::table('journal_entry_lines')->where('journal_entry_id', $existing->id)->delete();
             $this->insertLines((int) $existing->id, $newLines);
             $stats['updated']++;
-            $changes[] = "~ {$number} | {$fe['date']}" . ($existing->deleted_at ? ' (was deleted in the system, restored)' : '');
+            // Saved rounded to 2 decimals (the old 2-decimal screens): only the fils differ from the file.
+            $rounding = $this->signature($oldLines, 2) === $this->signature($newLines, 2) && $this->signature($oldLines) !== $this->signature($newLines);
+            if ($rounding) {
+                $stats['rounding']++;
+            }
+            $changes[] = "~ {$number} | {$fe['date']}"
+                . ($rounding ? ' (rounding fix: amounts back to 3 decimals as in the file)' : '')
+                . ($existing->deleted_at ? ' (was deleted in the system, restored)' : '');
         }
 
         // Entries in the database that the file does not have.
@@ -309,16 +317,16 @@ class SyncOujJournalEntriesSeeder extends ImportOujLatestAccountingSeeder
         DB::table('journal_entry_lines')->insert($rows);
     }
 
-    /** Order-insensitive fingerprint of an entry's lines. */
-    private function signature(array $lines): string
+    /** Order-insensitive fingerprint of an entry's lines, amounts to $decimals places. */
+    private function signature(array $lines, int $decimals = 3): string
     {
         $keys = array_map(fn ($l) => implode('|', [
             (int) $l['account_id'],
             (int) ($l['cost_center_id'] ?? 0),
             (string) ($l['partner_name'] ?? ''),
             (string) ($l['description'] ?? ''),
-            number_format((float) $l['debit'], 3, '.', ''),
-            number_format((float) $l['credit'], 3, '.', ''),
+            number_format(round((float) $l['debit'], $decimals), $decimals, '.', ''),
+            number_format(round((float) $l['credit'], $decimals), $decimals, '.', ''),
         ]), $lines);
         sort($keys);
 

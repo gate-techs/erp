@@ -30,7 +30,7 @@
                 <div>
                     <strong>{{ __('Opening Balance:') }}</strong> 
                     <span style="font-weight: 700; color: #1e293b;">
-                        {{ number_format(abs($summary['initial_balance']), 2) }}
+                        {{ number_format(abs($summary['initial_balance']), 3) }}
                         <span style="font-size: 9.5px; font-weight: normal;">
                             {{ $summary['initial_balance'] >= 0 ? ($account->is_debit_normal ? __('Debit') : __('Credit')) : ($account->is_debit_normal ? __('Credit') : __('Debit')) }}
                         </span>
@@ -63,7 +63,7 @@
                 <td style="text-align: end; color: #64748b;">—</td>
                 <td style="text-align: end; color: #64748b;">—</td>
                 <td style="text-align: end; padding: 6px 8px;">
-                    {{ number_format($summary['initial_balance'], 2) }}
+                    {{ number_format($summary['initial_balance'], 3) }}
                 </td>
             </tr>
 
@@ -83,13 +83,13 @@
                     </td>
                     <td style="text-align: center; color: #64748b;">{{ $line['reference'] ?: '—' }}</td>
                     <td style="text-align: end;">
-                        {{ $line['debit'] > 0 ? number_format($line['debit'], 2) : '—' }}
+                        {{ $line['debit'] > 0 ? number_format($line['debit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end;">
-                        {{ $line['credit'] > 0 ? number_format($line['credit'], 2) : '—' }}
+                        {{ $line['credit'] > 0 ? number_format($line['credit'], 3) : '—' }}
                     </td>
                     <td style="text-align: end; font-weight: 600;">
-                        {{ number_format($line['running_balance'], 2) }}
+                        {{ number_format($line['running_balance'], 3) }}
                     </td>
                 </tr>
             @empty
@@ -108,13 +108,13 @@
                     {{ __('Total Period Movements:') }}
                 </td>
                 <td style="text-align: end; padding: 6px 8px;">
-                    {{ number_format($summary['total_debit'], 2) }}
+                    {{ number_format($summary['total_debit'], 3) }}
                 </td>
                 <td style="text-align: end; padding: 6px 8px;">
-                    {{ number_format($summary['total_credit'], 2) }}
+                    {{ number_format($summary['total_credit'], 3) }}
                 </td>
                 <td style="text-align: end; padding: 6px 8px; color: #64748b;">
-                    {{ number_format($summary['total_debit'] - $summary['total_credit'], 2) }}
+                    {{ number_format($summary['total_debit'] - $summary['total_credit'], 3) }}
                 </td>
             </tr>
 
@@ -129,7 +129,7 @@
                     @endif
                 </td>
                 <td style="text-align: end; padding: 7px 8px; color: #1e293b;">
-                    {{ number_format(abs($summary['ending_balance']), 2) }}
+                    {{ number_format(abs($summary['ending_balance']), 3) }}
                 </td>
             </tr>
         </tfoot>

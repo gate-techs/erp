@@ -217,7 +217,7 @@
                     <td class="text-end text-muted">—</td>
                     <td class="text-end text-muted">—</td>
                     <td class="text-end text-dark py-2">
-                        {{ number_format($summary['initial_balance'], 2) }}
+                        {{ number_format($summary['initial_balance'], 3) }}
                     </td>
                 </tr>
 
@@ -238,13 +238,13 @@
                         </td>
                         <td class="text-muted small">{{ $line['reference'] ?: '—' }}</td>
                         <td class="text-end">
-                            {{ $line['debit'] > 0 ? number_format($line['debit'], 2) : '—' }}
+                            {{ $line['debit'] > 0 ? number_format($line['debit'], 3) : '—' }}
                         </td>
                         <td class="text-end">
-                            {{ $line['credit'] > 0 ? number_format($line['credit'], 2) : '—' }}
+                            {{ $line['credit'] > 0 ? number_format($line['credit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-semibold">
-                            {{ number_format($line['running_balance'], 2) }}
+                            {{ number_format($line['running_balance'], 3) }}
                         </td>
                     </tr>
                 @empty
@@ -262,13 +262,13 @@
                         {{ __('Period Movements & Ending Balance Total') }}
                     </td>
                     <td class="text-end py-3 text-dark">
-                        {{ number_format($summary['total_debit'], 2) }}
+                        {{ number_format($summary['total_debit'], 3) }}
                     </td>
                     <td class="text-end py-3 text-dark">
-                        {{ number_format($summary['total_credit'], 2) }}
+                        {{ number_format($summary['total_credit'], 3) }}
                     </td>
                     <td class="text-end py-3 text-dark fs-6">
-                        {{ number_format($summary['ending_balance'], 2) }}
+                        {{ number_format($summary['ending_balance'], 3) }}
                     </td>
                 </tr>
             </tfoot>

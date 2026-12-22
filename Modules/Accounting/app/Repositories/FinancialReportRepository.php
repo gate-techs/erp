@@ -95,14 +95,14 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
             $reportAccounts[] = [
                 'account'          => $account,
                 'is_debit_normal'  => $isDebitNormal,
-                'initial_debit'    => round($initialDebit, 2),
-                'initial_credit'   => round($initialCredit, 2),
-                'initial_net'      => round($initialNet, 2),
-                'period_debit'     => round($periodDebit, 2),
-                'period_credit'    => round($periodCredit, 2),
-                'ending_debit'     => round($endingDebit, 2),
-                'ending_credit'    => round($endingCredit, 2),
-                'ending_net'       => round($endingNet, 2),
+                'initial_debit'    => round($initialDebit, 3),
+                'initial_credit'   => round($initialCredit, 3),
+                'initial_net'      => round($initialNet, 3),
+                'period_debit'     => round($periodDebit, 3),
+                'period_credit'    => round($periodCredit, 3),
+                'ending_debit'     => round($endingDebit, 3),
+                'ending_credit'    => round($endingCredit, 3),
+                'ending_net'       => round($endingNet, 3),
                 'movements'        => $enrichedMovements,
                 'movements_count'  => $enrichedMovements->count(),
             ];
@@ -118,13 +118,13 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
         return [
             'accounts' => $reportAccounts,
             'summary'  => [
-                'initial_debit'  => round($grandTotalInitialDebit, 2),
-                'initial_credit' => round($grandTotalInitialCredit, 2),
-                'period_debit'   => round($grandTotalPeriodDebit, 2),
-                'period_credit'  => round($grandTotalPeriodCredit, 2),
-                'ending_debit'   => round($grandTotalEndingDebit, 2),
-                'ending_credit'  => round($grandTotalEndingCredit, 2),
-                'is_balanced'    => abs($grandTotalPeriodDebit - $grandTotalPeriodCredit) < 0.01,
+                'initial_debit'  => round($grandTotalInitialDebit, 3),
+                'initial_credit' => round($grandTotalInitialCredit, 3),
+                'period_debit'   => round($grandTotalPeriodDebit, 3),
+                'period_credit'  => round($grandTotalPeriodCredit, 3),
+                'ending_debit'   => round($grandTotalEndingDebit, 3),
+                'ending_credit'  => round($grandTotalEndingCredit, 3),
+                'is_balanced'    => abs($grandTotalPeriodDebit - $grandTotalPeriodCredit) < 0.0005,
             ],
             'filters'  => [
                 'entity_id'      => $entityId,
@@ -323,12 +323,12 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
 
             $rows[] = [
                 'account'        => $account,
-                'initial_debit'  => round($initDebit, 2),
-                'initial_credit' => round($initCredit, 2),
-                'period_debit'   => round($periodDebit, 2),
-                'period_credit'  => round($periodCredit, 2),
-                'ending_debit'   => round($endingDebit, 2),
-                'ending_credit'  => round($endingCredit, 2),
+                'initial_debit'  => round($initDebit, 3),
+                'initial_credit' => round($initCredit, 3),
+                'period_debit'   => round($periodDebit, 3),
+                'period_credit'  => round($periodCredit, 3),
+                'ending_debit'   => round($endingDebit, 3),
+                'ending_credit'  => round($endingCredit, 3),
             ];
 
             $totalInitialDebit  += $initDebit;
@@ -342,13 +342,13 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
         return [
             'rows' => $rows,
             'summary' => [
-                'initial_debit'  => round($totalInitialDebit, 2),
-                'initial_credit' => round($totalInitialCredit, 2),
-                'period_debit'   => round($totalPeriodDebit, 2),
-                'period_credit'  => round($totalPeriodCredit, 2),
-                'ending_debit'   => round($totalEndingDebit, 2),
-                'ending_credit'  => round($totalEndingCredit, 2),
-                'is_balanced'    => abs($totalEndingDebit - $totalEndingCredit) < 0.01,
+                'initial_debit'  => round($totalInitialDebit, 3),
+                'initial_credit' => round($totalInitialCredit, 3),
+                'period_debit'   => round($totalPeriodDebit, 3),
+                'period_credit'  => round($totalPeriodCredit, 3),
+                'ending_debit'   => round($totalEndingDebit, 3),
+                'ending_credit'  => round($totalEndingCredit, 3),
+                'is_balanced'    => abs($totalEndingDebit - $totalEndingCredit) < 0.0005,
             ],
             'filters' => [
                 'entity_id'      => $entityId,
@@ -434,9 +434,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
                 }
                 $revenues[] = [
                     'account' => $account,
-                    'debit'   => round($debit, 2),
-                    'credit'  => round($credit, 2),
-                    'amount'  => round($amount, 2),
+                    'debit'   => round($debit, 3),
+                    'credit'  => round($credit, 3),
+                    'amount'  => round($amount, 3),
                 ];
                 $totalRevenues += $amount;
             } else {
@@ -447,9 +447,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
                 }
                 $expenses[] = [
                     'account' => $account,
-                    'debit'   => round($debit, 2),
-                    'credit'  => round($credit, 2),
-                    'amount'  => round($amount, 2),
+                    'debit'   => round($debit, 3),
+                    'credit'  => round($credit, 3),
+                    'amount'  => round($amount, 3),
                 ];
                 $totalExpenses += $amount;
             }
@@ -473,9 +473,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
             'revenues' => $revenues,
             'expenses' => $expenses,
             'summary'  => [
-                'total_revenues' => round($totalRevenues, 2),
-                'total_expenses' => round($totalExpenses, 2),
-                'net_profit'     => round($netProfit, 2),
+                'total_revenues' => round($totalRevenues, 3),
+                'total_expenses' => round($totalExpenses, 3),
+                'net_profit'     => round($netProfit, 3),
                 'is_profitable'  => $netProfit >= 0,
                 'profit_margin'  => $profitMargin,
             ],
@@ -564,9 +564,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
                 }
                 $assets[] = [
                     'account' => $account,
-                    'debit'   => round($debit, 2),
-                    'credit'  => round($credit, 2),
-                    'balance' => round($balance, 2),
+                    'debit'   => round($debit, 3),
+                    'credit'  => round($credit, 3),
+                    'balance' => round($balance, 3),
                 ];
                 $totalAssets += $balance;
             } elseif ($account->account_type === AccountType::LIABILITY) {
@@ -577,9 +577,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
                 }
                 $liabilities[] = [
                     'account' => $account,
-                    'debit'   => round($debit, 2),
-                    'credit'  => round($credit, 2),
-                    'balance' => round($balance, 2),
+                    'debit'   => round($debit, 3),
+                    'credit'  => round($credit, 3),
+                    'balance' => round($balance, 3),
                 ];
                 $totalLiabilities += $balance;
             } else {
@@ -590,9 +590,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
                 }
                 $equity[] = [
                     'account' => $account,
-                    'debit'   => round($debit, 2),
-                    'credit'  => round($credit, 2),
-                    'balance' => round($balance, 2),
+                    'debit'   => round($debit, 3),
+                    'credit'  => round($credit, 3),
+                    'balance' => round($balance, 3),
                 ];
                 $totalEquityAccounts += $balance;
             }
@@ -622,13 +622,13 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
 
         $totalIncome   = $incomeMov ? ((float) $incomeMov->total_credit - (float) $incomeMov->total_debit) : 0.0;
         $totalExpense  = $expenseMov ? ((float) $expenseMov->total_debit - (float) $expenseMov->total_credit) : 0.0;
-        $currentPeriodProfit = round($totalIncome - $totalExpense, 2);
+        $currentPeriodProfit = round($totalIncome - $totalExpense, 3);
 
         // Total Equity including current period profit
-        $totalEquity = round($totalEquityAccounts + $currentPeriodProfit, 2);
-        $totalLiabilitiesEquity = round($totalLiabilities + $totalEquity, 2);
-        $diff = round($totalAssets - $totalLiabilitiesEquity, 2);
-        $isBalanced = abs($diff) < 0.01;
+        $totalEquity = round($totalEquityAccounts + $currentPeriodProfit, 3);
+        $totalLiabilitiesEquity = round($totalLiabilities + $totalEquity, 3);
+        $diff = round($totalAssets - $totalLiabilitiesEquity, 3);
+        $isBalanced = abs($diff) < 0.0005;
 
         // Calculate percentages of total assets
         foreach ($assets as &$item) {
@@ -651,9 +651,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
             'liabilities' => $liabilities,
             'equity'      => $equity,
             'summary'     => [
-                'total_assets'              => round($totalAssets, 2),
-                'total_liabilities'         => round($totalLiabilities, 2),
-                'total_equity_accounts'     => round($totalEquityAccounts, 2),
+                'total_assets'              => round($totalAssets, 3),
+                'total_liabilities'         => round($totalLiabilities, 3),
+                'total_equity_accounts'     => round($totalEquityAccounts, 3),
                 'current_period_profit'     => $currentPeriodProfit,
                 'total_equity'              => $totalEquity,
                 'total_liabilities_equity'  => $totalLiabilitiesEquity,
@@ -757,9 +757,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
                 'description'     => $m->line_description ?: $m->entry_narration,
                 'reference'       => $m->reference_number,
                 'partner_name'    => $m->partner_name,
-                'debit'           => round($deb, 2),
-                'credit'          => round($crd, 2),
-                'running_balance' => round($runningBalance, 2),
+                'debit'           => round($deb, 3),
+                'credit'          => round($crd, 3),
+                'running_balance' => round($runningBalance, 3),
             ];
         }
 
@@ -770,11 +770,11 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
             'account'   => $account,
             'lines'     => $lines,
             'summary'   => [
-                'initial_balance' => round($initialBalance, 2),
-                'total_debit'     => round($totalDebit, 2),
-                'total_credit'    => round($totalCredit, 2),
-                'net_movement'    => round($netMovement, 2),
-                'ending_balance'  => round($endingBalance, 2),
+                'initial_balance' => round($initialBalance, 3),
+                'total_debit'     => round($totalDebit, 3),
+                'total_credit'    => round($totalCredit, 3),
+                'net_movement'    => round($netMovement, 3),
+                'ending_balance'  => round($endingBalance, 3),
                 'is_debit_normal' => $isDebitNormal,
             ],
             'filters'   => [
@@ -872,34 +872,34 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
         // 5. Reconciliation against the real treasury movement
         $computedChange = round($netIncome + $changeAr + $changeAp + $otherWorkingCapital + $netInvesting + $netFinancing, 4);
         $unclassified   = round($actualChange - $computedChange, 4);
-        $isReconciled   = abs($unclassified) < 0.01;
+        $isReconciled   = abs($unclassified) < 0.0005;
 
         $operatingSubtotal = round($netIncome + $changeAr + $changeAp + $otherWorkingCapital + $unclassified, 4);
         $netCashChange     = round($operatingSubtotal + $netInvesting + $netFinancing, 4);
 
         return [
             'operating' => [
-                'net_income'            => round($netIncome, 2),
-                'change_ar'             => round($changeAr, 2),
-                'change_ap'             => round($changeAp, 2),
-                'other_working_capital' => round($otherWorkingCapital, 2),
-                'unclassified'          => round($unclassified, 2),
-                'subtotal'              => round($operatingSubtotal, 2),
+                'net_income'            => round($netIncome, 3),
+                'change_ar'             => round($changeAr, 3),
+                'change_ap'             => round($changeAp, 3),
+                'other_working_capital' => round($otherWorkingCapital, 3),
+                'unclassified'          => round($unclassified, 3),
+                'subtotal'              => round($operatingSubtotal, 3),
             ],
             'investing' => [
-                'fixed_assets_change' => round($netInvesting, 2),
-                'subtotal'            => round($netInvesting, 2),
+                'fixed_assets_change' => round($netInvesting, 3),
+                'subtotal'            => round($netInvesting, 3),
             ],
             'financing' => [
-                'equity_loans_change' => round($netFinancing, 2),
-                'subtotal'            => round($netFinancing, 2),
+                'equity_loans_change' => round($netFinancing, 3),
+                'subtotal'            => round($netFinancing, 3),
             ],
             'summary' => [
-                'beginning_cash'   => round($beginningCash, 2),
-                'net_cash_change'  => round($netCashChange, 2),
-                'ending_cash'      => round($endingCash, 2),
-                'actual_change'    => round($actualChange, 2),
-                'difference'       => round($unclassified, 2),
+                'beginning_cash'   => round($beginningCash, 3),
+                'net_cash_change'  => round($netCashChange, 3),
+                'ending_cash'      => round($endingCash, 3),
+                'actual_change'    => round($actualChange, 3),
+                'difference'       => round($unclassified, 3),
                 'is_reconciled'    => $isReconciled,
                 'cash_accounts'    => $cashAccountIds->count(),
             ],
@@ -1051,8 +1051,8 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
         }
 
         foreach ($journals as &$group) {
-            $group['total_debit'] = round($group['total_debit'], 2);
-            $group['total_credit'] = round($group['total_credit'], 2);
+            $group['total_debit'] = round($group['total_debit'], 3);
+            $group['total_credit'] = round($group['total_credit'], 3);
         }
         unset($group);
 
@@ -1061,9 +1061,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
             'summary' => [
                 'entries_count' => $entries->count(),
                 'lines_count' => $linesCount,
-                'total_debit' => round($totalDebit, 2),
-                'total_credit' => round($totalCredit, 2),
-                'is_balanced' => abs($totalDebit - $totalCredit) < 0.01,
+                'total_debit' => round($totalDebit, 3),
+                'total_credit' => round($totalCredit, 3),
+                'is_balanced' => abs($totalDebit - $totalCredit) < 0.0005,
             ],
             'filters' => [
                 'entity_id' => $entityId,
@@ -1146,9 +1146,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
 
         foreach ($costCenters as $cc) {
             $data = $map[$cc->id] ?? ['income' => 0.0, 'expense' => 0.0];
-            $rev = round($data['income'], 2);
-            $exp = round($data['expense'], 2);
-            $net = round($rev - $exp, 2);
+            $rev = round($data['income'], 3);
+            $exp = round($data['expense'], 3);
+            $net = round($rev - $exp, 3);
 
             if ($hideZero && abs($rev) < 0.0001 && abs($exp) < 0.0001) {
                 continue;
@@ -1168,9 +1168,9 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
 
         // Check if there are unassigned movements (cost_center_id = null)
         if (isset($map[0])) {
-            $unassignedRev = round($map[0]['income'], 2);
-            $unassignedExp = round($map[0]['expense'], 2);
-            $unassignedNet = round($unassignedRev - $unassignedExp, 2);
+            $unassignedRev = round($map[0]['income'], 3);
+            $unassignedExp = round($map[0]['expense'], 3);
+            $unassignedNet = round($unassignedRev - $unassignedExp, 3);
 
             if (!$hideZero || abs($unassignedRev) > 0.0001 || abs($unassignedExp) > 0.0001) {
                 $rows[] = [
@@ -1185,14 +1185,14 @@ class FinancialReportRepository implements FinancialReportRepositoryInterface
             }
         }
 
-        $totalNetProfit = round($totalRevenues - $totalExpenses, 2);
+        $totalNetProfit = round($totalRevenues - $totalExpenses, 3);
         $totalMargin = $totalRevenues > 0 ? round(($totalNetProfit / $totalRevenues) * 100, 2) : 0.0;
 
         return [
             'rows'    => $rows,
             'summary' => [
-                'total_revenues' => round($totalRevenues, 2),
-                'total_expenses' => round($totalExpenses, 2),
+                'total_revenues' => round($totalRevenues, 3),
+                'total_expenses' => round($totalExpenses, 3),
                 'net_profit'     => $totalNetProfit,
                 'profit_margin'  => $totalMargin,
             ],

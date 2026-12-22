@@ -274,15 +274,15 @@ document.addEventListener('DOMContentLoaded', function () {
         const diff = statementBalance - clearedBalance;
 
         $('#barClearedCount').text(count + ' {{ __("items") }}');
-        $('#barClearedTotal').text(clearedBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
-        $('#barStatementTotal').text(statementBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        $('#barClearedTotal').text(clearedBalance.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
+        $('#barStatementTotal').text(statementBalance.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
 
         const badge = $('#barDiffBadge');
         if (Math.abs(diff) < 0.0001) {
             badge.removeClass('bg-label-danger').addClass('bg-label-success').html('<i class="icon-base bx bx-check-circle me-1"></i> 0.00');
             $('#btnCompleteRec').prop('disabled', false);
         } else {
-            badge.removeClass('bg-label-success').addClass('bg-label-danger').html('<i class="icon-base bx bx-error me-1"></i> ' + diff.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+            badge.removeClass('bg-label-success').addClass('bg-label-danger').html('<i class="icon-base bx bx-error me-1"></i> ' + diff.toLocaleString(undefined, { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
             $('#btnCompleteRec').prop('disabled', true);
         }
     }
@@ -328,8 +328,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     </td>
                     <td><span class="badge bg-label-secondary font-11">${line.journal_name || '-'}</span></td>
                     <td><span class="text-truncate d-inline-block" style="max-width: 250px;">${line.description || line.reference || '-'}</span></td>
-                    <td class="text-end fw-bold text-success font-monospace">${line.debit > 0 ? line.debit.toLocaleString(undefined, { minimumFractionDigits: 2 }) : '-'}</td>
-                    <td class="text-end fw-bold text-danger font-monospace">${line.credit > 0 ? line.credit.toLocaleString(undefined, { minimumFractionDigits: 2 }) : '-'}</td>
+                    <td class="text-end fw-bold text-success font-monospace">${line.debit > 0 ? line.debit.toLocaleString(undefined, { minimumFractionDigits: 3 }) : '-'}</td>
+                    <td class="text-end fw-bold text-danger font-monospace">${line.credit > 0 ? line.credit.toLocaleString(undefined, { minimumFractionDigits: 3 }) : '-'}</td>
                     <td class="text-center status-col">
                         <span class="badge ${isCleared ? 'bg-label-success' : 'bg-label-warning'} font-11">${isCleared ? '{{ __("Cleared") }}' : '{{ __("Outstanding") }}'}</span>
                     </td>

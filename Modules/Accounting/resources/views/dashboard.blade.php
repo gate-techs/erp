@@ -164,7 +164,7 @@
             <span>{{ __('Total Revenues') }}</span>
             <i class="icon-base bx bx-trending-up"></i>
         </div>
-        <div class="acc-kpi-value financial-num" data-count="{{ round($kpis['revenue'], 2) }}">{{ number_format($kpis['revenue'], 2) }}</div>
+        <div class="acc-kpi-value financial-num" data-count="{{ round($kpis['revenue'], 3) }}">{{ number_format($kpis['revenue'], 3) }}</div>
         <div class="acc-kpi-meta">{{ $currencySymbol }} &bull; {{ __('Income Accounts') }}</div>
     </div>
     <div class="acc-kpi">
@@ -172,7 +172,7 @@
             <span>{{ __('Total Expenses') }}</span>
             <i class="icon-base bx bx-trending-down"></i>
         </div>
-        <div class="acc-kpi-value financial-num" data-count="{{ round($kpis['expenses'], 2) }}">{{ number_format($kpis['expenses'], 2) }}</div>
+        <div class="acc-kpi-value financial-num" data-count="{{ round($kpis['expenses'], 3) }}">{{ number_format($kpis['expenses'], 3) }}</div>
         <div class="acc-kpi-meta">{{ $currencySymbol }} &bull; {{ __('Operating Expenses') }}</div>
     </div>
     <div class="acc-kpi">
@@ -180,7 +180,7 @@
             <span>{{ __('Net Profit / (Loss)') }}</span>
             <i class="icon-base bx bx-coin-stack"></i>
         </div>
-        <div class="acc-kpi-value financial-num{{ $kpis['net_profit'] < 0 ? ' acc-negative' : '' }}" data-count="{{ round($kpis['net_profit'], 2) }}">{{ number_format($kpis['net_profit'], 2) }}</div>
+        <div class="acc-kpi-value financial-num{{ $kpis['net_profit'] < 0 ? ' acc-negative' : '' }}" data-count="{{ round($kpis['net_profit'], 3) }}">{{ number_format($kpis['net_profit'], 3) }}</div>
         <div class="acc-kpi-meta">{{ $currencySymbol }} &bull; {{ __('Net Operations') }} &bull; <span class="financial-num">{{ $kpis['profit_margin'] }}%</span></div>
     </div>
     <div class="acc-kpi">
@@ -188,7 +188,7 @@
             <span>{{ __('Cash & Bank Liquidity') }}</span>
             <i class="icon-base bx bx-wallet"></i>
         </div>
-        <div class="acc-kpi-value financial-num" data-count="{{ round($kpis['total_liquidity'], 2) }}">{{ number_format($kpis['total_liquidity'], 2) }}</div>
+        <div class="acc-kpi-value financial-num" data-count="{{ round($kpis['total_liquidity'], 3) }}">{{ number_format($kpis['total_liquidity'], 3) }}</div>
         <div class="acc-kpi-meta">{{ $currencySymbol }} &bull; {{ __('Total Available Cash') }}</div>
     </div>
 </div>
@@ -306,7 +306,7 @@
                             @endif
                         </td>
                         <td class="text-end fw-bold financial-num {{ $ca['balance'] >= 0 ? 'text-heading' : 'acc-negative' }}">
-                            {{ number_format($ca['balance'], 2) }} {{ $currencySymbol }}
+                            {{ number_format($ca['balance'], 3) }} {{ $currencySymbol }}
                         </td>
                     </tr>
                 @empty
@@ -355,7 +355,7 @@
                         </td>
                         <td><span class="font-monospace text-heading font-12">{{ $entry->entry_date->format('Y-m-d') }}</span></td>
                         <td><span class="text-truncate d-inline-block font-12" style="max-width: 320px;">{{ $entry->narration ?: '-' }}</span></td>
-                        <td class="text-end fw-bold text-heading financial-num">{{ number_format($entry->total_debit, 2) }} {{ $currencySymbol }}</td>
+                        <td class="text-end fw-bold text-heading financial-num">{{ number_format($entry->total_debit, 3) }} {{ $currencySymbol }}</td>
                         <td class="text-center">
                             <span class="badge {{ $entry->status->badgeClass() }} font-11">{{ $entry->status->label() }}</span>
                         </td>
@@ -399,7 +399,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Count the KPI figures up once, ending on the server-formatted text
     if (!reduceMotion) {
-        const format = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const format = new Intl.NumberFormat('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
         document.querySelectorAll('.acc-dash [data-count]').forEach(el => {
             const target = parseFloat(el.dataset.count);
             const finalText = el.textContent;

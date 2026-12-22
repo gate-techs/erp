@@ -170,7 +170,7 @@
                     </li>
                     <li class="d-flex align-items-center justify-content-between">
                         <span class="text-muted">{{ __('Opening Balance') }}:</span>
-                        <span class="fw-bold font-monospace">{{ number_format($cashAccount->opening_balance, 2) }} {{ $cashAccount->currency ?? 'SAR' }}</span>
+                        <span class="fw-bold font-monospace">{{ number_format($cashAccount->opening_balance, 3) }} {{ $cashAccount->currency ?? 'SAR' }}</span>
                     </li>
                     <li class="d-flex align-items-center justify-content-between">
                         <span class="text-muted">{{ __('Responsible Person') }}:</span>

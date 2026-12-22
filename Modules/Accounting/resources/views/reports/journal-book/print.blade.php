@@ -9,9 +9,9 @@
         <span>•</span>
         <span><strong>{{ __('Entries:') }}</strong> {{ $summary['entries_count'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('Total Debit:') }}</strong> {{ number_format($summary['total_debit'], 2) }}</span>
+        <span><strong>{{ __('Total Debit:') }}</strong> {{ number_format($summary['total_debit'], 3) }}</span>
         <span>•</span>
-        <span><strong>{{ __('Total Credit:') }}</strong> {{ number_format($summary['total_credit'], 2) }}</span>
+        <span><strong>{{ __('Total Credit:') }}</strong> {{ number_format($summary['total_credit'], 3) }}</span>
         <span>•</span>
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
@@ -22,7 +22,7 @@
         <div style="margin-bottom: 14px;">
             <div style="background:#f1f5f9;padding:6px 10px;font-weight:bold;font-size:12px;display:flex;justify-content:space-between;">
                 <span>{{ $group['name'] }}</span>
-                <span>{{ __('Entries') }}: {{ $group['entries_count'] }} — {{ __('Debit') }}: {{ number_format($group['total_debit'], 2) }} — {{ __('Credit') }}: {{ number_format($group['total_credit'], 2) }}</span>
+                <span>{{ __('Entries') }}: {{ $group['entries_count'] }} — {{ __('Debit') }}: {{ number_format($group['total_debit'], 3) }} — {{ __('Credit') }}: {{ number_format($group['total_credit'], 3) }}</span>
             </div>
             <table class="report-table" style="width:100%;border-collapse:collapse;font-size:10.5px;">
                 <thead>
@@ -45,16 +45,16 @@
                                 <td style="text-align:start;font-family:monospace;">{{ $line->account?->code }}</td>
                                 <td style="text-align:start;">{{ $line->account?->name }}</td>
                                 <td style="text-align:start;color:#475569;">{{ $line->description ?: ($index === 0 ? $entry->narration : '') }}</td>
-                                <td style="text-align:end;">{{ (float) $line->debit > 0 ? number_format((float) $line->debit, 2) : '—' }}</td>
-                                <td style="text-align:end;">{{ (float) $line->credit > 0 ? number_format((float) $line->credit, 2) : '—' }}</td>
+                                <td style="text-align:end;">{{ (float) $line->debit > 0 ? number_format((float) $line->debit, 3) : '—' }}</td>
+                                <td style="text-align:end;">{{ (float) $line->credit > 0 ? number_format((float) $line->credit, 3) : '—' }}</td>
                             </tr>
                         @endforeach
                         <tr style="background:#fcfdff;font-weight:600;">
                             <td colspan="5" style="text-align:end;padding:3px 10px;font-size:10px;color:#475569;">
                                 {{ __('Entry Total') }} — {{ $entry->narration }}
                             </td>
-                            <td style="text-align:end;">{{ number_format((float) $entry->total_debit, 2) }}</td>
-                            <td style="text-align:end;">{{ number_format((float) $entry->total_credit, 2) }}</td>
+                            <td style="text-align:end;">{{ number_format((float) $entry->total_debit, 3) }}</td>
+                            <td style="text-align:end;">{{ number_format((float) $entry->total_credit, 3) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -68,8 +68,8 @@
         <tfoot>
             <tr style="background:#f1f5f9;font-weight:bold;">
                 <td style="text-align:start;padding:7px 10px;" colspan="5">{{ __('Grand Total') }}</td>
-                <td style="text-align:end;padding:7px 10px;width:85px;">{{ number_format($summary['total_debit'], 2) }}</td>
-                <td style="text-align:end;padding:7px 10px;width:85px;">{{ number_format($summary['total_credit'], 2) }}</td>
+                <td style="text-align:end;padding:7px 10px;width:85px;">{{ number_format($summary['total_debit'], 3) }}</td>
+                <td style="text-align:end;padding:7px 10px;width:85px;">{{ number_format($summary['total_credit'], 3) }}</td>
             </tr>
         </tfoot>
     </table>

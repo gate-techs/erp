@@ -22,7 +22,7 @@
         <span>•</span>
         <span><strong>{{ __('Items:') }}</strong> {{ count($rows) }}</span>
         <span>•</span>
-        <span><strong>{{ __('In Value:') }}</strong> {{ number_format($summary['in_amount'], 2) }}</span>
+        <span><strong>{{ __('In Value:') }}</strong> {{ number_format($summary['in_amount'], 3) }}</span>
         <span>•</span>
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
@@ -50,14 +50,14 @@
                 <tr>
                     <td style="text-align:center;white-space:nowrap;">{{ $row['code'] }}</td>
                     <td>{{ $row['name'] }}</td>
-                    <td class="num">{{ number_format($row['opening_qty'], 2) }}</td>
-                    <td class="num">{{ number_format($row['in_qty'], 2) }}</td>
-                    <td class="num">{{ number_format($row['out_qty'], 2) }}</td>
-                    <td class="num">{{ number_format($row['closing_qty'], 2) }}</td>
-                    <td class="num">{{ number_format($row['in_amount'], 2) }}</td>
-                    <td class="num">{{ number_format($row['average_price'], 2) }}</td>
-                    <td class="num">{{ number_format($row['recorded_qty'], 2) }}</td>
-                    <td class="num">{{ number_format($row['difference'], 2) }}</td>
+                    <td class="num">{{ number_format($row['opening_qty'], 3) }}</td>
+                    <td class="num">{{ number_format($row['in_qty'], 3) }}</td>
+                    <td class="num">{{ number_format($row['out_qty'], 3) }}</td>
+                    <td class="num">{{ number_format($row['closing_qty'], 3) }}</td>
+                    <td class="num">{{ number_format($row['in_amount'], 3) }}</td>
+                    <td class="num">{{ number_format($row['average_price'], 3) }}</td>
+                    <td class="num">{{ number_format($row['recorded_qty'], 3) }}</td>
+                    <td class="num">{{ number_format($row['difference'], 3) }}</td>
                 </tr>
             @empty
                 <tr><td colspan="10" style="text-align:center;padding:8px;">{{ __('No items match these filters.') }}</td></tr>
@@ -66,14 +66,14 @@
         <tfoot>
             <tr>
                 <td colspan="2">{{ __('Total') }}</td>
-                <td class="num">{{ number_format($summary['opening_qty'], 2) }}</td>
-                <td class="num">{{ number_format($summary['in_qty'], 2) }}</td>
-                <td class="num">{{ number_format($summary['out_qty'], 2) }}</td>
-                <td class="num">{{ number_format($summary['closing_qty'], 2) }}</td>
-                <td class="num">{{ number_format($summary['in_amount'], 2) }}</td>
+                <td class="num">{{ number_format($summary['opening_qty'], 3) }}</td>
+                <td class="num">{{ number_format($summary['in_qty'], 3) }}</td>
+                <td class="num">{{ number_format($summary['out_qty'], 3) }}</td>
+                <td class="num">{{ number_format($summary['closing_qty'], 3) }}</td>
+                <td class="num">{{ number_format($summary['in_amount'], 3) }}</td>
                 <td></td>
                 <td></td>
-                <td class="num">{{ number_format($summary['difference'], 2) }}</td>
+                <td class="num">{{ number_format($summary['difference'], 3) }}</td>
             </tr>
         </tfoot>
     </table>
@@ -101,11 +101,11 @@
                     <td style="text-align:center;white-space:nowrap;">{{ $row['date'] }}</td>
                     <td style="text-align:center;white-space:nowrap;">{{ $row['document'] }}</td>
                     <td>{{ $row['party'] }}</td>
-                    <td class="num">{{ number_format($row['in_qty'], 2) }}</td>
-                    <td class="num">{{ number_format($row['out_qty'], 2) }}</td>
-                    <td class="num">{{ number_format($row['unit_price'], 2) }}</td>
-                    <td class="num">{{ number_format($row['amount'], 2) }}</td>
-                    <td class="num">{{ number_format($row['balance_qty'], 2) }}</td>
+                    <td class="num">{{ number_format($row['in_qty'], 3) }}</td>
+                    <td class="num">{{ number_format($row['out_qty'], 3) }}</td>
+                    <td class="num">{{ number_format($row['unit_price'], 3) }}</td>
+                    <td class="num">{{ number_format($row['amount'], 3) }}</td>
+                    <td class="num">{{ number_format($row['balance_qty'], 3) }}</td>
                 </tr>
             @empty
                 <tr><td colspan="9" style="text-align:center;padding:8px;">{{ __('No stock movements in this period.') }}</td></tr>

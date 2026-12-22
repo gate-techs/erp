@@ -77,7 +77,7 @@ class ManagementReportsService
         $buckets = $this->emptyBuckets();
 
         foreach ($invoices as $invoice) {
-            $remaining = round((float) $invoice->total_amount - (float) $invoice->paid_amount, 2);
+            $remaining = round((float) $invoice->total_amount - (float) $invoice->paid_amount, 3);
             // ageing runs from the due date; an invoice with no due date ages from its invoice date
             $reference = $invoice->due_date ?: $invoice->invoice_date;
             $days = $reference ? (int) $reference->diffInDays($asOf, false) : 0;
@@ -90,8 +90,8 @@ class ManagementReportsService
                 'party_code' => $invoice->supplier?->code,
                 'date' => $invoice->invoice_date?->format('Y-m-d'),
                 'due_date' => $invoice->due_date?->format('Y-m-d'),
-                'total' => round((float) $invoice->total_amount, 2),
-                'paid' => round((float) $invoice->paid_amount, 2),
+                'total' => round((float) $invoice->total_amount, 3),
+                'paid' => round((float) $invoice->paid_amount, 3),
                 'remaining' => $remaining,
                 'days' => $days,
                 'days_label' => $days > 0 ? (string) $days : '—',
@@ -126,8 +126,8 @@ class ManagementReportsService
             'rows' => $rows,
             'suppliers' => $supplierRows,
             'buckets' => $buckets,
-            'total' => round(array_sum(array_column($rows, 'remaining')), 2),
-            'overdue' => round(array_sum(array_map(fn ($r) => $r['days'] > 0 ? $r['remaining'] : 0, $rows)), 2),
+            'total' => round(array_sum(array_column($rows, 'remaining')), 3),
+            'overdue' => round(array_sum(array_map(fn ($r) => $r['days'] > 0 ? $r['remaining'] : 0, $rows)), 3),
         ];
     }
 
@@ -196,7 +196,7 @@ class ManagementReportsService
                     'party' => $account->name,
                     'party_code' => $account->code,
                     'date' => $item['date']->toDateString(),
-                    'remaining' => round($item['amount'], 2),
+                    'remaining' => round($item['amount'], 3),
                     'days' => $days,
                     'bucket' => $bucket,
                 ];
@@ -210,7 +210,7 @@ class ManagementReportsService
                 $accountRows[] = array_merge([
                     'party' => $account->name,
                     'party_code' => $account->code,
-                    'remaining' => round($accountTotal, 2),
+                    'remaining' => round($accountTotal, 3),
                 ], $accountBuckets);
             }
         }
@@ -222,8 +222,8 @@ class ManagementReportsService
             'rows' => $rows,
             'accounts' => $accountRows,
             'buckets' => $buckets,
-            'total' => round(array_sum(array_column($rows, 'remaining')), 2),
-            'overdue' => round(array_sum(array_map(fn ($r) => $r['days'] > 0 ? $r['remaining'] : 0, $rows)), 2),
+            'total' => round(array_sum(array_column($rows, 'remaining')), 3),
+            'overdue' => round(array_sum(array_map(fn ($r) => $r['days'] > 0 ? $r['remaining'] : 0, $rows)), 3),
         ];
     }
 
@@ -276,7 +276,7 @@ class ManagementReportsService
             ->selectRaw('COALESCE(SUM(jel.debit), 0) as total_debit, COALESCE(SUM(jel.credit), 0) as total_credit')
             ->first();
 
-        return round((float) ($totals->total_debit ?? 0) - (float) ($totals->total_credit ?? 0), 2);
+        return round((float) ($totals->total_debit ?? 0) - (float) ($totals->total_credit ?? 0), 3);
     }
 
     protected function accountsByPrefix(?int $entityId, string $prefix, AccountType $type): Collection
@@ -346,8 +346,8 @@ class ManagementReportsService
                     'party' => $movement->supplier,
                     'in_qty' => round((float) $movement->quantity, 4),
                     'out_qty' => 0.0,
-                    'unit_price' => round((float) $movement->unit_price, 2),
-                    'amount' => round((float) $movement->line_total, 2),
+                    'unit_price' => round((float) $movement->unit_price, 3),
+                    'amount' => round((float) $movement->line_total, 3),
                     'balance_qty' => round($running, 4),
                 ];
             }
@@ -370,7 +370,7 @@ class ManagementReportsService
                 'in_qty' => round($inQty, 4),
                 'out_qty' => round($outQty, 4),
                 'closing_qty' => round($closingQty, 4),
-                'in_amount' => round($inAmount, 2),
+                'in_amount' => round($inAmount, 3),
                 'average_price' => $inQty > 0 ? round($inAmount / $inQty, 4) : 0.0,
                 'recorded_qty' => round($recorded, 4),
                 'difference' => round($recorded - $closingQty, 4),
@@ -387,7 +387,7 @@ class ManagementReportsService
         return [
             'rows' => $rows,
             'movements' => $movementRows,
-            'summary' => array_map(fn ($v) => round($v, 2), $totals),
+            'summary' => array_map(fn ($v) => round($v, 3), $totals),
             'filters' => [
                 'entity_id' => $entityId,
                 'item_id' => $itemId,
@@ -434,8 +434,8 @@ class ManagementReportsService
             'as_of' => $asOf->toDateString(),
             'month_label' => $monthStart->translatedFormat('F Y'),
             'cash' => $cash,
-            'receivables' => round($receivables, 2),
-            'payables' => round($payables, 2),
+            'receivables' => round($receivables, 3),
+            'payables' => round($payables, 3),
             'month' => $month,
             'year' => $year,
             'top_expenses' => $this->topExpenseAccounts($entityId, $monthStart, $monthEnd),
@@ -467,12 +467,12 @@ class ManagementReportsService
                 'name' => $cashAccount->name,
                 'type' => $cashAccount->type instanceof \BackedEnum ? $cashAccount->type->value : (string) $cashAccount->type,
                 'account_code' => $cashAccount->account?->code,
-                'balance' => round($balance, 2),
+                'balance' => round($balance, 3),
             ];
             $total += $balance;
         }
 
-        return ['rows' => $rows, 'total' => round($total, 2)];
+        return ['rows' => $rows, 'total' => round($total, 3)];
     }
 
     protected function ledgerBalanceForAccount(int $accountId, Carbon $asOf): float
@@ -486,7 +486,7 @@ class ManagementReportsService
             ->selectRaw('COALESCE(SUM(jel.debit), 0) as total_debit, COALESCE(SUM(jel.credit), 0) as total_credit')
             ->first();
 
-        return round((float) ($totals->total_debit ?? 0) - (float) ($totals->total_credit ?? 0), 2);
+        return round((float) ($totals->total_debit ?? 0) - (float) ($totals->total_credit ?? 0), 3);
     }
 
     protected function periodTotals(?int $entityId, Carbon $from, Carbon $to): array
@@ -507,15 +507,15 @@ class ManagementReportsService
         $income = $rows->get(AccountType::INCOME->value);
         $expense = $rows->get(AccountType::EXPENSE->value);
 
-        $revenue = round((float) ($income->total_credit ?? 0) - (float) ($income->total_debit ?? 0), 2);
-        $expenses = round((float) ($expense->total_debit ?? 0) - (float) ($expense->total_credit ?? 0), 2);
+        $revenue = round((float) ($income->total_credit ?? 0) - (float) ($income->total_debit ?? 0), 3);
+        $expenses = round((float) ($expense->total_debit ?? 0) - (float) ($expense->total_credit ?? 0), 3);
 
         return [
             'from_date' => $from->toDateString(),
             'to_date' => $to->toDateString(),
             'revenue' => $revenue,
             'expenses' => $expenses,
-            'net' => round($revenue - $expenses, 2),
+            'net' => round($revenue - $expenses, 3),
         ];
     }
 
@@ -538,7 +538,7 @@ class ManagementReportsService
             ->orderByDesc('amount')
             ->limit(10)
             ->get()
-            ->map(fn ($row) => ['code' => $row->code, 'name' => $row->name, 'amount' => round((float) $row->amount, 2)])
+            ->map(fn ($row) => ['code' => $row->code, 'name' => $row->name, 'amount' => round((float) $row->amount, 3)])
             ->all();
     }
 
@@ -563,7 +563,7 @@ class ManagementReportsService
             }
         }
 
-        return ['count' => $count, 'amount' => round($overdue, 2)];
+        return ['count' => $count, 'amount' => round($overdue, 3)];
     }
 
     //==================================================================

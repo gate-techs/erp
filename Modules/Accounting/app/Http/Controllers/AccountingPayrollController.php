@@ -101,7 +101,7 @@ class AccountingPayrollController extends Controller
             $ot    = (float) ($validated['overtime_amount'] ?? 0);
             $rew   = (float) ($validated['rewards_amount'] ?? 0);
             $otherE = (float) ($validated['other_earnings'] ?? 0);
-            $gross = round($basic + $allow + $ot + $rew + $otherE, 2);
+            $gross = round($basic + $allow + $ot + $rew + $otherE, 3);
 
             $abs   = (float) ($validated['absence_deduction'] ?? 0);
             $late  = (float) ($validated['late_deduction'] ?? 0);
@@ -109,8 +109,8 @@ class AccountingPayrollController extends Controller
             $pen   = (float) ($validated['penalties_deduction'] ?? 0);
             $ins   = (float) ($validated['insurance_deduction'] ?? 0);
             $otherD = (float) ($validated['other_deductions'] ?? 0);
-            $totalDed = round($abs + $late + $loan + $pen + $ins + $otherD, 2);
-            $net = round(max(0, $gross - $totalDed), 2);
+            $totalDed = round($abs + $late + $loan + $pen + $ins + $otherD, 3);
+            $net = round(max(0, $gross - $totalDed), 3);
 
             DB::transaction(function () use ($payroll, $item, $basic, $allow, $ot, $rew, $otherE, $gross, $abs, $late, $loan, $pen, $ins, $otherD, $totalDed, $net, $validated) {
                 $item->update([
@@ -210,10 +210,10 @@ class AccountingPayrollController extends Controller
 
         try {
             DB::transaction(function () use ($payroll, $validated) {
-                $netAmount   = round((float) $payroll->total_net, 2);
-                $loansAmount = round((float) $payroll->total_loans_deduction, 2);
+                $netAmount   = round((float) $payroll->total_net, 3);
+                $loansAmount = round((float) $payroll->total_loans_deduction, 3);
                 $useLoansLine = $loansAmount > 0 && ! empty($validated['loans_account_id']);
-                $debitAmount = $useLoansLine ? round($netAmount + $loansAmount, 2) : $netAmount;
+                $debitAmount = $useLoansLine ? round($netAmount + $loansAmount, 3) : $netAmount;
 
                 $lines = [
                     [
@@ -303,7 +303,7 @@ class AccountingPayrollController extends Controller
 
         try {
             DB::transaction(function () use ($payroll, $validated) {
-                $netAmount = round((float) $payroll->total_net, 2);
+                $netAmount = round((float) $payroll->total_net, 3);
 
                 $lines = [
                     [

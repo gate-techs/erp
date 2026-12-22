@@ -99,13 +99,13 @@
     <div class="col-6 col-md-3">
         <div class="card"><div class="card-body py-3">
             <div class="text-muted small">{{ __('Total Debit') }}</div>
-            <div class="fw-bold fs-5 text-success">{{ number_format($summary['total_debit'], 2) }}</div>
+            <div class="fw-bold fs-5 text-success">{{ number_format($summary['total_debit'], 3) }}</div>
         </div></div>
     </div>
     <div class="col-6 col-md-3">
         <div class="card"><div class="card-body py-3">
             <div class="text-muted small">{{ __('Total Credit') }}</div>
-            <div class="fw-bold fs-5 text-danger">{{ number_format($summary['total_credit'], 2) }}</div>
+            <div class="fw-bold fs-5 text-danger">{{ number_format($summary['total_credit'], 3) }}</div>
         </div></div>
     </div>
 </div>
@@ -123,8 +123,8 @@
             <h6 class="mb-0 fw-bold">{{ $group['name'] }}</h6>
             <div class="d-flex gap-3 small">
                 <span>{{ __('Entries') }}: <strong>{{ $group['entries_count'] }}</strong></span>
-                <span class="text-success">{{ __('Debit') }}: <strong>{{ number_format($group['total_debit'], 2) }}</strong></span>
-                <span class="text-danger">{{ __('Credit') }}: <strong>{{ number_format($group['total_credit'], 2) }}</strong></span>
+                <span class="text-success">{{ __('Debit') }}: <strong>{{ number_format($group['total_debit'], 3) }}</strong></span>
+                <span class="text-danger">{{ __('Credit') }}: <strong>{{ number_format($group['total_credit'], 3) }}</strong></span>
             </div>
         </div>
         <div class="card-body">
@@ -156,8 +156,8 @@
                                     <td>{{ $line->account?->name }}</td>
                                     <td class="text-muted">{{ $line->description }}</td>
                                     <td>{{ $line->costCenter?->name }}</td>
-                                    <td class="jb-num">{{ (float) $line->debit > 0 ? number_format((float) $line->debit, 2) : '' }}</td>
-                                    <td class="jb-num">{{ (float) $line->credit > 0 ? number_format((float) $line->credit, 2) : '' }}</td>
+                                    <td class="jb-num">{{ (float) $line->debit > 0 ? number_format((float) $line->debit, 3) : '' }}</td>
+                                    <td class="jb-num">{{ (float) $line->credit > 0 ? number_format((float) $line->credit, 3) : '' }}</td>
                                 </tr>
                             @endforeach
                         </tbody>
