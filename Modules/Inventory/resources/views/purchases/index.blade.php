@@ -74,7 +74,7 @@
                 <label class="form-label fw-semibold text-heading small mb-1">{{ __('Payment Type') }}</label>
                 <select id="filter_payment_type" class="form-select select2" data-control="select2" data-allow-clear="true" data-placeholder="{{ __('All') }}">
                     <option value="">{{ __('All') }}</option>
-                    <option value="credit">{{ __('Credit') }}</option>
+                    <option value="credit">{{ __('Credit Payment') }}</option>
                     <option value="cash">{{ __('Cash') }}</option>
                 </select>
             </div>

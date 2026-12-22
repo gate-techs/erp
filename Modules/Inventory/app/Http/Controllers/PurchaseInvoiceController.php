@@ -67,7 +67,7 @@ class PurchaseInvoiceController extends Controller
             ->addColumn('payment_type_badge', function (PurchaseInvoice $inv) {
                 return $inv->payment_type === 'cash'
                     ? '<span class="badge bg-label-info">' . e(__('Cash')) . '</span>'
-                    : '<span class="badge bg-label-primary">' . e(__('Credit')) . '</span>';
+                    : '<span class="badge bg-label-primary">' . e(__('Credit Payment')) . '</span>';
             })
             ->editColumn('total_amount', fn (PurchaseInvoice $inv) => '<span class="fw-bold">' . number_format((float) $inv->total_amount, 3) . '</span>')
             ->editColumn('paid_amount', fn (PurchaseInvoice $inv) => '<span class="text-success">' . number_format((float) $inv->paid_amount, 3) . '</span>')

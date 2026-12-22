@@ -73,7 +73,7 @@
             <div class="col-md-3">
                 <small class="text-muted d-block">{{ __('Payment Type') }}</small>
                 <span class="badge {{ $purchase->payment_type === 'cash' ? 'bg-label-info' : 'bg-label-primary' }}">
-                    {{ $purchase->payment_type === 'cash' ? __('Cash') : __('Credit') }}
+                    {{ $purchase->payment_type === 'cash' ? __('Cash') : __('Credit Payment') }}
                 </span>
             </div>
             <div class="col-md-3">
