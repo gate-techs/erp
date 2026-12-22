@@ -68,13 +68,13 @@ class ImportOujLatestAccountingSeeder extends Seeder
     private const CASH_PREFIX = '1111';
     private const NON_CASH_PREFIXES = ['111113'];
 
-    private string $fileData = '';
+    protected string $fileData = '';
 
     /** @var array<string, int> journal code => id */
-    private array $journalIds = [];
+    protected array $journalIds = [];
 
     /** @var array<int, true> account id => is cash */
-    private array $cashAccountIds = [];
+    protected array $cashAccountIds = [];
 
     /** فرع (من الملف) => [كود, اسم عربي, اسم إنجليزي] */
     private const COST_CENTERS = [
@@ -97,25 +97,25 @@ class ImportOujLatestAccountingSeeder extends Seeder
         'اجهزة الكترونية -و معدات'                                        => ['1311211001', '1311211002', '5311221001'],
     ];
 
-    private int $entityId;
-    private ?int $userId = null;
-    private int $fiscalYearId;
-    private int $generalJournalId;
+    protected int $entityId;
+    protected ?int $userId = null;
+    protected int $fiscalYearId;
+    protected int $generalJournalId;
 
     /** @var array<string, int> account code => id */
-    private array $accountIds = [];
+    protected array $accountIds = [];
 
     /** @var array<string, int> branch/cost-center label => id */
-    private array $costCenterIds = [];
+    protected array $costCenterIds = [];
 
     /** @var array<string, int> source entry_no => journal_entries.id */
-    private array $entryIdByNo = [];
+    protected array $entryIdByNo = [];
 
     /** @var array<string, int> normalized supplier key => inventory_suppliers.id */
-    private array $supplierIdMap = [];
+    protected array $supplierIdMap = [];
 
     /** @var array<string, int> used supplier codes */
-    private array $usedSupplierCodes = [];
+    protected array $usedSupplierCodes = [];
 
     public function run(): void
     {
@@ -206,7 +206,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
 
     // ------------------------------------------------------------------ setup & clearing
 
-    private function checkFilesExist(): void
+    protected function checkFilesExist(): void
     {
         foreach ([self::FILE_GL, self::FILE_TB, $this->fileData] as $rel) {
             if (! is_file(base_path($rel))) {
@@ -215,7 +215,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         }
     }
 
-    private function loadExistingSetup(): void
+    protected function loadExistingSetup(): void
     {
         $this->accountIds = DB::table('accounts')
             ->where('entity_id', $this->entityId)
@@ -253,7 +253,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         }
     }
 
-    private function ensureMissingCostCenters(): void
+    protected function ensureMissingCostCenters(): void
     {
         foreach (self::COST_CENTERS as $label => [$code, $ar, $en]) {
             if (isset($this->costCenterIds[$label])) {
@@ -274,7 +274,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         }
     }
 
-    private function clearTransactionalTables(): void
+    protected function clearTransactionalTables(): void
     {
         // Note: using DELETE (not TRUNCATE) so everything remains inside the DB transaction for dry-run rollback!
         $tables = [
@@ -315,7 +315,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
     // ------------------------------------------------------------------ excel readers
 
     /** @return array<int, array<string, mixed>> */
-    private function readGlRows(string $path): array
+    protected function readGlRows(string $path): array
     {
         $reader = IOFactory::createReaderForFile($path);
         $reader->setReadDataOnly(true);
@@ -353,7 +353,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
     }
 
     /** @return array{ledgers: array<string, array{debit:float,credit:float}>, total_debit: float, total_credit: float} */
-    private function readTrialBalance(string $path): array
+    protected function readTrialBalance(string $path): array
     {
         $reader = IOFactory::createReaderForFile($path);
         $reader->setReadDataOnly(true);
@@ -399,7 +399,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
     }
 
     /** @return array<string, array<int, array<int, mixed>>> */
-    private function readDataWorkbookSheets(string $path): array
+    protected function readDataWorkbookSheets(string $path): array
     {
         $wanted = ['الموردين', 'فواتير المشتريات', 'أصناف المشتريات', 'الأصول', 'جدول الإهلاك'];
         $reader = IOFactory::createReaderForFile($path);
@@ -426,7 +426,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
     // ------------------------------------------------------------------ step 1: journal entries
 
     /** @return array{source_entries:int,entries:int,lines:int,split:int,debit:float,credit:float} */
-    private function importEntries(array $glRows): array
+    protected function importEntries(array $glRows): array
     {
         $groups = [];
         foreach ($glRows as $l) {
@@ -542,7 +542,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
     }
 
     /** Creates the receipt / payment voucher journals if missing, and loads the cash accounts. */
-    private function ensureVoucherJournals(): void
+    protected function ensureVoucherJournals(): void
     {
         $this->journalIds['GJ'] = $this->generalJournalId;
         foreach (self::VOUCHER_JOURNALS as $code => [$ar, $en, $desc]) {
@@ -571,7 +571,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
     }
 
     /** Receipt if cash is only debited, payment if cash is only credited, otherwise general. */
-    private function journalFor(array $lines): int
+    protected function journalFor(array $lines): int
     {
         $dr = $cr = 0.0;
         foreach ($lines as $l) {
@@ -591,7 +591,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
     }
 
     /** Warns about entries that exist in the database but not in the GL file: they will be deleted. */
-    private function reportEntriesNotInFile(array $glRows): void
+    protected function reportEntriesNotInFile(array $glRows): void
     {
         $inFile = array_flip(array_unique(array_column($glRows, 'entry_no')));
         $extra = DB::table('journal_entries')->where('entity_id', $this->entityId)->get(['entry_number', 'entry_date', 'narration'])
@@ -607,7 +607,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         }
     }
 
-    private function verifyTrialBalance(array $tbData, array $glStats): void
+    protected function verifyTrialBalance(array $tbData, array $glStats): void
     {
         $fail = [];
         $check = function (bool $ok, string $label) use (&$fail) {
@@ -659,7 +659,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         }
     }
 
-    private function recalculateCashAccountBalances(): void
+    protected function recalculateCashAccountBalances(): void
     {
         if (! Schema::hasTable('cash_accounts')) {
             return;
@@ -679,7 +679,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
 
     // ------------------------------------------------------------------ step 2: suppliers
 
-    private function importSuppliers(array $rows): int
+    protected function importSuppliers(array $rows): int
     {
         if (! Schema::hasTable('inventory_suppliers')) {
             return 0;
@@ -726,7 +726,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         return $count;
     }
 
-    private function resolveOrCreateSupplier(string $rawCode, string $rawName): int
+    protected function resolveOrCreateSupplier(string $rawCode, string $rawName): int
     {
         foreach ([$rawCode, $rawName] as $k) {
             $nk = $this->normalizeKey($k);
@@ -761,7 +761,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         return $id;
     }
 
-    private function makeUniqueSupplierCode(string $raw): string
+    protected function makeUniqueSupplierCode(string $raw): string
     {
         $clean = trim($raw);
         if (mb_strlen($clean) > 54) {
@@ -785,7 +785,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
     // ------------------------------------------------------------------ step 3: purchases
 
     /** @return array{invoices:int,skipped_cancelled:int,items:int} */
-    private function importPurchases(array $invoiceRows, array $itemRows): array
+    protected function importPurchases(array $invoiceRows, array $itemRows): array
     {
         if (! Schema::hasTable('inventory_purchase_invoices')) {
             return ['invoices' => 0, 'skipped_cancelled' => 0, 'items' => 0];
@@ -914,7 +914,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
     // ------------------------------------------------------------------ step 4: fixed assets
 
     /** @return array{assets:int,depreciations:int,linked_je:int} */
-    private function importFixedAssets(array $assetRows, array $depRows): array
+    protected function importFixedAssets(array $assetRows, array $depRows): array
     {
         if (! Schema::hasTable('accounting_fixed_assets')) {
             return ['assets' => 0, 'depreciations' => 0, 'linked_je' => 0];
@@ -1076,7 +1076,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
 
     // ------------------------------------------------------------------ helpers
 
-    private function extractAccountCode(string $raw): string
+    protected function extractAccountCode(string $raw): string
     {
         $raw = trim($raw);
         if ($raw === '') {
@@ -1088,7 +1088,7 @@ class ImportOujLatestAccountingSeeder extends Seeder
         return $raw;
     }
 
-    private function parseDate(mixed $val): string
+    protected function parseDate(mixed $val): string
     {
         if (is_numeric($val)) {
             return ExcelDate::excelToDateTimeObject((float) $val)->format('Y-m-d');
@@ -1100,13 +1100,13 @@ class ImportOujLatestAccountingSeeder extends Seeder
         return Carbon::parse($s)->format('Y-m-d');
     }
 
-    private function nullableTrim(mixed $val, int $maxLen): ?string
+    protected function nullableTrim(mixed $val, int $maxLen): ?string
     {
         $s = trim((string) ($val ?? ''));
         return $s !== '' ? mb_substr($s, 0, $maxLen) : null;
     }
 
-    private function normalizeKey(string $s): string
+    protected function normalizeKey(string $s): string
     {
         return mb_strtolower(trim(preg_replace('/\s+/u', ' ', $s)));
     }
