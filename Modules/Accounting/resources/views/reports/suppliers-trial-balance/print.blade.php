@@ -40,7 +40,7 @@
                     <td style="text-align: start;">
                         <span style="font-weight: bold; margin-inline-end: 6px;">[{{ $row['code'] }}]</span>
                         <span>{{ $row['supplier'] }}</span>
-                        <span style="font-size: 9px; color: #64748b; margin-inline-start: 4px;">({{ $row['invoices_count'] }} {{ __('حركة') }})</span>
+                        <span style="font-size: 9px; color: #64748b; margin-inline-start: 4px;">({{ $row['entries_count'] }} {{ __('حركة') }})</span>
                     </td>
                     <td style="text-align: end;">
                         {{ $row['opening_debit'] > 0 ? number_format($row['opening_debit'], 2) : '—' }}

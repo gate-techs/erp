@@ -286,6 +286,7 @@ class NewReportsService
         $toDate        = $filters['to_date'] ?? now()->toDateString();
         $statusFilter  = $filters['status'] ?? 'posted'; // posted | all
         $balanceFilter = $filters['balance_filter'] ?? 'active'; // active | with_balance | all
+        $withLines     = !empty($filters['with_lines']); // collect per-line detail (supplier statement)
 
         // Resolve AP Control Account(s) (حساب الموردين الرئيسي)
         $apAccountIds = DB::table('accounting_posting_rules')
@@ -343,7 +344,15 @@ class NewReportsService
                     'jel.debit',
                     'jel.credit',
                     'je.entry_date',
+                    'je.id as journal_entry_id',
+                    'je.entry_number',
+                    'je.reference',
+                    'je.narration',
+                    'jel.description',
                 ])
+                ->orderBy('je.entry_date')
+                ->orderBy('je.id')
+                ->orderBy('jel.id')
                 ->get();
 
         $buckets = [];
@@ -407,6 +416,7 @@ class NewReportsService
                     'opening_credit' => 0.0,
                     'period_debit'   => 0.0,
                     'period_credit'  => 0.0,
+                    'lines'          => [],
                 ];
             }
 
@@ -418,6 +428,17 @@ class NewReportsService
                 $buckets[$bucketKey]['period_debit']  += $debit;
                 $buckets[$bucketKey]['period_credit'] += $credit;
                 $buckets[$bucketKey]['entries_count']++;
+                if ($withLines) {
+                    $buckets[$bucketKey]['lines'][] = [
+                        'journal_entry_id' => $line->journal_entry_id,
+                        'entry_number'     => $line->entry_number,
+                        'entry_date'       => $entryDate,
+                        'reference'        => $line->reference,
+                        'description'      => $line->description ?: $line->narration,
+                        'debit'            => $debit,
+                        'credit'           => $credit,
+                    ];
+                }
             }
         }
 
@@ -439,6 +460,7 @@ class NewReportsService
                         'opening_credit' => 0.0,
                         'period_debit'   => 0.0,
                         'period_credit'  => 0.0,
+                        'lines'          => [],
                     ];
                 }
             }
@@ -472,7 +494,7 @@ class NewReportsService
                 'code'           => $b['code'],
                 'supplier'       => $b['supplier'],
                 'phone'          => $b['phone'],
-                'invoices_count' => $b['entries_count'],
+                'entries_count'  => $b['entries_count'],
                 'opening_debit'  => $openingDebit,
                 'opening_credit' => $openingCredit,
                 'period_debit'   => $periodDebit,
@@ -481,13 +503,22 @@ class NewReportsService
                 'closing_credit' => $closingCredit,
                 'net_balance'    => $closingNet,
             ];
+            if ($withLines) {
+                $running = $openingNet;
+                $rows[count($rows) - 1]['lines'] = array_map(function ($l) use (&$running) {
+                    $running = round($running + $l['credit'] - $l['debit'], 2);
+                    $l['balance'] = $running;
+                    return $l;
+                }, $b['lines']);
+                $rows[count($rows) - 1]['opening_net'] = $openingNet;
+            }
         }
 
         usort($rows, fn ($a, $b) => $b['net_balance'] <=> $a['net_balance']);
 
         $totals = [
             'suppliers_count' => count($rows),
-            'invoices_count'  => (int) array_sum(array_column($rows, 'invoices_count')),
+            'entries_count'   => (int) array_sum(array_column($rows, 'entries_count')),
             'opening_debit'   => round(array_sum(array_column($rows, 'opening_debit')), 2),
             'opening_credit'  => round(array_sum(array_column($rows, 'opening_credit')), 2),
             'period_debit'    => round(array_sum(array_column($rows, 'period_debit')), 2),

@@ -181,24 +181,25 @@
             <tbody>
                 @forelse($rows as $row)
                     @php
-                        $detailUrl = route('accounting.reports.purchases-payables', [
-                            'supplier_id' => $row['supplier_id'],
+                        $detailUrl = $row['supplier_id'] ? route('accounting.reports.suppliers-trial-balance.statement', [
+                            'supplier'    => $row['supplier_id'],
                             'entity_id'   => $filters['entity_id'],
+                            'status'      => $filters['status'],
                             'from_date'   => $filters['from_date'],
                             'to_date'     => $filters['to_date'],
-                        ]);
+                        ]) : null;
                     @endphp
                     <tr>
                         <td class="text-start">
                             @if($row['supplier_id'])
-                                <a href="{{ $detailUrl }}" class="supplier-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض فواتير المورد') }}">
+                                <a href="{{ $detailUrl }}" class="supplier-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض كشف حساب المورد') }}">
                                     <span class="fw-bold text-primary me-1">[{{ $row['code'] }}]</span>
                                     <span>{{ $row['supplier'] }}</span>
                                 </a>
                             @else
                                 <span class="text-dark fw-semibold">{{ $row['supplier'] }}</span>
                             @endif
-                            <small class="text-muted ms-1">({{ $row['invoices_count'] }} {{ __('حركة') }})</small>
+                            <small class="text-muted ms-1">({{ $row['entries_count'] }} {{ __('حركة') }})</small>
                         </td>
                         <td class="text-end border-start text-secondary">
                             {{ $row['opening_debit'] > 0 ? number_format($row['opening_debit'], 2) : '—' }}

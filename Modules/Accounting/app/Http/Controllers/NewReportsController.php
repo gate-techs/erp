@@ -256,6 +256,20 @@ class NewReportsController extends Controller
         return view('accounting::reports.suppliers-trial-balance.print', $data);
     }
 
+    public function supplierStatement(Request $request, int $supplier): View
+    {
+        $filters = array_merge($this->filters($request), [
+            'supplier_id'    => $supplier,
+            'balance_filter' => 'all',
+            'with_lines'     => true,
+        ]);
+        $data = $this->service->withIndexChrome($this->service->getSuppliersTrialBalanceData($filters));
+        $data['row'] = $data['rows'][0] ?? null;
+        abort_if(!$data['row'], 404);
+
+        return view('accounting::reports.suppliers-trial-balance.statement', $data);
+    }
+
     public function exportSuppliersTrialBalance(Request $request): StreamedResponse
     {
         $data = $this->service->getSuppliersTrialBalanceData($this->filters($request));
@@ -263,7 +277,7 @@ class NewReportsController extends Controller
         $headings = [
             [__('Supplier Code'), 'code'],
             [__('Supplier'), 'supplier'],
-            [__('Invoices'), 'invoices_count', 'int'],
+            [__('عدد الحركات'), 'entries_count', 'int'],
             [__('Opening Debit'), 'opening_debit'],
             [__('Opening Credit'), 'opening_credit'],
             [__('Period Debit (Paid)'), 'period_debit'],
@@ -274,7 +288,7 @@ class NewReportsController extends Controller
 
         $totals = [
             'supplier'       => __('Total'),
-            'invoices_count' => $data['summary']['invoices_count'],
+            'entries_count'  => $data['summary']['entries_count'],
             'opening_debit'  => $data['summary']['opening_debit'],
             'opening_credit' => $data['summary']['opening_credit'],
             'period_debit'   => $data['summary']['period_debit'],
