@@ -177,6 +177,8 @@
 
 <form action="{{ route('accounting.journal-entries.store') }}" method="POST" id="journalEntryForm" enctype="multipart/form-data">
     @csrf
+    <input type="hidden" name="submission_token" value="{{ \Illuminate\Support\Str::uuid()->toString() }}">
+    <input type="hidden" name="post_immediately" id="postImmediatelyInput" value="0">
 
     <!-- 1. Header Card -->
     <div class="card shadow-sm border-0 mb-4">
@@ -565,6 +567,22 @@ document.addEventListener('DOMContentLoaded', function () {
     if ($('#journal_id').val()) {
         $('#journal_id').trigger('change');
     }
+
+    // Prevent double-submission on double-click
+    let isSubmitting = false;
+    $('#btnSaveDraft, #btnSavePost').on('click', function () {
+        $('#postImmediatelyInput').val($(this).val());
+    });
+    $('#journalEntryForm').on('submit', function (e) {
+        if (isSubmitting) {
+            e.preventDefault();
+            return false;
+        }
+        isSubmitting = true;
+        const activeBtn = $('#postImmediatelyInput').val() === '1' ? $('#btnSavePost') : $('#btnSaveDraft');
+        $('#btnSaveDraft, #btnSavePost').prop('disabled', true);
+        activeBtn.html('<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span><span>{{ __("Saving...") }}</span>');
+    });
 });
 </script>
 @endsection

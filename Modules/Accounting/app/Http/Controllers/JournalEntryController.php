@@ -142,12 +142,45 @@ class JournalEntryController extends Controller
 
     public function store(StoreJournalEntryRequest $request): JsonResponse|RedirectResponse
     {
+        $submissionToken = trim((string) $request->input('submission_token', ''));
+        $tokenCacheKey = $submissionToken !== ''
+            ? 'je_submit_' . (auth()->id() ?? 'guest') . '_' . sha1($submissionToken)
+            : null;
+
+        if ($tokenCacheKey !== null && !\Illuminate\Support\Facades\Cache::add($tokenCacheKey, 'processing', now()->addMinutes(10))) {
+            $existingEntryId = \Illuminate\Support\Facades\Cache::get($tokenCacheKey);
+            $redirectUrl = is_numeric($existingEntryId)
+                ? route('accounting.journal-entries.show', (int) $existingEntryId)
+                : route('accounting.journal-entries.index');
+
+            if ($request->wantsJson() || $request->ajax()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => __('Journal entry was already submitted.'),
+                    'redirect_url' => $redirectUrl,
+                ]);
+            }
+
+            return redirect($redirectUrl)->with('info', __('Journal entry was already submitted.'));
+        }
+
         $data = $request->validated();
         $lines = $data['lines'] ?? [];
         unset($data['lines'], $data['attachments'], $data['attachment_links']);
 
-        $entry = $this->service->create($data, $lines, auth()->id());
-        $this->saveAttachments($entry, $request);
+        try {
+            $entry = $this->service->create($data, $lines, auth()->id());
+            $this->saveAttachments($entry, $request);
+
+            if ($tokenCacheKey !== null) {
+                \Illuminate\Support\Facades\Cache::put($tokenCacheKey, $entry->id, now()->addMinutes(10));
+            }
+        } catch (\Throwable $e) {
+            if ($tokenCacheKey !== null) {
+                \Illuminate\Support\Facades\Cache::forget($tokenCacheKey);
+            }
+            throw $e;
+        }
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
