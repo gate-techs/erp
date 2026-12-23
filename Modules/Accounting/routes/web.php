@@ -65,6 +65,17 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
             ->whereNumber('entityId')->whereNumber('id')->name('destroy')->middleware('permission:accounting.journal-entries.delete');
     });
 
+    // Prepaid expense amortization (جدولة المصروفات المقدمة)
+    Route::prefix('prepaid-expenses')->as('prepaid-expenses.')->group(function () {
+        $c = \Modules\Accounting\Http\Controllers\PrepaidExpenseController::class;
+        Route::get('/', [$c, 'index'])->name('index')->middleware('permission:accounting.journal-entries.view');
+        Route::get('{id}', [$c, 'show'])->whereNumber('id')->name('show')->middleware('permission:accounting.journal-entries.view');
+        Route::post('entity/{entityId}', [$c, 'store'])->whereNumber('entityId')->name('store')->middleware('permission:accounting.journal-entries.create');
+        Route::post('{id}/post-due', [$c, 'postDue'])->whereNumber('id')->name('post-due')->middleware('permission:accounting.journal-entries.create');
+        Route::post('{id}/close', [$c, 'close'])->whereNumber('id')->name('close')->middleware('permission:accounting.journal-entries.create');
+        Route::delete('{id}', [$c, 'destroy'])->whereNumber('id')->name('destroy')->middleware('permission:accounting.journal-entries.delete');
+    });
+
     // Year-end closing (إقفال السنة المالية)
     Route::get('fiscal-years/{fiscal_year}/closing', [\Modules\Accounting\Http\Controllers\FiscalYearClosingController::class, 'preview'])
         ->whereNumber('fiscal_year')->name('fiscal-years.closing')->middleware('permission:accounting.fiscal-years.view');

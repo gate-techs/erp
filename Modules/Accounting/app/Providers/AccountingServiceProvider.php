@@ -37,6 +37,7 @@ class AccountingServiceProvider extends ModuleServiceProvider
         \Modules\Accounting\Console\DepreciateFixedAssetsCommand::class,
         \Modules\Accounting\Console\PostStudentBillingCommand::class,
         \Modules\Accounting\Console\PostRecurringEntriesCommand::class,
+        \Modules\Accounting\Console\AmortizePrepaidExpensesCommand::class,
     ];
 
     /**
@@ -58,6 +59,7 @@ class AccountingServiceProvider extends ModuleServiceProvider
     {
         $schedule->command('accounting:recognize-deferred-revenues')->dailyAt('01:00');
         $schedule->command('accounting:depreciate-fixed-assets')->dailyAt('01:30');
+        $schedule->command('accounting:amortize-prepaid-expenses')->dailyAt('01:15')->withoutOverlapping();
 
         // Student / parent collections: a short sweep so a payment recorded in
         // the other system reaches the books within minutes. Every movement is

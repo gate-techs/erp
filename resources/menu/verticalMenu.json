@@ -538,6 +538,13 @@
                     "permission": "accounting.journal-entries.view"
                 },
                 {
+                    "name": "جدولة المصروفات المقدمة",
+                    "icon": "menu-icon icon-base bx bx-calendar-check",
+                    "slug": "accounting.prepaid-expenses",
+                    "url": "/accounting/prepaid-expenses",
+                    "permission": "accounting.journal-entries.view"
+                },
+                {
                     "name": "Accounting Payrolls",
                     "icon": "menu-icon icon-base bx bx-wallet",
                     "slug": "accounting.payrolls.index",

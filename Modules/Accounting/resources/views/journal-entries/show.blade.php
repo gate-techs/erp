@@ -155,6 +155,12 @@
                                         {{ $line->partner_type === \Modules\Inventory\Models\Supplier::class ? __('Supplier') . ': ' : '' }}{{ $line->partner_name }}
                                     </div>
                                 @endif
+                                @if((float) $line->debit > 0 && !$entry->isDraft() && auth()->user()?->can('accounting.journal-entries.create'))
+                                    <a href="{{ route('accounting.prepaid-expenses.index', ['entity_id' => $entry->entity_id, 'source_entry' => $entry->id, 'source_line' => $line->id]) }}"
+                                       class="badge bg-label-info mt-1 d-inline-flex align-items-center gap-1" title="{{ __('جدولة كمصروف مقدم على شهور') }}">
+                                        <i class="icon-base bx bx-calendar-check font-14"></i>{{ __('جدولة') }}
+                                    </a>
+                                @endif
                             </td>
                             <td>
                                 @if($line->costCenter)
