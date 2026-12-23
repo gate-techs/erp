@@ -149,6 +149,12 @@
                             <td class="text-center text-muted fw-semibold">{{ $idx + 1 }}</td>
                             <td>
                                 <span class="fw-bold text-heading">{{ $line->account?->code }} - {{ $line->account?->translate(app()->getLocale())?->name }}</span>
+                                @if($line->partner_name)
+                                    <div class="small text-muted mt-1">
+                                        <i class="icon-base bx bx-user font-14"></i>
+                                        {{ $line->partner_type === \Modules\Inventory\Models\Supplier::class ? __('Supplier') . ': ' : '' }}{{ $line->partner_name }}
+                                    </div>
+                                @endif
                             </td>
                             <td>
                                 @if($line->costCenter)

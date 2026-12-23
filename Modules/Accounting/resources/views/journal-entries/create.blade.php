@@ -324,6 +324,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const accountsData = @json($accounts);
     const costCentersData = @json($costCenters);
 
+    @include('accounting::journal-entries._supplier-picker-script')
+
     function formatNumber(num) {
         return Number(num).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     }
@@ -343,6 +345,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 accountsOptions += `<option value="${acc.id}">${formatAccountOption(acc)}</option>`;
             }
         });
+        accountsOptions += supplierOptionsHtml(currentEntityId);
 
         let costCenterOptions = '<option value="">' + "{{ __('No Cost Center') }}" + '</option>';
         costCentersData.forEach(function (cc) {
@@ -356,9 +359,10 @@ document.addEventListener('DOMContentLoaded', function () {
             <tr class="line-row" data-index="${lineIndex}">
                 <td class="text-center line-number">${lineIndex + 1}</td>
                 <td>
-                    <select name="lines[${lineIndex}][account_id]" class="form-select form-select-sm select2 line-account" required>
+                    <select class="form-select form-select-sm select2 line-account" required>
                         ${accountsOptions}
                     </select>
+                    ${lineHiddenInputsHtml(lineIndex)}
                 </td>
                 <td>
                     <select name="lines[${lineIndex}][cost_center_id]" class="form-select form-select-sm select2 line-cost-center">

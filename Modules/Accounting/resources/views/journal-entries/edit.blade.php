@@ -325,6 +325,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const costCentersData = @json($costCenters);
     const existingLines = @json($entry->lines);
 
+    @include('accounting::journal-entries._supplier-picker-script')
+
     function formatNumber(num) {
         return Number(num).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     }
@@ -336,7 +338,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function createLineRow(lineData = null) {
         const currentEntityId = $('#entity_id').val();
-        const selectedAccountId = lineData ? lineData.account_id : '';
+        const pickerValue = pickerValueForLine(lineData, currentEntityId);
+        const pickedSupplierId = pickerValue.startsWith('s:') ? pickerValue.slice(2) : null;
+        const selectedAccountId = pickedSupplierId ? '' : (lineData ? lineData.account_id : '');
         const selectedCcId = lineData ? lineData.cost_center_id : '';
         const desc = lineData ? (lineData.description || '') : ($('#narration').val() || '');
         const debitVal = lineData && parseFloat(lineData.debit) > 0 ? parseFloat(lineData.debit).toFixed(3) : '';
@@ -349,6 +353,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 accountsOptions += `<option value="${acc.id}" ${isSelected}>${formatAccountOption(acc)}</option>`;
             }
         });
+        accountsOptions += supplierOptionsHtml(currentEntityId, pickedSupplierId);
 
         let costCenterOptions = '<option value="">' + "{{ __('No Cost Center') }}" + '</option>';
         costCentersData.forEach(function (cc) {
@@ -360,12 +365,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         const rowHtml = `
-            <tr class="line-row" data-index="${lineIndex}">
+            <tr class="line-row" data-index="${lineIndex}" data-supplier-picked="${pickedSupplierId ? '1' : '0'}">
                 <td class="text-center line-number">${lineIndex + 1}</td>
                 <td>
-                    <select name="lines[${lineIndex}][account_id]" class="form-select form-select-sm select2 line-account" required>
+                    <select class="form-select form-select-sm select2 line-account" required>
                         ${accountsOptions}
                     </select>
+                    ${lineHiddenInputsHtml(lineIndex, lineData)}
                 </td>
                 <td>
                     <select name="lines[${lineIndex}][cost_center_id]" class="form-select form-select-sm select2 line-cost-center">

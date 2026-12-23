@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\Accounting\Enums\JournalEntryStatus;
@@ -19,6 +20,7 @@ use Modules\Accounting\Models\Journal;
 use Modules\Accounting\Models\JournalEntry;
 use Modules\Accounting\Models\JournalEntryAttachment;
 use Modules\Accounting\Services\JournalEntryService;
+use Modules\Inventory\Models\Supplier;
 use Yajra\DataTables\Facades\DataTables;
 
 class JournalEntryController extends Controller
@@ -134,6 +136,7 @@ class JournalEntryController extends Controller
             'accounts' => Account::with('translations')->where('is_group', false)->where('is_active', true)->orderBy('entity_id')->orderBy('code')->get(),
             'costCenters' => CostCenter::with('translations')->active()->orderBy('entity_id')->orderBy('code')->get(),
             'types' => JournalEntryType::cases(),
+            'supplierPicker' => $this->supplierPickerData(),
         ]);
     }
 
@@ -186,6 +189,7 @@ class JournalEntryController extends Controller
             'accounts' => Account::with('translations')->where('is_group', false)->where('is_active', true)->orderBy('entity_id')->orderBy('code')->get(),
             'costCenters' => CostCenter::with('translations')->active()->orderBy('entity_id')->orderBy('code')->get(),
             'types' => JournalEntryType::cases(),
+            'supplierPicker' => $this->supplierPickerData(),
         ]);
     }
 
@@ -385,5 +389,40 @@ class JournalEntryController extends Controller
         }
 
         return redirect()->route('accounting.journal-entries.show', $reversal->id)->with('success', __('Journal entry reversed successfully.'));
+    }
+
+    /**
+     * Suppliers offered directly inside the line account picker.
+     * Picking a supplier posts the line to the entity's AP control account
+     * (purchase_credit posting rule, falling back to account 2113111001) with
+     * the supplier stored as the line partner, so it flows into the Suppliers
+     * Trial Balance and the supplier statement.
+     */
+    private function supplierPickerData(): array
+    {
+        if (!class_exists(Supplier::class)) {
+            return ['ap_accounts' => (object) [], 'suppliers' => []];
+        }
+
+        $apAccounts = DB::table('accounting_posting_rules')
+            ->where('rule_key', 'purchase_credit')
+            ->whereNotNull('credit_account_id')
+            ->pluck('credit_account_id', 'entity_id')
+            ->all();
+
+        $fallback = Account::where('code', '2113111001')->where('is_group', false)->pluck('id', 'entity_id')->all();
+        foreach ($fallback as $entityId => $accountId) {
+            $apAccounts[$entityId] ??= $accountId;
+        }
+
+        $suppliers = Supplier::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'entity_id'])
+            ->map(fn ($s) => ['id' => $s->id, 'code' => $s->code, 'name' => $s->name, 'entity_id' => $s->entity_id])
+            ->values()
+            ->all();
+
+        return ['ap_accounts' => (object) $apAccounts, 'suppliers' => $suppliers];
     }
 }

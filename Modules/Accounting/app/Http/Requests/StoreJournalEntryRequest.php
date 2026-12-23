@@ -37,6 +37,18 @@ class StoreJournalEntryRequest extends FormRequest
                     $lines[$i][$side] = str_replace([',', ' '], '', $value);
                 }
             }
+
+            // Supplier picked from the account dropdown: trust only the id and
+            // take the partner name from the suppliers table.
+            if (($line['partner_type'] ?? null) === \Modules\Inventory\Models\Supplier::class) {
+                $supplier = !empty($line['partner_id']) && class_exists(\Modules\Inventory\Models\Supplier::class)
+                    ? \Modules\Inventory\Models\Supplier::find((int) $line['partner_id'])
+                    : null;
+
+                $lines[$i]['partner_id'] = $supplier?->id;
+                $lines[$i]['partner_type'] = $supplier ? \Modules\Inventory\Models\Supplier::class : null;
+                $lines[$i]['partner_name'] = $supplier?->name;
+            }
         }
 
         $this->merge(['lines' => $lines]);
