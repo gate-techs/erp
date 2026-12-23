@@ -203,6 +203,14 @@
                     </select>
                 </div>
 
+                @php
+                    $defaultEntityId = old('entity_id', $selectedEntityId);
+                    $defaultJournal = $journals->first(fn($j) => (!$defaultEntityId || $j->entity_id == $defaultEntityId) && strtoupper((string) $j->code) === 'GJ')
+                        ?? $journals->first(fn($j) => (!$defaultEntityId || $j->entity_id == $defaultEntityId) && ($j->type->value ?? (string) $j->type) === 'general')
+                        ?? $journals->first(fn($j) => strtoupper((string) $j->code) === 'GJ')
+                        ?? $journals->first(fn($j) => ($j->type->value ?? (string) $j->type) === 'general');
+                    $defaultJournalId = $defaultJournal?->id;
+                @endphp
                 <div class="col-12 col-md-4">
                     <label class="form-label fw-semibold" for="journal_id">
                         {{ __('Journal') }} <span class="text-danger">*</span>
@@ -210,7 +218,7 @@
                     <select name="journal_id" id="journal_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('Select Journal') }}" required>
                         <option value="">{{ __('Select Journal') }}</option>
                         @foreach ($journals as $journal)
-                            <option value="{{ $journal->id }}" data-entity="{{ $journal->entity_id }}" data-currency="{{ $journal->currency }}" data-default-account="{{ $journal->default_account_id }}" @selected(old('journal_id') == $journal->id)>
+                            <option value="{{ $journal->id }}" data-entity="{{ $journal->entity_id }}" data-code="{{ strtoupper((string) $journal->code) }}" data-type="{{ $journal->type->value ?? (string) $journal->type }}" data-currency="{{ $journal->currency }}" data-default-account="{{ $journal->default_account_id }}" @selected(old('journal_id', $defaultJournalId) == $journal->id)>
                                 {{ $journal->code }} - {{ $journal->translate(app()->getLocale())?->name ?? $journal->translate('ar')?->name ?? $journal->code }} ({{ $journal->type->label() }})
                             </option>
                         @endforeach
@@ -504,16 +512,27 @@ document.addEventListener('DOMContentLoaded', function () {
     $('#entity_id').on('change', function () {
         const entityId = $(this).val();
 
-        // Filter Journals
+        // Filter Journals and default to General Journal (GJ)
+        let defaultJournalVal = '';
+        let fallbackGeneralVal = '';
         $('#journal_id option').each(function () {
             const jEntity = $(this).data('entity');
+            const val = $(this).val();
             if (!entityId || !jEntity || String(jEntity) === String(entityId)) {
                 $(this).prop('disabled', false).show();
+                if (val) {
+                    if (!defaultJournalVal && $(this).data('code') === 'GJ') {
+                        defaultJournalVal = val;
+                    }
+                    if (!fallbackGeneralVal && $(this).data('type') === 'general') {
+                        fallbackGeneralVal = val;
+                    }
+                }
             } else {
                 $(this).prop('disabled', true).hide();
             }
         });
-        $('#journal_id').val('').trigger('change');
+        $('#journal_id').val(defaultJournalVal || fallbackGeneralVal || '').trigger('change');
 
         // Refresh existing lines with entity's accounts
         $('#linesContainer').empty();
