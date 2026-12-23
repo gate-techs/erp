@@ -971,13 +971,15 @@
                     "name": "Notifications List",
                     "icon": "menu-icon icon-base bx bx-list-ul",
                     "slug": "notifications.index",
-                    "url": "/notifications"
+                    "url": "/notifications",
+                    "permission": "notifications.view"
                 },
                 {
                     "name": "General Notifications",
                     "icon": "menu-icon icon-base bx bx-broadcast",
                     "slug": "notifications.broadcasts",
-                    "url": "/notifications/broadcasts"
+                    "url": "/notifications/broadcasts",
+                    "permission": "notifications.broadcasts.view"
                 }
             ]
         },
@@ -1032,13 +1034,15 @@
                     "name": "Email Templates",
                     "icon": "menu-icon icon-base bx bx-envelope",
                     "slug": "settings.email-templates.index",
-                    "url": "/settings/email-templates"
+                    "url": "/settings/email-templates",
+                    "permission": "settings.email-templates.view"
                 },
                 {
                     "name": "Notification Templates",
                     "icon": "menu-icon icon-base bx bx-bell",
                     "slug": "settings.notification-templates.index",
-                    "url": "/settings/notification-templates"
+                    "url": "/settings/notification-templates",
+                    "permission": "settings.notification-templates.view"
                 },
                 {
                     "name": "AI Settings",

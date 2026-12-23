@@ -53,25 +53,30 @@
 </div>
 
 @auth
-<div id="pushPermissionBanner" class="push-permission-modal" role="dialog" aria-modal="true" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,25,40,0.55);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:20px;">
-    <div style="background:#fff;border-radius:18px;max-width:360px;width:100%;padding:24px 20px 20px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,0.22);">
-        <div style="width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#00334B,#0A6C8F);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px;">
-            <i class="bx bxs-bell-ring"></i>
+    <div id="pushPermissionBanner" class="push-permission-modal" role="dialog" aria-modal="true"
+        style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,25,40,0.55);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:20px;">
+        <div
+            style="background:#fff;border-radius:18px;max-width:360px;width:100%;padding:24px 20px 20px;text-align:center;box-shadow:0 20px 45px rgba(0,0,0,0.22);">
+            <div
+                style="width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#00334B,#0A6C8F);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px;">
+                <i class="bx bxs-bell-ring"></i>
+            </div>
+            <div class="push-permission-title" style="font-size:17px;font-weight:800;color:#00334B;margin-bottom:8px;">
+                {{ __('Enable notifications') }}
+            </div>
+            <div class="push-permission-desc" style="font-size:13.5px;color:#4B5563;line-height:1.6;margin-bottom:18px;">
+                {{ __('Receive leave requests, tasks and important updates.') }}
+            </div>
+            <button type="button" id="btnEnablePush"
+                style="width:100%;padding:12px 16px;border:none;border-radius:12px;background:linear-gradient(135deg,#00334B,#0A6C8F);color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;">
+                {{ __('Enable notifications') }}
+            </button>
+            <button type="button" id="btnDismissPush"
+                style="width:100%;padding:9px 14px;border:1px solid #E5E7EB;border-radius:10px;background:#F9FAFB;color:#6B7280;font-size:13px;font-weight:600;cursor:pointer;">
+                {{ __('Later') }}
+            </button>
         </div>
-        <div class="push-permission-title" style="font-size:17px;font-weight:800;color:#00334B;margin-bottom:8px;">
-            {{ __('Enable notifications') }}
-        </div>
-        <div class="push-permission-desc" style="font-size:13.5px;color:#4B5563;line-height:1.6;margin-bottom:18px;">
-            {{ __('Receive leave requests, tasks and important updates.') }}
-        </div>
-        <button type="button" id="btnEnablePush" style="width:100%;padding:12px 16px;border:none;border-radius:12px;background:linear-gradient(135deg,#00334B,#0A6C8F);color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:10px;">
-            {{ __('Enable notifications') }}
-        </button>
-        <button type="button" id="btnDismissPush" style="width:100%;padding:9px 14px;border:1px solid #E5E7EB;border-radius:10px;background:#F9FAFB;color:#6B7280;font-size:13px;font-weight:600;cursor:pointer;">
-            {{ __('Later') }}
-        </button>
     </div>
-</div>
 @endauth
 
 
@@ -113,8 +118,8 @@
         }
 
         @auth
-                        // Push permission is requested only after the user clicks Enable.
-                        const pushBanner = document.getElementById('pushPermissionBanner');
+                                                                                                                                                                                                                                                                    // Push permission is requested only after the user clicks Enable.
+                                                                                                                                                                                                                                                                    const pushBanner = document.getElementById('pushPermissionBanner');
             const enablePushBtn = document.getElementById('btnEnablePush');
             const dismissPushBtn = document.getElementById('btnDismissPush');
             const pushPublicKey = @json(config('services.vapid.public_key'));
@@ -166,48 +171,48 @@
                 return true;
             }
 
-        const forcePromptAfterLogin = @json((bool) session('portal_prompt_push', false));
+            const forcePromptAfterLogin = @json((bool) session('portal_prompt_push', false));
 
-        function showPushModal() {
-            if (pushBanner) {
-                pushBanner.style.display = 'flex';
-                pushBanner.classList.add('show');
-            }
-        }
-
-        function hidePushModal() {
-            if (pushBanner) {
-                pushBanner.style.display = 'none';
-                pushBanner.classList.remove('show');
-            }
-        }
-
-        async function initializePushPrompt() {
-            if (!('Notification' in window)) return;
-
-            // Always auto-save subscription silently whenever permission is already granted
-            if (Notification.permission === 'granted') {
-                try {
-                    await savePushSubscription();
-                    pushBanner?.remove();
-                } catch (error) {
-                    showPushError(error);
+            function showPushModal() {
+                if (pushBanner) {
+                    pushBanner.style.display = 'flex';
+                    pushBanner.classList.add('show');
                 }
-                return;
             }
 
-            if (!pushBanner || !enablePushBtn || Notification.permission === 'denied') return;
-
-            // Right after login, always prompt regardless of previous dismissal
-            if (!forcePromptAfterLogin) {
-                const dismissedAt = parseInt(localStorage.getItem('astro_push_dismissed_at') || '0', 10);
-                if (dismissedAt && (Date.now() - dismissedAt) < 86400000) return;
-            } else {
-                localStorage.removeItem('astro_push_dismissed_at');
+            function hidePushModal() {
+                if (pushBanner) {
+                    pushBanner.style.display = 'none';
+                    pushBanner.classList.remove('show');
+                }
             }
 
-            showPushModal();
-        }
+            async function initializePushPrompt() {
+                if (!('Notification' in window)) return;
+
+                // Always auto-save subscription silently whenever permission is already granted
+                if (Notification.permission === 'granted') {
+                    try {
+                        await savePushSubscription();
+                        pushBanner?.remove();
+                    } catch (error) {
+                        showPushError(error);
+                    }
+                    return;
+                }
+
+                if (!pushBanner || !enablePushBtn || Notification.permission === 'denied') return;
+
+                // Right after login, always prompt regardless of previous dismissal
+                if (!forcePromptAfterLogin) {
+                    const dismissedAt = parseInt(localStorage.getItem('astro_push_dismissed_at') || '0', 10);
+                    if (dismissedAt && (Date.now() - dismissedAt) < 86400000) return;
+                } else {
+                    localStorage.removeItem('astro_push_dismissed_at');
+                }
+
+                showPushModal();
+            }
 
             function showPushError(error) {
                 const description = pushBanner?.querySelector('.push-permission-desc');
@@ -218,21 +223,21 @@
                 pushBanner?.classList.add('show');
             }
 
-        function showPushError(error) {
-            const description = pushBanner?.querySelector('.push-permission-desc');
-            if (description) {
-                description.textContent = error?.message || '{{ __('Could not enable notifications.') }}';
-                description.style.color = '#B91C1C';
+            function showPushError(error) {
+                const description = pushBanner?.querySelector('.push-permission-desc');
+                if (description) {
+                    description.textContent = error?.message || '{{ __('Could not enable notifications.') }}';
+                    description.style.color = '#B91C1C';
+                }
+                showPushModal();
             }
-            showPushModal();
-        }
 
-        dismissPushBtn?.addEventListener('click', () => {
-            hidePushModal();
-            localStorage.setItem('astro_push_dismissed_at', Date.now().toString());
-        });
+            dismissPushBtn?.addEventListener('click', () => {
+                hidePushModal();
+                localStorage.setItem('astro_push_dismissed_at', Date.now().toString());
+            });
 
-        window.addEventListener('load', () => setTimeout(initializePushPrompt, forcePromptAfterLogin ? 250 : 700));
+            window.addEventListener('load', () => setTimeout(initializePushPrompt, forcePromptAfterLogin ? 250 : 700));
         @endauth
 
         // 2. Standalone Check

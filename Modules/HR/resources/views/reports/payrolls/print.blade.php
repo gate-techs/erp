@@ -1,12 +1,32 @@
 @extends('settings::layouts.printable')
 
 @php
+    $payrollMonthLabel = null;
+    if (($reportType ?? 'payroll_sheet') === 'payroll_sheet') {
+        $monthValues = collect();
+        if (request('payroll_month')) {
+            $monthValues->push(request('payroll_month'));
+        } elseif (isset($records) && $records->isNotEmpty()) {
+            $monthValues = $records->pluck('payroll.payroll_month')->filter()->unique()->sort()->values();
+        }
+
+        if ($monthValues->isNotEmpty()) {
+            $payrollMonthLabel = $monthValues->map(function ($m) {
+                try {
+                    return \Carbon\Carbon::parse($m . '-01')->locale(app()->getLocale())->translatedFormat('F Y');
+                } catch (\Throwable $e) {
+                    return $m;
+                }
+            })->implode(' - ');
+        }
+    }
+
     $reportTitle = match($reportType ?? 'payroll_sheet') {
         'loans'                => __('كشف تقرير السلف والقروض والأقساط الشهرية'),
         'rewards_penalties'    => __('كشف تقرير المكافآت والحوافز والجزاءات الإدارية'),
         'deductions_penalties' => __('كشف تقرير الخصومات والجزاءات التفصيلي (غياب - تأخير - عدم بصمة - جزاءات)'),
         'eos'                  => __('كشف تقرير التزامات ومخصصات نهاية الخدمة التراكمية (EOS)'),
-        default                => __('كشف مسير الرواتب الشهري المجمع المعتمد'),
+        default                => __('كشف مسير الرواتب الشهري المجمع المعتمد') . ($payrollMonthLabel ? ' - ' . $payrollMonthLabel : ''),
     };
     $visibleColCount = count(array_filter(
         $selectedColumns ?? [],
@@ -48,8 +68,8 @@
 @section('report_meta')
     <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 11px; margin-top: 4px;">
         @if($reportType === 'payroll_sheet')
-            @if(request('payroll_month'))
-                <span><strong>{{ __('شهر المسير:') }}</strong> {{ request('payroll_month') }}</span>
+            @if($payrollMonthLabel)
+                <span><strong>{{ __('شهر المسير:') }}</strong> {{ $payrollMonthLabel }}</span>
                 <span>•</span>
             @endif
             <span><strong>{{ __('إجمالي الموظفين:') }}</strong> {{ $kpis['total_employees'] ?? $records->count() }}</span>

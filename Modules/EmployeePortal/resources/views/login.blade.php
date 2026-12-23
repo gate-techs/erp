@@ -3,7 +3,8 @@
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>{{ __('Login | ALA ORBIT - Employee Portal') }}</title>
 
     <!-- PWA Primary Meta Tags -->
@@ -28,14 +29,17 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/boxicons@2.1.4/css/boxicons.min.css" />
 
     <!-- Unified Portal CSS -->
-    <link rel="stylesheet" href="{{ asset('assets/portal/css/portal.css') }}?v={{ file_exists(public_path('assets/portal/css/portal.css')) ? filemtime(public_path('assets/portal/css/portal.css')) : '2.0.1' }}" />
+    <link rel="stylesheet"
+        href="{{ asset('assets/portal/css/portal.css') }}?v={{ file_exists(public_path('assets/portal/css/portal.css')) ? filemtime(public_path('assets/portal/css/portal.css')) : '2.0.1' }}" />
 </head>
 
 <body class="portal-login-body">
     <!-- Top Mobile Status Notch Bar preview with language switch -->
     <div class="mobile-top-bar">
         <span>{{ __('ALA ORBIT') }}</span>
-        <a href="{{ route('lang.swap', app()->getLocale() === 'ar' ? 'en' : 'ar') }}" class="portal-login-lang-btn" title="{{ __('Change Language') }}" onclick="savePortalLocaleAndRedirect(event, '{{ app()->getLocale() === 'ar' ? 'en' : 'ar' }}', this.href)">
+        <a href="{{ route('lang.swap', app()->getLocale() === 'ar' ? 'en' : 'ar') }}" class="portal-login-lang-btn"
+            title="{{ __('Change Language') }}"
+            onclick="savePortalLocaleAndRedirect(event, '{{ app()->getLocale() === 'ar' ? 'en' : 'ar' }}', this.href)">
             <i class="bx bx-globe"></i>
             <span>{{ app()->getLocale() === 'ar' ? 'English' : 'عربي' }}</span>
         </a>
@@ -56,7 +60,7 @@
         <!-- App Title & Subtitle -->
         <h1 class="app-title">{{ __('ALA ORBIT') }}</h1>
         <div class="app-subtitle-badge">
-             <i class="bx bxs-badge-check"></i>
+            <i class="bx bxs-badge-check"></i>
             <span>{{ __('Nursery Employee Portal • Kuwait') }}</span>
         </div>
 
@@ -93,15 +97,9 @@
 
                     <div class="custom-input-box">
                         <i class="bx bx-envelope side-icon"></i>
-                        <input type="email" 
-                               name="email" 
-                               id="emailInput" 
-                               value="{{ old('email') }}" 
-                               required 
-                               autocomplete="email" 
-                               placeholder="name@astroleaders.com" 
-                               dir="ltr" 
-                               style="text-align: {{ app()->getLocale() === 'ar' ? 'right' : 'left' }};" />
+                        <input type="email" name="email" id="emailInput" value="{{ old('email') }}" required
+                            autocomplete="email" placeholder="name@astroleaders.com" dir="ltr"
+                            style="text-align: {{ app()->getLocale() === 'ar' ? 'right' : 'left' }};" />
                     </div>
                 </div>
 
@@ -113,15 +111,11 @@
 
                     <div class="custom-input-box">
                         <i class="bx bx-lock-alt side-icon"></i>
-                        <input type="password" 
-                               name="password" 
-                               id="passwordInput" 
-                               required 
-                               autocomplete="current-password" 
-                               placeholder="••••••••••••" 
-                               dir="ltr" 
-                               style="text-align: {{ app()->getLocale() === 'ar' ? 'right' : 'left' }};" />
-                        <i class="bx bx-show toggle-pass" id="btnTogglePass" title="{{ __('Show / Hide Password') }}"></i>
+                        <input type="password" name="password" id="passwordInput" required
+                            autocomplete="current-password" placeholder="••••••••••••" dir="ltr"
+                            style="text-align: {{ app()->getLocale() === 'ar' ? 'right' : 'left' }};" />
+                        <i class="bx bx-show toggle-pass" id="btnTogglePass"
+                            title="{{ __('Show / Hide Password') }}"></i>
                     </div>
                 </div>
 
@@ -132,7 +126,8 @@
                         <span>{{ __('Remember this device') }}</span>
                     </label>
 
-                    <a href="javascript:void(0)" class="forgot-pass-link" onclick="alert('{{ __('Please contact the HR administrator to reset your password') }}')">
+                    <a href="javascript:void(0)" class="forgot-pass-link"
+                        onclick="alert('{{ __('Please contact the HR administrator to reset your password') }}')">
                         {{ __('Forgot password?') }}
                     </a>
                 </div>
@@ -181,7 +176,7 @@
                 const currentLocale = "{{ app()->getLocale() }}";
                 localStorage.setItem('astro_portal_locale', currentLocale);
                 localStorage.setItem('app_locale', currentLocale);
-            } catch (e) {}
+            } catch (e) { }
         })();
 
         function savePortalLocaleAndRedirect(event, targetLocale, url) {

@@ -392,6 +392,10 @@ class PermissionSeeder extends Seeder
                 'settings.print-templates.edit',
                 'settings.print-templates.delete',
             ],
+            'settings_email_templates' => [
+                'settings.email-templates.view',
+                'settings.email-templates.edit',
+            ],
             'settings_general_governments' => [
                 'settings.general.governments.view',
                 'settings.general.governments.create',
