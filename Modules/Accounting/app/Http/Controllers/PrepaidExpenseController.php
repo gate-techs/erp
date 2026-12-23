@@ -62,11 +62,14 @@ class PrepaidExpenseController extends Controller
                     'name' => $sourceLine->description ?: $source->narration,
                     'prepaid_account_id' => $sourceLine->account_id,
                     'total_amount' => round((float) $sourceLine->debit, 3),
-                    'journal_id' => $source->journal_id,
                     'start_date' => optional($source->entry_date)->toDateString(),
                 ];
             }
         }
+
+        // Amortization entries go to the general journal (GJ) by default
+        $prefill['journal_id'] ??= ($journals->firstWhere('code', 'GJ')
+            ?? $journals->first(fn ($j) => ($j->type?->value ?? $j->type) === 'general'))?->id;
 
         return view('accounting::prepaid-expenses.index', compact(
             'entities', 'selectedEntity', 'schedules', 'accounts', 'journals', 'costCenters', 'prefill'
