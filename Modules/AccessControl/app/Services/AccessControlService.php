@@ -402,7 +402,6 @@ class AccessControlService
                         'custom' => [
                             ['name' => 'hr.payrolls.recalculate', 'label' => 'إعادة احتساب', 'label_en' => 'Recalculate'],
                             ['name' => 'hr.payrolls.approve', 'label' => 'اعتماد', 'label_en' => 'Approve'],
-                            ['name' => 'hr.payrolls.disburse', 'label' => 'صرف', 'label_en' => 'Disburse'],
                             ['name' => 'hr.payrolls.cancel', 'label' => 'إلغاء', 'label_en' => 'Cancel'],
                             ['name' => 'hr.payrolls.export-wps', 'label' => 'ملف WPS', 'label_en' => 'Export WPS'],
                         ],

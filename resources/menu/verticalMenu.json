@@ -8,174 +8,306 @@
             "permission": "dashboard.view"
         },
         {
-            "name": "Nurseries",
-            "icon": "menu-icon icon-base bx bx-buildings",
-            "slug": "nursery",
-            "submenu": [
-                {
-                    "name": "Nurseries List",
-                    "icon": "menu-icon icon-base bx bx-list-ul",
-                    "slug": "nursery.index",
-                    "url": "/nurseries",
-                    "permission": "nursery.view"
-                },
-                {
-                    "name": "Nursery Branches",
-                    "icon": "menu-icon icon-base bx bx-git-branch",
-                    "slug": "nursery.branches.index",
-                    "url": "/nursery-branches",
-                    "permission": "nursery.branches.view"
-                }
-            ]
-        },
-        {
-            "name": "Student Affairs",
-            "icon": "menu-icon icon-base bx bx-briefcase-alt-2",
+            "name": "Accounting",
+            "icon": "menu-icon icon-base bx bx-calculator",
             "slug": [
-                "academic.parents",
-                "academic.students",
-                "academic.attendance-report",
-                "academic.events",
-                "academic.withdrawal-requests"
-            ],
-            "permission": [
-                "academic.guardians.view",
-                "academic.students.view",
-                "academic.attendance.view",
-                "academic.events.view",
-                "academic.withdrawal-requests.view"
+                "accounting",
+                "accounting.guide",
+                "accounting.journal-entries.index",
+                "accounting.dashboard",
+                "accounting.bank-reconciliations",
+                "accounting.payment-matchings",
+                "accounting.prepaid-expenses",
+                "accounting.payrolls.index",
+                "accounting.accounts.index"
             ],
             "submenu": [
                 {
-                    "name": "Parents",
-                    "icon": "menu-icon icon-base bx bx-group",
-                    "slug": "academic.parents.index",
-                    "url": "/academic/parents",
-                    "permission": "academic.guardians.view"
-                },
-                {
-                    "name": "Students",
-                    "icon": "menu-icon icon-base bx bx-face",
-                    "slug": "academic.students.index",
-                    "url": "/academic/students",
-                    "permission": "academic.students.view"
-                },
-                {
-                    "name": "Student Attendance Reports",
-                    "icon": "menu-icon icon-base bx bx-calendar-check",
-                    "slug": "academic.attendance-report.index",
-                    "url": "/academic/attendance-report",
-                    "permission": "academic.attendance.view"
-                },
-                {
-                    "name": "Events",
-                    "icon": "menu-icon icon-base bx bx-calendar-event",
-                    "slug": "academic.events.index",
-                    "url": "/academic/events",
-                    "permission": "academic.events.view"
-                },
-                {
-                    "name": "Student Withdrawal Requests",
-                    "icon": "menu-icon icon-base bx bx-log-out-circle",
-                    "slug": "academic.withdrawal-requests.index",
-                    "url": "/academic/withdrawal-requests",
-                    "permission": "academic.withdrawal-requests.view"
-                }
-            ]
-        },
-        {
-            "name": "Fees & Packages",
-            "icon": "menu-icon icon-base bx bx-wallet",
-            "slug": [
-                "academic.fees",
-                "academic.student-fees",
-                "packages.index"
-            ],
-            "permission": [
-                "academic.fees.view",
-                "academic.student-fees.view",
-                "nursery.packages.view"
-            ],
-            "submenu": [
-                {
-                    "name": "Academic Fees",
-                    "icon": "menu-icon icon-base bx bx-money",
-                    "slug": "academic.fees.index",
-                    "url": "/academic/fees",
-                    "permission": "academic.fees.view"
-                },
-                {
-                    "name": "Student Fees",
+                    "name": "Journal Entries",
                     "icon": "menu-icon icon-base bx bx-receipt",
-                    "slug": "academic.student-fees.index",
-                    "url": "/academic/student-fees",
-                    "permission": "academic.student-fees.view"
+                    "slug": "accounting.journal-entries.index",
+                    "url": "/accounting/journal-entries",
+                    "permission": "accounting.journal-entries.view"
                 },
-                {
-                    "name": "Packages",
-                    "icon": "menu-icon icon-base bx bx-package",
-                    "slug": "packages.index",
-                    "url": "/packages",
-                    "permission": "nursery.packages.view"
-                }
-            ]
-        },
-        {
-            "name": "Inventory",
-            "icon": "menu-icon icon-base bx bx-package",
-            "slug": [
-                "inventory",
-                "inventory.dashboard",
-                "inventory.suppliers",
-                "inventory.purchases"
-            ],
-            "permission": [
-                "inventory.dashboard.view",
-                "inventory.items.view",
-                "inventory.categories.view",
-                "inventory.units.view",
-                "inventory.warehouses.view",
-                "inventory.suppliers.view",
-                "inventory.purchases.view"
-            ],
-            "submenu": [
                 {
                     "name": "Dashboard",
-                    "icon": "menu-icon icon-base bx bx-store",
-                    "slug": "inventory.dashboard",
-                    "url": "/inventory-dashboard",
-                    "permission": "inventory.dashboard.view"
+                    "icon": "menu-icon icon-base bx bx-home-circle",
+                    "slug": "accounting.dashboard",
+                    "url": "/accounting",
+                    "permission": "accounting.dashboard.view"
                 },
                 {
-                    "name": "Items",
-                    "icon": "menu-icon icon-base bx bx-box",
-                    "slug": "inventory.items.index",
-                    "url": "/items",
-                    "permission": "inventory.items.view"
+                    "name": "Bank Reconciliations",
+                    "icon": "menu-icon icon-base bx bx-check-double",
+                    "slug": "accounting.bank-reconciliations",
+                    "url": "/accounting/bank-reconciliations",
+                    "permission": "accounting.bank-reconciliations.view"
                 },
                 {
-                    "name": "Item Categories",
+                    "name": "Payment Matching",
+                    "icon": "menu-icon icon-base bx bx-transfer-alt",
+                    "slug": "accounting.payment-matchings",
+                    "url": "/accounting/payment-matchings",
+                    "permission": "accounting.payment-matchings.view"
+                },
+                {
+                    "name": "جدولة المصروفات المقدمة",
+                    "icon": "menu-icon icon-base bx bx-calendar-check",
+                    "slug": "accounting.prepaid-expenses",
+                    "url": "/accounting/prepaid-expenses",
+                    "permission": "accounting.journal-entries.view"
+                },
+                {
+                    "name": "Accounting Payrolls",
+                    "icon": "menu-icon icon-base bx bx-wallet",
+                    "slug": "accounting.payrolls.index",
+                    "url": "/accounting/payrolls",
+                    "permission": "accounting.journal-entries.view"
+                },
+                {
+                    "name": "Chart of Accounts",
+                    "icon": "menu-icon icon-base bx bx-git-repo-forked",
+                    "slug": "accounting.accounts.index",
+                    "url": "/accounting/accounts",
+                    "permission": "accounting.accounts.view"
+                }
+            ]
+        },
+        {
+            "name": "Financial Reports",
+            "icon": "menu-icon icon-base bx bx-bar-chart-alt-2",
+            "slug": [
+                "accounting.reports",
+                "accounting.reports.account-statement",
+                "accounting.reports.general-ledger",
+                "accounting.reports.trial-balance",
+                "accounting.reports.income-statement",
+                "accounting.reports.balance-sheet",
+                "accounting.reports.cash-flow",
+                "accounting.reports.manager-dashboard",
+                "accounting.reports.cost-center-report",
+                "accounting.reports.students-overdue",
+                "accounting.reports.deferred-revenue",
+                "accounting.reports.students-collections-by-fee",
+                "accounting.reports.students-balances",
+                "accounting.reports.students-trial-balance",
+                "accounting.reports.students-by-payment-method",
+                "accounting.reports.aging",
+                "accounting.reports.journal-book"
+            ],
+            "submenu": [
+                {
+                    "name": "Account Statement",
+                    "icon": "menu-icon icon-base bx bx-file-find",
+                    "slug": "accounting.reports.account-statement",
+                    "url": "/accounting/reports/account-statement",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.account-statement"
+                    ]
+                },
+                {
+                    "name": "General Ledger",
+                    "icon": "menu-icon icon-base bx bx-book-open",
+                    "slug": "accounting.reports.general-ledger",
+                    "url": "/accounting/reports/general-ledger",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.general-ledger"
+                    ]
+                },
+                {
+                    "name": "Trial Balance",
+                    "icon": "menu-icon icon-base bx bx-spreadsheet",
+                    "slug": "accounting.reports.trial-balance",
+                    "url": "/accounting/reports/trial-balance",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.trial-balance"
+                    ]
+                },
+                {
+                    "name": "Income Statement",
+                    "icon": "menu-icon icon-base bx bx-line-chart",
+                    "slug": "accounting.reports.income-statement",
+                    "url": "/accounting/reports/income-statement",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.income-statement"
+                    ]
+                },
+                {
+                    "name": "Balance Sheet",
+                    "icon": "menu-icon icon-base bx bx-pie-chart-alt-2",
+                    "slug": "accounting.reports.balance-sheet",
+                    "url": "/accounting/reports/balance-sheet",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.balance-sheet"
+                    ]
+                },
+                {
+                    "name": "Cash Flow",
+                    "icon": "menu-icon icon-base bx bx-money-withdraw",
+                    "slug": "accounting.reports.cash-flow",
+                    "url": "/accounting/reports/cash-flow",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.cash-flow"
+                    ]
+                },
+                {
+                    "name": "Manager Dashboard",
+                    "icon": "menu-icon icon-base bx bx-gauge",
+                    "slug": "accounting.reports.manager-dashboard",
+                    "url": "/accounting/reports/manager-dashboard",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.manager-dashboard"
+                    ]
+                },
+                {
+                    "name": "Cost Center Performance",
+                    "icon": "menu-icon icon-base bx bx-target-lock",
+                    "slug": "accounting.reports.cost-center-report",
+                    "url": "/accounting/reports/cost-center-report",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.cost-center"
+                    ]
+                },
+                {
+                    "name": "متأخرات الطلاب",
+                    "icon": "menu-icon icon-base bx bx-time-five",
+                    "slug": "accounting.reports.students-overdue",
+                    "url": "/accounting/reports/students-overdue",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.students-overdue"
+                    ]
+                },
+                {
+                    "name": "Deferred Revenue Balances",
+                    "icon": "menu-icon icon-base bx bx-time-five",
+                    "slug": "accounting.reports.deferred-revenue",
+                    "url": "/accounting/reports/deferred-revenue",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.deferred-revenue"
+                    ]
+                },
+                {
+                    "name": "التحصيل حسب نوع الرسوم",
                     "icon": "menu-icon icon-base bx bx-category",
-                    "slug": "inventory.categories.index",
-                    "url": "/item-categories",
-                    "permission": "inventory.categories.view"
+                    "slug": "accounting.reports.students-collections-by-fee",
+                    "url": "/accounting/reports/students-collections-by-fee",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.students-collections-by-fee"
+                    ]
                 },
                 {
-                    "name": "Units",
-                    "icon": "menu-icon icon-base bx bx-ruler",
-                    "slug": "inventory.units.index",
-                    "url": "/units",
-                    "permission": "inventory.units.view"
+                    "name": "أرصدة الطلاب وأولياء الأمور",
+                    "icon": "menu-icon icon-base bx bx-wallet",
+                    "slug": "accounting.reports.students-balances",
+                    "url": "/accounting/reports/students-balances",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.students-balances"
+                    ]
                 },
                 {
-                    "name": "Warehouses",
-                    "icon": "menu-icon icon-base bx bx-package",
-                    "slug": "inventory.index",
-                    "url": "/warehouses",
-                    "permission": "inventory.warehouses.view"
+                    "name": "ميزان الطلاب",
+                    "icon": "menu-icon icon-base bx bx-spreadsheet",
+                    "slug": "accounting.reports.students-trial-balance",
+                    "url": "/accounting/reports/students-trial-balance",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.students-trial-balance"
+                    ]
                 },
                 {
-                    "name": "Suppliers",
+                    "name": "التحصيل حسب طريقة الدفع",
+                    "icon": "menu-icon icon-base bx bx-credit-card",
+                    "slug": "accounting.reports.students-by-payment-method",
+                    "url": "/accounting/reports/students-by-payment-method",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.students-by-payment-method"
+                    ]
+                },
+                {
+                    "name": "أعمار الذمم المدينة والدائنة",
+                    "icon": "menu-icon icon-base bx bx-hourglass",
+                    "slug": "accounting.reports.aging",
+                    "url": "/accounting/reports/aging",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.aging"
+                    ]
+                },
+                {
+                    "name": "Journal Book",
+                    "icon": "menu-icon icon-base bx bx-book-content",
+                    "slug": "accounting.reports.journal-book",
+                    "url": "/accounting/reports/journal-book",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.journal-book"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Fixed Assets",
+            "icon": "menu-icon icon-base bx bx-buildings",
+            "slug": [
+                "accounting.fixed-assets",
+                "accounting.reports.fixed-asset-register",
+                "accounting.reports.depreciation-schedule"
+            ],
+            "submenu": [
+                {
+                    "name": "Fixed Assets",
+                    "icon": "menu-icon icon-base bx bx-buildings",
+                    "slug": "accounting.fixed-assets",
+                    "url": "/accounting/fixed-assets",
+                    "permission": "accounting.fixed-assets.view"
+                },
+                {
+                    "name": "Fixed Asset Register",
+                    "icon": "menu-icon icon-base bx bx-buildings",
+                    "slug": "accounting.reports.fixed-asset-register",
+                    "url": "/accounting/reports/fixed-asset-register",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.fixed-asset-register"
+                    ]
+                },
+                {
+                    "name": "Depreciation Schedule",
+                    "icon": "menu-icon icon-base bx bx-calendar-minus",
+                    "slug": "accounting.reports.depreciation-schedule",
+                    "url": "/accounting/reports/depreciation-schedule",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.depreciation-schedule"
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "Suppliers",
+            "icon": "menu-icon icon-base bx bx-store-alt",
+            "slug": [
+                "inventory.suppliers",
+                "inventory.purchases",
+                "accounting.reports.purchases-payables",
+                "accounting.reports.suppliers-trial-balance"
+            ],
+            "submenu": [
+                {
+                    "name": "Suppliers List",
                     "icon": "menu-icon icon-base bx bx-store-alt",
                     "slug": "inventory.suppliers",
                     "url": "/suppliers",
@@ -187,13 +319,79 @@
                     "slug": "inventory.purchases",
                     "url": "/purchases",
                     "permission": "inventory.purchases.view"
+                },
+                {
+                    "name": "المشتريات وأرصدة الموردين",
+                    "icon": "menu-icon icon-base bx bx-cart-alt",
+                    "slug": "accounting.reports.purchases-payables",
+                    "url": "/accounting/reports/purchases-payables",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.purchases-payables"
+                    ]
+                },
+                {
+                    "name": "ميزان الموردين",
+                    "icon": "menu-icon icon-base bx bx-spreadsheet",
+                    "slug": "accounting.reports.suppliers-trial-balance",
+                    "url": "/accounting/reports/suppliers-trial-balance",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.suppliers-trial-balance"
+                    ]
                 }
             ]
         },
         {
             "name": "Human Resources",
             "icon": "menu-icon icon-base bx bx-user-pin",
-            "slug": "hr",
+            "slug": [
+                "hr",
+                "hr.dashboard",
+                "hr.employees.index",
+                "hr.attendances",
+                "hr.leaves",
+                "hr.permissions",
+                "hr.attendances.index",
+                "hr.leaves.index",
+                "hr.permissions.index",
+                "hr.exit-clearances.index",
+                "hr.payrolls",
+                "hr.loans",
+                "hr.rewards",
+                "hr.penalties",
+                "hr.payrolls.index",
+                "hr.loans.index",
+                "hr.rewards.index",
+                "hr.penalties.index",
+                "hr.workforce-plans",
+                "hr.job-requisitions",
+                "hr.job-openings",
+                "hr.job-applications",
+                "hr.interviews",
+                "hr.job-offers",
+                "hr.onboardings",
+                "hr.workforce-plans.index",
+                "hr.job-requisitions.index",
+                "hr.job-openings.index",
+                "hr.job-applications.index",
+                "hr.interviews.index",
+                "hr.job-offers.index",
+                "hr.onboardings.index",
+                "hr.reports.attendance",
+                "hr.reports.leaves",
+                "hr.reports.payrolls",
+                "hr.reports.employees",
+                "hr.reports.attendance.index",
+                "hr.reports.attendance.detailed",
+                "hr.reports.leaves.index",
+                "hr.reports.payrolls.index",
+                "hr.reports.payrolls.deductions-penalties",
+                "hr.reports.payrolls.resigned-terminated",
+                "hr.reports.employees.index",
+                "hr.astro-listens.index",
+                "hr.settings"
+            ],
             "submenu": [
                 {
                     "name": "Dashboard",
@@ -450,484 +648,239 @@
             ]
         },
         {
-            "name": "Accounting",
-            "icon": "menu-icon icon-base bx bx-calculator",
+            "name": "Inventory",
+            "icon": "menu-icon icon-base bx bx-package",
             "slug": [
-                "accounting",
-                "accounting.guide",
-                "accounting.accounts",
-                "accounting.entities",
-                "accounting.fiscal-years",
-                "accounting.lock-dates",
-                "accounting.deferred-revenues",
-                "accounting.posting-rules",
-                "accounting.fixed-assets",
-                "accounting.cost-centers",
-                "accounting.journals",
-                "accounting.cash-accounts",
-                "accounting.opening-balances",
-                "accounting.bank-reconciliations",
-                "accounting.payment-matchings",
-                "accounting.journal-entries",
-                "accounting.payrolls",
-                "accounting.reports",
-                "accounting.audit-logs"
-            ],
-            "permission": [
-                "accounting.dashboard.view",
-                "accounting.accounts.view",
-                "accounting.journal-entries.view",
-                "accounting.bank-reconciliations.view",
-                "accounting.payment-matchings.view",
-                "accounting.reports.view",
-                "accounting.reports.general-ledger",
-                "accounting.reports.account-statement",
-                "accounting.reports.trial-balance",
-                "accounting.reports.journal-book",
-                "accounting.reports.income-statement",
-                "accounting.reports.balance-sheet",
-                "accounting.reports.cash-flow",
-                "accounting.reports.fixed-asset-register",
-                "accounting.reports.depreciation-schedule",
-                "accounting.reports.purchases-payables",
-                "accounting.reports.suppliers-trial-balance",
-                "accounting.reports.deferred-revenue",
-                "accounting.reports.students-overdue",
-                "accounting.reports.students-collections-by-fee",
-                "accounting.reports.students-balances",
-                "accounting.reports.students-trial-balance",
-                "accounting.reports.students-by-payment-method",
-                "accounting.reports.aging",
-                "accounting.reports.item-card",
-                "accounting.reports.manager-dashboard",
-                "accounting.reports.cost-center",
-                "accounting.entities.view",
-                "accounting.opening-balances.view",
-                "accounting.journals.view",
-                "accounting.cash-accounts.view",
-                "accounting.cost-centers.view",
-                "accounting.fiscal-years.view",
-                "accounting.lock-dates.view",
-                "accounting.deferred-revenues.view",
-                "accounting.posting-rules.view",
-                "accounting.fixed-assets.view",
-                "accounting.audit-logs.view",
-                "accounting.guide.view",
-                "accounting.ai-assistant.view"
+                "inventory",
+                "inventory.dashboard",
+                "inventory.categories.index",
+                "inventory.items.index",
+                "inventory.units.index",
+                "inventory.index",
+                "accounting.reports.item-card"
             ],
             "submenu": [
                 {
                     "name": "Dashboard",
-                    "icon": "menu-icon icon-base bx bx-home-circle",
-                    "slug": "accounting.dashboard",
-                    "url": "/accounting",
-                    "permission": "accounting.dashboard.view"
+                    "icon": "menu-icon icon-base bx bx-store",
+                    "slug": "inventory.dashboard",
+                    "url": "/inventory-dashboard",
+                    "permission": "inventory.dashboard.view"
                 },
                 {
-                    "name": "Chart of Accounts",
-                    "icon": "menu-icon icon-base bx bx-git-repo-forked",
-                    "slug": "accounting.accounts.index",
-                    "url": "/accounting/accounts",
-                    "permission": "accounting.accounts.view"
+                    "name": "Item Categories",
+                    "icon": "menu-icon icon-base bx bx-category",
+                    "slug": "inventory.categories.index",
+                    "url": "/item-categories",
+                    "permission": "inventory.categories.view"
                 },
                 {
-                    "name": "Journal Entries",
-                    "icon": "menu-icon icon-base bx bx-receipt",
-                    "slug": "accounting.journal-entries.index",
-                    "url": "/accounting/journal-entries",
-                    "permission": "accounting.journal-entries.view"
+                    "name": "Items",
+                    "icon": "menu-icon icon-base bx bx-box",
+                    "slug": "inventory.items.index",
+                    "url": "/items",
+                    "permission": "inventory.items.view"
                 },
                 {
-                    "name": "جدولة المصروفات المقدمة",
-                    "icon": "menu-icon icon-base bx bx-calendar-check",
-                    "slug": "accounting.prepaid-expenses",
-                    "url": "/accounting/prepaid-expenses",
-                    "permission": "accounting.journal-entries.view"
+                    "name": "Units",
+                    "icon": "menu-icon icon-base bx bx-ruler",
+                    "slug": "inventory.units.index",
+                    "url": "/units",
+                    "permission": "inventory.units.view"
                 },
                 {
-                    "name": "Accounting Payrolls",
-                    "icon": "menu-icon icon-base bx bx-wallet",
-                    "slug": "accounting.payrolls.index",
-                    "url": "/accounting/payrolls",
-                    "permission": "accounting.journal-entries.view"
+                    "name": "Warehouses",
+                    "icon": "menu-icon icon-base bx bx-package",
+                    "slug": "inventory.index",
+                    "url": "/warehouses",
+                    "permission": "inventory.warehouses.view"
                 },
                 {
-                    "name": "Fixed Assets",
-                    "icon": "menu-icon icon-base bx bx-buildings",
-                    "slug": "accounting.fixed-assets",
-                    "url": "/accounting/fixed-assets",
-                    "permission": "accounting.fixed-assets.view"
-                },
-                {
-                    "name": "Reconciliations",
-                    "icon": "menu-icon icon-base bx bx-check-shield",
-                    "slug": [
-                        "accounting.bank-reconciliations",
-                        "accounting.payment-matchings"
-                    ],
-                    "permission": [
-                        "accounting.bank-reconciliations.view",
-                        "accounting.payment-matchings.view"
-                    ],
-                    "submenu": [
-                        {
-                            "name": "Bank Reconciliations",
-                            "icon": "menu-icon icon-base bx bx-check-double",
-                            "slug": "accounting.bank-reconciliations",
-                            "url": "/accounting/bank-reconciliations",
-                            "permission": "accounting.bank-reconciliations.view"
-                        },
-                        {
-                            "name": "Payment Matching",
-                            "icon": "menu-icon icon-base bx bx-transfer-alt",
-                            "slug": "accounting.payment-matchings",
-                            "url": "/accounting/payment-matchings",
-                            "permission": "accounting.payment-matchings.view"
-                        }
-                    ]
-                },
-                {
-                    "name": "Financial Reports",
-                    "icon": "menu-icon icon-base bx bx-bar-chart-alt-2",
-                    "slug": [
-                        "accounting.reports"
-                    ],
+                    "name": "كارت الصنف وحركة المخزون",
+                    "icon": "menu-icon icon-base bx bx-package",
+                    "slug": "accounting.reports.item-card",
+                    "url": "/accounting/reports/item-card",
                     "permission": [
                         "accounting.reports.view",
-                        "accounting.reports.general-ledger",
-                        "accounting.reports.account-statement",
-                        "accounting.reports.trial-balance",
-                        "accounting.reports.journal-book",
-                        "accounting.reports.income-statement",
-                        "accounting.reports.balance-sheet",
-                        "accounting.reports.cash-flow",
-                        "accounting.reports.fixed-asset-register",
-                        "accounting.reports.depreciation-schedule",
-                        "accounting.reports.purchases-payables",
-                        "accounting.reports.suppliers-trial-balance",
-                        "accounting.reports.deferred-revenue",
-                        "accounting.reports.students-overdue",
-                        "accounting.reports.students-collections-by-fee",
-                        "accounting.reports.students-balances",
-                        "accounting.reports.students-trial-balance",
-                        "accounting.reports.students-by-payment-method",
-                        "accounting.reports.aging",
-                        "accounting.reports.item-card",
-                        "accounting.reports.manager-dashboard",
-                        "accounting.reports.cost-center"
-                    ],
-                    "submenu": [
-                        {
-                            "name": "General Ledger",
-                            "icon": "menu-icon icon-base bx bx-book-open",
-                            "slug": "accounting.reports.general-ledger",
-                            "url": "/accounting/reports/general-ledger",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.general-ledger"
-                            ]
-                        },
-                        {
-                            "name": "Account Statement",
-                            "icon": "menu-icon icon-base bx bx-file-find",
-                            "slug": "accounting.reports.account-statement",
-                            "url": "/accounting/reports/account-statement",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.account-statement"
-                            ]
-                        },
-                        {
-                            "name": "Trial Balance",
-                            "icon": "menu-icon icon-base bx bx-spreadsheet",
-                            "slug": "accounting.reports.trial-balance",
-                            "url": "/accounting/reports/trial-balance",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.trial-balance"
-                            ]
-                        },
-                        {
-                            "name": "Journal Book",
-                            "icon": "menu-icon icon-base bx bx-book-content",
-                            "slug": "accounting.reports.journal-book",
-                            "url": "/accounting/reports/journal-book",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.journal-book"
-                            ]
-                        },
-                        {
-                            "name": "Income Statement",
-                            "icon": "menu-icon icon-base bx bx-line-chart",
-                            "slug": "accounting.reports.income-statement",
-                            "url": "/accounting/reports/income-statement",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.income-statement"
-                            ]
-                        },
-                        {
-                            "name": "Balance Sheet",
-                            "icon": "menu-icon icon-base bx bx-pie-chart-alt-2",
-                            "slug": "accounting.reports.balance-sheet",
-                            "url": "/accounting/reports/balance-sheet",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.balance-sheet"
-                            ]
-                        },
-                        {
-                            "name": "Cash Flow",
-                            "icon": "menu-icon icon-base bx bx-money-withdraw",
-                            "slug": "accounting.reports.cash-flow",
-                            "url": "/accounting/reports/cash-flow",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.cash-flow"
-                            ]
-                        },
-                        {
-                            "name": "Fixed Asset Register",
-                            "icon": "menu-icon icon-base bx bx-buildings",
-                            "slug": "accounting.reports.fixed-asset-register",
-                            "url": "/accounting/reports/fixed-asset-register",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.fixed-asset-register"
-                            ]
-                        },
-                        {
-                            "name": "Depreciation Schedule",
-                            "icon": "menu-icon icon-base bx bx-calendar-minus",
-                            "slug": "accounting.reports.depreciation-schedule",
-                            "url": "/accounting/reports/depreciation-schedule",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.depreciation-schedule"
-                            ]
-                        },
-                        {
-                            "name": "المشتريات وأرصدة الموردين",
-                            "icon": "menu-icon icon-base bx bx-cart-alt",
-                            "slug": "accounting.reports.purchases-payables",
-                            "url": "/accounting/reports/purchases-payables",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.purchases-payables"
-                            ]
-                        },
-                        {
-                            "name": "ميزان الموردين",
-                            "icon": "menu-icon icon-base bx bx-spreadsheet",
-                            "slug": "accounting.reports.suppliers-trial-balance",
-                            "url": "/accounting/reports/suppliers-trial-balance",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.suppliers-trial-balance"
-                            ]
-                        },
-                        {
-                            "name": "Deferred Revenue Balances",
-                            "icon": "menu-icon icon-base bx bx-time-five",
-                            "slug": "accounting.reports.deferred-revenue",
-                            "url": "/accounting/reports/deferred-revenue",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.deferred-revenue"
-                            ]
-                        },
-                        {
-                            "name": "متأخرات الطلاب",
-                            "icon": "menu-icon icon-base bx bx-time-five",
-                            "slug": "accounting.reports.students-overdue",
-                            "url": "/accounting/reports/students-overdue",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.students-overdue"
-                            ]
-                        },
-                        {
-                            "name": "التحصيل حسب نوع الرسوم",
-                            "icon": "menu-icon icon-base bx bx-category",
-                            "slug": "accounting.reports.students-collections-by-fee",
-                            "url": "/accounting/reports/students-collections-by-fee",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.students-collections-by-fee"
-                            ]
-                        },
-                        {
-                            "name": "أرصدة الطلاب وأولياء الأمور",
-                            "icon": "menu-icon icon-base bx bx-wallet",
-                            "slug": "accounting.reports.students-balances",
-                            "url": "/accounting/reports/students-balances",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.students-balances"
-                            ]
-                        },
-                        {
-                            "name": "ميزان الطلاب",
-                            "icon": "menu-icon icon-base bx bx-spreadsheet",
-                            "slug": "accounting.reports.students-trial-balance",
-                            "url": "/accounting/reports/students-trial-balance",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.students-trial-balance"
-                            ]
-                        },
-                        {
-                            "name": "التحصيل حسب طريقة الدفع",
-                            "icon": "menu-icon icon-base bx bx-credit-card",
-                            "slug": "accounting.reports.students-by-payment-method",
-                            "url": "/accounting/reports/students-by-payment-method",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.students-by-payment-method"
-                            ]
-                        },
-                        {
-                            "name": "أعمار الذمم المدينة والدائنة",
-                            "icon": "menu-icon icon-base bx bx-hourglass",
-                            "slug": "accounting.reports.aging",
-                            "url": "/accounting/reports/aging",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.aging"
-                            ]
-                        },
-                        {
-                            "name": "كارت الصنف وحركة المخزون",
-                            "icon": "menu-icon icon-base bx bx-package",
-                            "slug": "accounting.reports.item-card",
-                            "url": "/accounting/reports/item-card",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.item-card"
-                            ]
-                        },
-                        {
-                            "name": "Manager Dashboard",
-                            "icon": "menu-icon icon-base bx bx-gauge",
-                            "slug": "accounting.reports.manager-dashboard",
-                            "url": "/accounting/reports/manager-dashboard",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.manager-dashboard"
-                            ]
-                        },
-                        {
-                            "name": "Cost Center Performance",
-                            "icon": "menu-icon icon-base bx bx-target-lock",
-                            "slug": "accounting.reports.cost-center-report",
-                            "url": "/accounting/reports/cost-center-report",
-                            "permission": [
-                                "accounting.reports.view",
-                                "accounting.reports.cost-center"
-                            ]
-                        }
+                        "accounting.reports.item-card"
                     ]
+                }
+            ]
+        },
+        {
+            "name": "Nurseries",
+            "icon": "menu-icon icon-base bx bx-buildings",
+            "slug": [
+                "nursery",
+                "nursery.index",
+                "nursery.branches.index",
+                "academic.fees.index",
+                "academic.student-fees.index",
+                "packages.index",
+                "academic.parents.index",
+                "academic.students.index",
+                "academic.attendance-report.index",
+                "academic.events.index",
+                "academic.withdrawal-requests.index"
+            ],
+            "submenu": [
+                {
+                    "name": "Nurseries List",
+                    "icon": "menu-icon icon-base bx bx-list-ul",
+                    "slug": "nursery.index",
+                    "url": "/nurseries",
+                    "permission": "nursery.view"
                 },
                 {
-                    "name": "Configuration & Settings",
-                    "icon": "menu-icon icon-base bx bx-slider-alt",
-                    "slug": [
-                        "accounting.entities",
-                        "accounting.fiscal-years",
-                        "accounting.lock-dates",
-                        "accounting.deferred-revenues",
-                        "accounting.posting-rules",
-                        "accounting.journals",
-                        "accounting.cost-centers",
-                        "accounting.cash-accounts",
-                        "accounting.opening-balances",
-                        "accounting.audit-logs"
-                    ],
-                    "permission": [
-                        "accounting.entities.view",
-                        "accounting.opening-balances.view",
-                        "accounting.journals.view",
-                        "accounting.cash-accounts.view",
-                        "accounting.cost-centers.view",
-                        "accounting.fiscal-years.view",
-                        "accounting.lock-dates.view",
-                        "accounting.deferred-revenues.view",
-                        "accounting.posting-rules.view",
-                        "accounting.audit-logs.view"
-                    ],
-                    "submenu": [
-                        {
-                            "name": "Accounting Entities",
-                            "icon": "menu-icon icon-base bx bx-buildings",
-                            "slug": "accounting.entities.index",
-                            "url": "/accounting/entities",
-                            "permission": "accounting.entities.view"
-                        },
-                        {
-                            "name": "Opening Balances",
-                            "icon": "menu-icon icon-base bx bx-layer-plus",
-                            "slug": "accounting.opening-balances.index",
-                            "url": "/accounting/opening-balances",
-                            "permission": "accounting.opening-balances.view"
-                        },
-                        {
-                            "name": "Journals",
-                            "icon": "menu-icon icon-base bx bx-book-bookmark",
-                            "slug": "accounting.journals.index",
-                            "url": "/accounting/journals",
-                            "permission": "accounting.journals.view"
-                        },
-                        {
-                            "name": "Cash & Bank Accounts",
-                            "icon": "menu-icon icon-base bx bx-wallet",
-                            "slug": "accounting.cash-accounts.index",
-                            "url": "/accounting/cash-accounts",
-                            "permission": "accounting.cash-accounts.view"
-                        },
-                        {
-                            "name": "Cost Centers",
-                            "icon": "menu-icon icon-base bx bx-sitemap",
-                            "slug": "accounting.cost-centers.index",
-                            "url": "/accounting/cost-centers",
-                            "permission": "accounting.cost-centers.view"
-                        },
-                        {
-                            "name": "Fiscal Years",
-                            "icon": "menu-icon icon-base bx bx-calendar",
-                            "slug": "accounting.fiscal-years.index",
-                            "url": "/accounting/fiscal-years",
-                            "permission": "accounting.fiscal-years.view"
-                        },
-                        {
-                            "name": "Lock Dates",
-                            "icon": "menu-icon icon-base bx bx-lock-alt",
-                            "slug": "accounting.lock-dates.index",
-                            "url": "/accounting/lock-dates",
-                            "permission": "accounting.lock-dates.view"
-                        },
-                        {
-                            "name": "Deferred Revenue Settings",
-                            "icon": "menu-icon icon-base bx bx-transfer-alt",
-                            "slug": "accounting.deferred-revenues.index",
-                            "url": "/accounting/deferred-revenues",
-                            "permission": "accounting.deferred-revenues.view"
-                        },
-                        {
-                            "name": "Account Routing Settings",
-                            "icon": "menu-icon icon-base bx bx-git-compare",
-                            "slug": "accounting.posting-rules.index",
-                            "url": "/accounting/posting-rules",
-                            "permission": "accounting.posting-rules.view"
-                        },
-                        {
-                            "name": "Audit Trail",
-                            "icon": "menu-icon icon-base bx bx-history",
-                            "slug": "accounting.audit-logs.index",
-                            "url": "/accounting/audit-logs",
-                            "permission": "accounting.audit-logs.view"
-                        }
-                    ]
+                    "name": "Nursery Branches",
+                    "icon": "menu-icon icon-base bx bx-git-branch",
+                    "slug": "nursery.branches.index",
+                    "url": "/nursery-branches",
+                    "permission": "nursery.branches.view"
+                },
+                {
+                    "name": "Academic Fees",
+                    "icon": "menu-icon icon-base bx bx-money",
+                    "slug": "academic.fees.index",
+                    "url": "/academic/fees",
+                    "permission": "academic.fees.view"
+                },
+                {
+                    "name": "Student Fees",
+                    "icon": "menu-icon icon-base bx bx-receipt",
+                    "slug": "academic.student-fees.index",
+                    "url": "/academic/student-fees",
+                    "permission": "academic.student-fees.view"
+                },
+                {
+                    "name": "Packages",
+                    "icon": "menu-icon icon-base bx bx-package",
+                    "slug": "packages.index",
+                    "url": "/packages",
+                    "permission": "nursery.packages.view"
+                },
+                {
+                    "name": "Parents",
+                    "icon": "menu-icon icon-base bx bx-group",
+                    "slug": "academic.parents.index",
+                    "url": "/academic/parents",
+                    "permission": "academic.guardians.view"
+                },
+                {
+                    "name": "Students",
+                    "icon": "menu-icon icon-base bx bx-face",
+                    "slug": "academic.students.index",
+                    "url": "/academic/students",
+                    "permission": "academic.students.view"
+                },
+                {
+                    "name": "Student Attendance Reports",
+                    "icon": "menu-icon icon-base bx bx-calendar-check",
+                    "slug": "academic.attendance-report.index",
+                    "url": "/academic/attendance-report",
+                    "permission": "academic.attendance.view"
+                },
+                {
+                    "name": "Events",
+                    "icon": "menu-icon icon-base bx bx-calendar-event",
+                    "slug": "academic.events.index",
+                    "url": "/academic/events",
+                    "permission": "academic.events.view"
+                },
+                {
+                    "name": "Student Withdrawal Requests",
+                    "icon": "menu-icon icon-base bx bx-log-out-circle",
+                    "slug": "academic.withdrawal-requests.index",
+                    "url": "/academic/withdrawal-requests",
+                    "permission": "academic.withdrawal-requests.view"
+                }
+            ]
+        },
+        {
+            "name": "Configuration & Settings",
+            "icon": "menu-icon icon-base bx bx-slider-alt",
+            "slug": [
+                "accounting.entities.index",
+                "accounting.opening-balances.index",
+                "accounting.journals.index",
+                "accounting.cash-accounts.index",
+                "accounting.cost-centers.index",
+                "accounting.fiscal-years.index",
+                "accounting.lock-dates.index",
+                "accounting.deferred-revenues.index",
+                "accounting.posting-rules.index",
+                "accounting.audit-logs.index"
+            ],
+            "submenu": [
+                {
+                    "name": "Accounting Entities",
+                    "icon": "menu-icon icon-base bx bx-buildings",
+                    "slug": "accounting.entities.index",
+                    "url": "/accounting/entities",
+                    "permission": "accounting.entities.view"
+                },
+                {
+                    "name": "Opening Balances",
+                    "icon": "menu-icon icon-base bx bx-layer-plus",
+                    "slug": "accounting.opening-balances.index",
+                    "url": "/accounting/opening-balances",
+                    "permission": "accounting.opening-balances.view"
+                },
+                {
+                    "name": "Journals",
+                    "icon": "menu-icon icon-base bx bx-book-bookmark",
+                    "slug": "accounting.journals.index",
+                    "url": "/accounting/journals",
+                    "permission": "accounting.journals.view"
+                },
+                {
+                    "name": "Cash & Bank Accounts",
+                    "icon": "menu-icon icon-base bx bx-wallet",
+                    "slug": "accounting.cash-accounts.index",
+                    "url": "/accounting/cash-accounts",
+                    "permission": "accounting.cash-accounts.view"
+                },
+                {
+                    "name": "Cost Centers",
+                    "icon": "menu-icon icon-base bx bx-sitemap",
+                    "slug": "accounting.cost-centers.index",
+                    "url": "/accounting/cost-centers",
+                    "permission": "accounting.cost-centers.view"
+                },
+                {
+                    "name": "Fiscal Years",
+                    "icon": "menu-icon icon-base bx bx-calendar",
+                    "slug": "accounting.fiscal-years.index",
+                    "url": "/accounting/fiscal-years",
+                    "permission": "accounting.fiscal-years.view"
+                },
+                {
+                    "name": "Lock Dates",
+                    "icon": "menu-icon icon-base bx bx-lock-alt",
+                    "slug": "accounting.lock-dates.index",
+                    "url": "/accounting/lock-dates",
+                    "permission": "accounting.lock-dates.view"
+                },
+                {
+                    "name": "Deferred Revenue Settings",
+                    "icon": "menu-icon icon-base bx bx-transfer-alt",
+                    "slug": "accounting.deferred-revenues.index",
+                    "url": "/accounting/deferred-revenues",
+                    "permission": "accounting.deferred-revenues.view"
+                },
+                {
+                    "name": "Account Routing Settings",
+                    "icon": "menu-icon icon-base bx bx-git-compare",
+                    "slug": "accounting.posting-rules.index",
+                    "url": "/accounting/posting-rules",
+                    "permission": "accounting.posting-rules.view"
+                },
+                {
+                    "name": "Audit Trail",
+                    "icon": "menu-icon icon-base bx bx-history",
+                    "slug": "accounting.audit-logs.index",
+                    "url": "/accounting/audit-logs",
+                    "permission": "accounting.audit-logs.view"
                 }
             ]
         },
@@ -937,10 +890,6 @@
             "slug": [
                 "users.index",
                 "settings.roles.index"
-            ],
-            "permission": [
-                "users.view",
-                "settings.roles.view"
             ],
             "submenu": [
                 {
@@ -960,35 +909,19 @@
             ]
         },
         {
-            "name": "Notifications",
-            "icon": "menu-icon icon-base bx bx-bell",
-            "slug": [
-                "notifications.index",
-                "notifications.broadcasts"
-            ],
-            "submenu": [
-                {
-                    "name": "Notifications List",
-                    "icon": "menu-icon icon-base bx bx-list-ul",
-                    "slug": "notifications.index",
-                    "url": "/notifications",
-                    "permission": "notifications.view"
-                },
-                {
-                    "name": "General Notifications",
-                    "icon": "menu-icon icon-base bx bx-broadcast",
-                    "slug": "notifications.broadcasts",
-                    "url": "/notifications/broadcasts",
-                    "permission": "notifications.broadcasts.view"
-                }
-            ]
-        },
-        {
             "name": "System Settings",
             "icon": "menu-icon icon-base bx bx-cog",
             "slug": [
                 "settings",
+                "settings.index",
+                "settings.update",
+                "settings.general",
+                "settings.translations.index",
+                "settings.print-templates.index",
+                "settings.notification-templates.index",
                 "audit-logs.index",
+                "settings.email-templates.index",
+                "settings.ai.index",
                 "audit-logs.settings.index"
             ],
             "submenu": [
@@ -1031,18 +964,25 @@
                     "permission": "settings.print-templates.view"
                 },
                 {
-                    "name": "Email Templates",
-                    "icon": "menu-icon icon-base bx bx-envelope",
-                    "slug": "settings.email-templates.index",
-                    "url": "/settings/email-templates",
-                    "permission": "settings.email-templates.view"
-                },
-                {
                     "name": "Notification Templates",
                     "icon": "menu-icon icon-base bx bx-bell",
                     "slug": "settings.notification-templates.index",
                     "url": "/settings/notification-templates",
                     "permission": "settings.notification-templates.view"
+                },
+                {
+                    "name": "Audit Logs",
+                    "icon": "menu-icon icon-base bx bx-history",
+                    "slug": "audit-logs.index",
+                    "url": "/audit-logs",
+                    "permission": "audit.view"
+                },
+                {
+                    "name": "Email Templates",
+                    "icon": "menu-icon icon-base bx bx-envelope",
+                    "slug": "settings.email-templates.index",
+                    "url": "/settings/email-templates",
+                    "permission": "settings.email-templates.view"
                 },
                 {
                     "name": "AI Settings",
@@ -1057,13 +997,30 @@
                     "slug": "audit-logs.settings.index",
                     "url": "/audit-logs/settings",
                     "user_type": "developer"
+                }
+            ]
+        },
+        {
+            "name": "Notifications",
+            "icon": "menu-icon icon-base bx bx-bell",
+            "slug": [
+                "notifications.index",
+                "notifications.broadcasts"
+            ],
+            "submenu": [
+                {
+                    "name": "Notifications List",
+                    "icon": "menu-icon icon-base bx bx-list-ul",
+                    "slug": "notifications.index",
+                    "url": "/notifications",
+                    "permission": "notifications.view"
                 },
                 {
-                    "name": "Audit Logs",
-                    "icon": "menu-icon icon-base bx bx-history",
-                    "slug": "audit-logs.index",
-                    "url": "/audit-logs",
-                    "permission": "audit.view"
+                    "name": "General Notifications",
+                    "icon": "menu-icon icon-base bx bx-broadcast",
+                    "slug": "notifications.broadcasts",
+                    "url": "/notifications/broadcasts",
+                    "permission": "notifications.broadcasts.view"
                 }
             ]
         }

@@ -246,35 +246,6 @@
     </div>
 </div>
 
-<!-- Modal: Disburse / Mark as Paid -->
-<div class="modal fade" id="disbursePayrollModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header border-bottom">
-                <h5 class="modal-title d-flex align-items-center gap-2">
-                    <i class="icon-base bx bx-money-withdraw text-success font-20"></i>
-                    <span>{{ __('Disburse Payroll') }}</span>
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4">
-                <div class="text-center mb-3">
-                    <span class="text-muted small d-block">{{ __('Net Total to Disburse') }}</span>
-                    <h3 id="disburse_modal_amount" class="fw-bold text-success mb-0"></h3>
-                </div>
-                <div class="alert alert-warning p-3 mb-0 small">
-                    <i class="icon-base bx bx-info-circle me-1"></i>
-                    {{ __('Confirming disbursement will automatically mark loan installments as PAID, rewards as PAID, and penalties as DEDUCTED for all included employees.') }}
-                </div>
-            </div>
-            <div class="modal-footer border-top">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ __('Cancel') }}</button>
-                <button type="button" id="btn-confirm-disburse" class="btn btn-success">{{ __('Confirm Disbursement') }}</button>
-            </div>
-        </div>
-    </div>
-</div>
-
 <!-- Modal: Cancel Payroll -->
 <div class="modal fade" id="cancelPayrollModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -520,35 +491,6 @@ document.addEventListener('DOMContentLoaded', function() {
             error: function (xhr) {
                 btn.prop('disabled', false);
                 notifyError(xhr.responseJSON?.message || "{{ __('Approval failed.') }}");
-            }
-        });
-    });
-
-    // 6. Disburse Action
-    $(document).on('click', '.btn-disburse-payroll', function () {
-        activePayrollId = $(this).data('id');
-        const amount = $(this).data('amount') || '';
-        $('#disburse_modal_amount').text(amount);
-        $('#disbursePayrollModal').modal('show');
-    });
-
-    $('#btn-confirm-disburse').on('click', function () {
-        if (!activePayrollId) return;
-        const btn = $(this);
-        btn.prop('disabled', true);
-
-        $.ajax({
-            url: baseUrl + '/' + activePayrollId + '/disburse',
-            type: 'POST',
-            success: function (res) {
-                btn.prop('disabled', false);
-                $('#disbursePayrollModal').modal('hide');
-                table.ajax.reload();
-                notifySuccess(res.message);
-            },
-            error: function (xhr) {
-                btn.prop('disabled', false);
-                notifyError(xhr.responseJSON?.message || "{{ __('Disbursement failed.') }}");
             }
         });
     });

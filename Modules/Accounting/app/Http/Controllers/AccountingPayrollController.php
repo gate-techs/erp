@@ -53,8 +53,8 @@ class AccountingPayrollController extends Controller
             'items.employee.jobTitle.translations',
         ])->findOrFail($id);
 
-        $entities = Entity::where('is_active', true)->orderBy('id')->get();
-        $journals = Journal::where('is_active', true)->orderBy('id')->get();
+        $entities = Entity::where('status', 'active')->with('translations')->orderBy('id')->get();
+        $journals = Journal::where('is_active', true)->with('translations')->orderBy('id')->get();
         $accounts = Account::where('is_active', true)
             ->where('allow_posting', true)
             ->with('translations')
@@ -200,11 +200,11 @@ class AccountingPayrollController extends Controller
         }
 
         $validated = $request->validate([
-            'entity_id'                 => ['required', 'integer', 'exists:accounting_entities,id'],
-            'journal_id'                => ['required', 'integer', 'exists:accounting_journals,id'],
-            'salary_expense_account_id' => ['required', 'integer', 'exists:accounting_accounts,id'],
-            'payable_account_id'        => ['required', 'integer', 'exists:accounting_accounts,id'],
-            'loans_account_id'          => ['nullable', 'integer', 'exists:accounting_accounts,id'],
+            'entity_id'                 => ['required', 'integer', 'exists:entities,id'],
+            'journal_id'                => ['required', 'integer', 'exists:journals,id'],
+            'salary_expense_account_id' => ['required', 'integer', 'exists:accounts,id'],
+            'payable_account_id'        => ['required', 'integer', 'exists:accounts,id'],
+            'loans_account_id'          => ['nullable', 'integer', 'exists:accounts,id'],
             'entry_date'                => ['nullable', 'date'],
         ]);
 
@@ -294,10 +294,10 @@ class AccountingPayrollController extends Controller
         }
 
         $validated = $request->validate([
-            'entity_id'          => ['required', 'integer', 'exists:accounting_entities,id'],
-            'journal_id'         => ['required', 'integer', 'exists:accounting_journals,id'],
-            'debit_account_id'   => ['required', 'integer', 'exists:accounting_accounts,id'],
-            'credit_account_id'  => ['required', 'integer', 'exists:accounting_accounts,id'],
+            'entity_id'          => ['required', 'integer', 'exists:entities,id'],
+            'journal_id'         => ['required', 'integer', 'exists:journals,id'],
+            'debit_account_id'   => ['required', 'integer', 'exists:accounts,id'],
+            'credit_account_id'  => ['required', 'integer', 'exists:accounts,id'],
             'entry_date'         => ['nullable', 'date'],
         ]);
 

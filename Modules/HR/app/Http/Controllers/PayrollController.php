@@ -135,12 +135,7 @@ class PayrollController extends Controller
                     </button>';
                 }
 
-                // Disburse / Pay (Draft or Approved)
-                if (in_array($status, [PayrollStatus::DRAFT->value, PayrollStatus::APPROVED->value]) && $user->can('hr.payrolls.disburse')) {
-                    $buttons .= '<button type="button" class="btn btn-icon btn-sm btn-outline-primary btn-disburse-payroll" data-id="' . $id . '" data-amount="' . number_format($payroll->total_net, 2) . ' ' . __('KWD') . '" title="' . __('Disburse / Mark as Paid') . '">
-                        <i class="icon-base bx bx-wallet"></i>
-                    </button>';
-                }
+                // Disbursement is done from Accounting only (it posts the payment journal entry).
 
                 // Cancel (Draft or Approved)
                 if ($status !== PayrollStatus::PAID->value && $status !== PayrollStatus::CANCELLED->value && $user->can('hr.payrolls.cancel')) {
@@ -387,29 +382,6 @@ class PayrollController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => __('Payroll approved successfully.'),
-            ]);
-        } catch (Exception $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
-        }
-    }
-
-    /**
-     * Disburse / Mark as Paid and synchronize all connected modules.
-     */
-    public function disburse(int $id): JsonResponse
-    {
-        abort_if(! auth()->user()->can('hr.payrolls.disburse'), 403);
-
-        $payroll = $this->payrollRepo->find($id);
-        if (!$payroll) {
-            return response()->json(['success' => false, 'message' => __('Payroll not found.')], 404);
-        }
-
-        try {
-            $this->payrollService->disburse($payroll, auth()->id() ?? 1);
-            return response()->json([
-                'success' => true,
-                'message' => __('Payroll marked as disbursed/paid. All loan installments, rewards, and penalties have been synchronized.'),
             ]);
         } catch (Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);

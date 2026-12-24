@@ -82,6 +82,13 @@
         padding-right: 0 !important;
         color: #435971 !important;
     }
+    /* Bold account names (selected value + dropdown list) */
+    #linesTable select.line-account + .select2-container .select2-selection__rendered {
+        font-weight: 700 !important;
+    }
+    .select2-dropdown.account-dropdown .select2-results__option {
+        font-weight: 700;
+    }
     /* Professional Financial Numbers */
     .line-debit, .line-credit {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
@@ -524,6 +531,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
     });
+
+    @include('accounting::journal-entries._keyboard-nav-script')
 });
 </script>
 @endsection

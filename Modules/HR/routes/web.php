@@ -74,7 +74,6 @@ Route::middleware(['auth', 'verified'])->prefix('hr')->name('hr.')->group(functi
     Route::get('payrolls/{id}/items/{itemId}/payslip', [PayrollController::class, 'payslip'])->name('payrolls.items.payslip');
     Route::post('payrolls/{id}/recalculate', [PayrollController::class, 'recalculate'])->name('payrolls.recalculate');
     Route::post('payrolls/{id}/approve', [PayrollController::class, 'approve'])->name('payrolls.approve');
-    Route::post('payrolls/{id}/disburse', [PayrollController::class, 'disburse'])->name('payrolls.disburse');
     Route::post('payrolls/{id}/cancel', [PayrollController::class, 'cancel'])->name('payrolls.cancel');
     Route::get('payrolls/{id}/export-wps', [PayrollController::class, 'exportWps'])->name('payrolls.export-wps');
     Route::resource('payrolls', PayrollController::class)->except(['create', 'edit', 'update']);

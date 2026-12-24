@@ -109,22 +109,59 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">{{ __('حساب المصروفات المقدمة (الأصل)') }} *</label>
-                        <select name="prepaid_account_id" class="form-select select2" required>
-                            <option value="">{{ __('Select Account') }}</option>
-                            @foreach($accounts as $a)
-                                <option value="{{ $a->id }}" @selected((string) $f('prepaid_account_id') === (string) $a->id)>{{ $label($a) }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">{{ __('حساب المصروف') }} *</label>
-                        <select name="expense_account_id" class="form-select select2" required>
+                        <label class="form-label fw-semibold d-flex align-items-center gap-2">
+                            <span>{{ __('حساب المصروف') }} *</span>
+                            <span class="badge bg-label-success">{{ __('مدين') }}</span>
+                        </label>
+                        <select name="expense_account_id" id="pp_expense" class="form-select select2" required>
                             <option value="">{{ __('Select Account') }}</option>
                             @foreach($accounts as $a)
                                 <option value="{{ $a->id }}" @selected((string) $f('expense_account_id') === (string) $a->id)>{{ $label($a) }}</option>
                             @endforeach
                         </select>
+                        <small class="text-muted">{{ __('حساب المصروف الفعلي اللي هيظهر في قائمة الدخل كل شهر (مثال: مصروف إيجار، أتعاب محاماة).') }}</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold d-flex align-items-center gap-2">
+                            <span>{{ __('حساب المصروفات المقدمة (الأصل)') }} *</span>
+                            <span class="badge bg-label-danger">{{ __('دائن') }}</span>
+                        </label>
+                        <select name="prepaid_account_id" id="pp_prepaid" class="form-select select2" required>
+                            <option value="">{{ __('Select Account') }}</option>
+                            @foreach($accounts as $a)
+                                <option value="{{ $a->id }}" @selected((string) $f('prepaid_account_id') === (string) $a->id)>{{ $label($a) }}</option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted">{{ __('حساب الأصل اللي اتسجل فيه المبلغ وقت الدفع (مثال: مصروفات مدفوعة مقدماً) — رصيده بيقل كل شهر.') }}</small>
+                    </div>
+
+                    <div class="border rounded p-2 mb-3" id="pp_entry_preview">
+                        <div class="fw-semibold mb-2 small">{{ __('شكل القيد اللي هيترحّل كل شهر') }}</div>
+                        <table class="table table-sm table-bordered mb-0 small">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('الحساب') }}</th>
+                                    <th class="text-end" style="width:110px">{{ __('مدين') }}</th>
+                                    <th class="text-end" style="width:110px">{{ __('دائن') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-semibold"><span class="text-muted">{{ __('من حـ/') }}</span> <span id="pp_dr_name">—</span></td>
+                                    <td class="text-end font-monospace text-success" id="pp_dr_amt">—</td>
+                                    <td class="text-end"></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-semibold ps-4"><span class="text-muted">{{ __('إلى حـ/') }}</span> <span id="pp_cr_name">—</span></td>
+                                    <td class="text-end"></td>
+                                    <td class="text-end font-monospace text-danger" id="pp_cr_amt">—</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="small text-danger mt-2 d-none" id="pp_same_warn">
+                            <i class="icon-base bx bx-error-circle"></i>
+                            {{ __('حساب المصروف لازم يكون مختلف عن حساب المصروفات المقدمة.') }}
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">{{ __('مركز التكلفة') }}</label>
@@ -249,6 +286,36 @@ document.addEventListener('DOMContentLoaded', function () {
 
     ['pp_total', 'pp_start', 'pp_end'].forEach(id => document.getElementById(id)?.addEventListener('input', render));
     render();
+
+    // Monthly entry preview: Dr expense / Cr prepaid
+    function renderEntry() {
+        const exp = $('#pp_expense'), pre = $('#pp_prepaid');
+        const expText = exp.val() ? exp.find('option:selected').text().trim() : '—';
+        const preText = pre.val() ? pre.find('option:selected').text().trim() : '—';
+        $('#pp_dr_name').text(expText);
+        $('#pp_cr_name').text(preText);
+
+        const total = parseFloat(document.getElementById('pp_total')?.value);
+        const start = parse(document.getElementById('pp_start')?.value);
+        const end = parse(document.getElementById('pp_end')?.value);
+        const rows = start && end && end >= start ? build(total, start, end) : [];
+        const amt = rows.length ? fmt(rows[0].amount) : '—';
+        $('#pp_dr_amt, #pp_cr_amt').text(amt);
+
+        const same = exp.val() && exp.val() === pre.val();
+        $('#pp_same_warn').toggleClass('d-none', !same);
+        return !same;
+    }
+    $('#pp_expense, #pp_prepaid').on('change', renderEntry);
+    ['pp_total', 'pp_start', 'pp_end'].forEach(id => document.getElementById(id)?.addEventListener('input', renderEntry));
+    renderEntry();
+
+    $('#prepaidForm').on('submit', function (e) {
+        if (!renderEntry()) {
+            e.preventDefault();
+            document.getElementById('pp_entry_preview')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
 });
 </script>
 @endsection

@@ -82,6 +82,13 @@
         padding-right: 0 !important;
         color: #435971 !important;
     }
+    /* Bold account names (selected value + dropdown list) */
+    #linesTable select.line-account + .select2-container .select2-selection__rendered {
+        font-weight: 700 !important;
+    }
+    .select2-dropdown.account-dropdown .select2-results__option {
+        font-weight: 700;
+    }
     /* Professional Financial Numbers */
     .line-debit, .line-credit {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
@@ -510,6 +517,12 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    // Once a line description is edited manually, stop syncing it from the main narration
+    // (clearing it re-enables the sync).
+    $(document).on('input', '.line-desc', function () {
+        $(this).data('auto', $(this).val() === '' ? true : false);
+    });
+
     // Dynamic filtering for Entity change
     $('#entity_id').on('change', function () {
         const entityId = $(this).val();
@@ -567,6 +580,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if ($('#journal_id').val()) {
         $('#journal_id').trigger('change');
     }
+
+    @include('accounting::journal-entries._keyboard-nav-script')
 
     // Prevent double-submission on double-click
     let isSubmitting = false;

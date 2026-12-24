@@ -49,15 +49,6 @@
             </button>
             @endcan
         @endif
-
-        @if (in_array($payroll->status, [\Modules\HR\Enums\PayrollStatus::DRAFT, \Modules\HR\Enums\PayrollStatus::APPROVED]))
-            @can('hr.payrolls.disburse')
-            <button type="button" class="btn btn-success d-flex align-items-center gap-1 btn-disburse-payroll" data-id="{{ $payroll->id }}" data-amount="{{ number_format($payroll->total_net, 2) }} {{ __('KWD') }}">
-                <i class="icon-base bx bx-wallet font-16"></i>
-                <span>{{ __('Disburse / Mark as Paid') }}</span>
-            </button>
-            @endcan
-        @endif
     </div>
 </div>
 
@@ -825,35 +816,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 error: function (xhr) {
                     $btn.prop('disabled', false);
                     notifyError(xhr.responseJSON?.message || "{{ __('Approval failed.') }}");
-                }
-            });
-        });
-    });
-
-    // 6. Disburse Action
-    $(document).on('click', '.btn-disburse-payroll', function () {
-        const $btn = $(this);
-        const amount = $btn.data('amount') || '';
-        confirmAction({
-            title: "{{ __('Disburse Payroll') }}",
-            text: "{{ __('Confirming disbursement of :amount will automatically mark loan installments as PAID, rewards as PAID, and penalties as DEDUCTED.') }}".replace(':amount', amount),
-            icon: 'success',
-            showCancelButton: true,
-            confirmButtonColor: '#28c76f',
-            confirmButtonText: "{{ __('Confirm Disbursement') }}",
-            cancelButtonText: "{{ __('Cancel') }}"
-        }, function () {
-            $btn.prop('disabled', true);
-            $.ajax({
-                url: baseUrl + '/' + payrollId + '/disburse',
-                type: 'POST',
-                success: function (res) {
-                    notifySuccess(res.message);
-                    setTimeout(() => window.location.reload(), 1000);
-                },
-                error: function (xhr) {
-                    $btn.prop('disabled', false);
-                    notifyError(xhr.responseJSON?.message || "{{ __('Disbursement failed.') }}");
                 }
             });
         });

@@ -2,7 +2,29 @@
 
 @section('title', $payroll->payroll_number . ' - ' . __('Accounting Payrolls'))
 
+@section('page-style')
+<style>
+    #accPayrollTable input[type=number] {
+        min-width: 115px;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        direction: ltr;
+    }
+    #accPayrollTable td, #accPayrollTable th { white-space: nowrap; }
+    #accPayrollTable tr.acc-dirty { background-color: #fff8e6; }
+</style>
+@endsection
+
 @section('content')
+@php
+    // Build account <option>s once (used by several selects in the modals)
+    $accountOptions = '';
+    foreach ($accounts as $acc) {
+        $accName = $acc->translate(app()->getLocale())?->name ?? $acc->translate('ar')?->name ?? '';
+        $accountOptions .= '<option value="' . $acc->id . '">' . e($acc->code . ' - ' . $accName) . '</option>';
+    }
+    $entityLabel = fn ($m) => $m->translate(app()->getLocale())?->name ?? $m->translate('ar')?->name ?? $m->code;
+@endphp
 @php
     $isPaid = $payroll->status === \Modules\HR\Enums\PayrollStatus::PAID;
     $isAccountingApproved = !empty($payroll->accounting_approved_at);
@@ -114,7 +136,7 @@
         @endif
     </div>
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle mb-0" id="accPayrollTable">
             <thead class="table-light">
                 <tr>
                     <th>#</th>
@@ -132,26 +154,43 @@
             </thead>
             <tbody>
                 @foreach($payroll->items as $idx => $item)
-                    <tr data-item-id="{{ $item->id }}">
+                    @php
+                        $emp = $item->employee;
+                        $empName = $emp ? ($emp->translate(app()->getLocale())?->name ?? $emp->translate('ar')?->name ?? $emp->translate('en')?->name) : null;
+                        // Deductions computed by HR (kept as-is); the editable box adjusts "other deductions" on top of them
+                        $fixedDed = round((float)$item->absence_deduction + (float)$item->late_deduction + (float)$item->loans_deduction + (float)$item->penalties_deduction + (float)$item->insurance_deduction, 3);
+                    @endphp
+                    @php
+                        $n3 = fn ($v) => number_format((float) $v, 3, '.', '');
+                        $keep = [
+                            'other_earnings' => $n3($item->other_earnings),
+                            'absence_deduction' => $n3($item->absence_deduction),
+                            'late_deduction' => $n3($item->late_deduction),
+                            'loans_deduction' => $n3($item->loans_deduction),
+                            'penalties_deduction' => $n3($item->penalties_deduction),
+                            'insurance_deduction' => $n3($item->insurance_deduction),
+                        ];
+                    @endphp
+                    <tr data-item-id="{{ $item->id }}" data-fixed-ded="{{ $n3($fixedDed) }}" data-keep='@json($keep)'>
                         <td>{{ $idx + 1 }}</td>
-                        <td>
-                            <div class="fw-semibold">{{ $item->employee?->full_name ?? '-' }}</div>
-                            <small class="text-muted">{{ $item->employee?->employee_code }}</small>
+                        <td style="min-width: 190px;">
+                            <div class="fw-semibold">{{ $empName ?: '-' }}</div>
+                            <small class="text-muted">{{ $emp?->employee_code }}</small>
                         </td>
                         @if($canEditItems)
-                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end acc-field" data-field="basic_salary" value="{{ number_format((float)$item->basic_salary, 3, '.', '') }}"></td>
-                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end acc-field" data-field="allowances_amount" value="{{ number_format((float)$item->allowances_amount, 3, '.', '') }}"></td>
-                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end acc-field" data-field="overtime_amount" value="{{ number_format((float)$item->overtime_amount, 3, '.', '') }}"></td>
-                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end acc-field" data-field="rewards_amount" value="{{ number_format((float)$item->rewards_amount, 3, '.', '') }}"></td>
-                            <td style="width: 110px;"><input type="number" step="0.001" class="form-control form-control-sm text-end text-danger acc-field" data-field="other_deductions" value="{{ number_format((float)$item->total_deductions, 3, '.', '') }}"></td>
-                            <td class="text-end fw-bold text-success acc-row-net">{{ number_format((float)$item->net_salary, 3) }}</td>
+                            <td><input type="number" step="0.001" min="0" class="form-control form-control-sm acc-field" data-field="basic_salary" value="{{ $n3($item->basic_salary) }}"></td>
+                            <td><input type="number" step="0.001" min="0" class="form-control form-control-sm acc-field" data-field="allowances_amount" value="{{ $n3($item->allowances_amount) }}"></td>
+                            <td><input type="number" step="0.001" min="0" class="form-control form-control-sm acc-field" data-field="overtime_amount" value="{{ $n3($item->overtime_amount) }}"></td>
+                            <td><input type="number" step="0.001" min="0" class="form-control form-control-sm acc-field" data-field="rewards_amount" value="{{ $n3($item->rewards_amount) }}"></td>
+                            <td><input type="number" step="0.001" min="0" class="form-control form-control-sm text-danger acc-total-ded" value="{{ $n3($item->total_deductions) }}"></td>
+                            <td class="text-end fw-bold text-success acc-row-net text-nowrap">{{ number_format((float)$item->net_salary, 3) }}</td>
                             <td class="text-center">
                                 <button type="button" class="btn btn-sm btn-outline-primary btn-save-acc-item" data-item-id="{{ $item->id }}">
                                     <i class="bx bx-save"></i>
                                 </button>
                             </td>
                         @else
-                            <td class="text-end">{{ number_format((float)$item->basic_salary, 3) }}</td>
+                            <td class="text-end text-nowrap">{{ number_format((float)$item->basic_salary, 3) }}</td>
                             <td class="text-end">{{ number_format((float)$item->allowances_amount, 3) }}</td>
                             <td class="text-end">{{ number_format((float)$item->overtime_amount, 3) }}</td>
                             <td class="text-end">{{ number_format((float)$item->rewards_amount, 3) }}</td>
@@ -165,6 +204,8 @@
     </div>
 </div>
 
+<template id="accAccountOptions">{!! $accountOptions !!}</template>
+
 <!-- Modal 1: Accounting Approval (Accrual Journal Entry) -->
 <div class="modal fade" id="accountingApproveModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -177,46 +218,37 @@
             <div class="modal-body">
                 <div class="mb-3">
                     <label class="form-label">{{ __('Entity') }}</label>
-                    <select name="entity_id" class="form-select" required>
+                    <select name="entity_id" class="form-select acc-select2" required>
                         @foreach($entities as $entity)
-                            <option value="{{ $entity->id }}">{{ $entity->name ?? $entity->code }}</option>
+                            <option value="{{ $entity->id }}">{{ $entityLabel($entity) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">{{ __('Journal') }}</label>
-                    <select name="journal_id" class="form-select" required>
+                    <select name="journal_id" class="form-select acc-select2" required>
                         @foreach($journals as $journal)
-                            <option value="{{ $journal->id }}">{{ $journal->name ?? $journal->code }}</option>
+                            <option value="{{ $journal->id }}">{{ $journal->code }} - {{ $entityLabel($journal) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">{{ __('Salary Expense Account (Debit)') }}</label>
-                    <select name="salary_expense_account_id" class="form-select" required>
+                    <select name="salary_expense_account_id" class="form-select acc-select2 acc-account-select" required>
                         <option value="">{{ __('-- Select Account --') }}</option>
-                        @foreach($accounts as $acc)
-                            <option value="{{ $acc->id }}">{{ $acc->code }} - {{ $acc->name }}</option>
-                        @endforeach
                     </select>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">{{ __('Accrued Salaries Payable Account (Credit)') }}</label>
-                    <select name="payable_account_id" class="form-select" required>
+                    <select name="payable_account_id" class="form-select acc-select2 acc-account-select" required>
                         <option value="">{{ __('-- Select Account --') }}</option>
-                        @foreach($accounts as $acc)
-                            <option value="{{ $acc->id }}">{{ $acc->code }} - {{ $acc->name }}</option>
-                        @endforeach
                     </select>
                 </div>
                 @if((float)$payroll->total_loans_deduction > 0)
                     <div class="mb-3">
                         <label class="form-label">{{ __('Employee Loans Account (Credit - Optional)') }}</label>
-                        <select name="loans_account_id" class="form-select">
+                        <select name="loans_account_id" class="form-select acc-select2 acc-account-select">
                             <option value="">{{ __('-- Optional --') }}</option>
-                            @foreach($accounts as $acc)
-                                <option value="{{ $acc->id }}">{{ $acc->code }} - {{ $acc->name }}</option>
-                            @endforeach
                         </select>
                     </div>
                 @endif
@@ -245,36 +277,30 @@
             <div class="modal-body">
                 <div class="mb-3">
                     <label class="form-label">{{ __('Entity') }}</label>
-                    <select name="entity_id" class="form-select" required>
+                    <select name="entity_id" class="form-select acc-select2" required>
                         @foreach($entities as $entity)
-                            <option value="{{ $entity->id }}">{{ $entity->name ?? $entity->code }}</option>
+                            <option value="{{ $entity->id }}">{{ $entityLabel($entity) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">{{ __('Journal') }}</label>
-                    <select name="journal_id" class="form-select" required>
+                    <select name="journal_id" class="form-select acc-select2" required>
                         @foreach($journals as $journal)
-                            <option value="{{ $journal->id }}">{{ $journal->name ?? $journal->code }}</option>
+                            <option value="{{ $journal->id }}">{{ $journal->code }} - {{ $entityLabel($journal) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">{{ __('Debit Account (Accrued Salaries Payable / Expense)') }}</label>
-                    <select name="debit_account_id" class="form-select" required>
+                    <select name="debit_account_id" class="form-select acc-select2 acc-account-select" required>
                         <option value="">{{ __('-- Select Account --') }}</option>
-                        @foreach($accounts as $acc)
-                            <option value="{{ $acc->id }}">{{ $acc->code }} - {{ $acc->name }}</option>
-                        @endforeach
                     </select>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">{{ __('Credit Account (Bank / Cash)') }}</label>
-                    <select name="credit_account_id" class="form-select" required>
+                    <select name="credit_account_id" class="form-select acc-select2 acc-account-select" required>
                         <option value="">{{ __('-- Select Account --') }}</option>
-                        @foreach($accounts as $acc)
-                            <option value="{{ $acc->id }}">{{ $acc->code }} - {{ $acc->name }}</option>
-                        @endforeach
                     </select>
                 </div>
                 <div class="mb-0">
@@ -294,14 +320,66 @@
 @section('page-script')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const $ = window.jQuery || window.$;
+    const num = v => parseFloat(v) || 0;
+    const fmt = n => Number(n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+    // Searchable selects in the modals, initialised only when a modal opens
+    document.querySelectorAll('#accountingApproveModal, #accountingDisburseModal').forEach(modal => {
+        modal.addEventListener('show.bs.modal', function () {
+            // Fill account lists from the single shared template (once)
+            const tpl = document.getElementById('accAccountOptions');
+            modal.querySelectorAll('.acc-account-select').forEach(sel => {
+                if (!sel.dataset.filled && tpl) {
+                    sel.appendChild(tpl.content.cloneNode(true));
+                    sel.dataset.filled = '1';
+                }
+            });
+        });
+        modal.addEventListener('shown.bs.modal', function () {
+            if (!$ || !$.fn.select2) return;
+            $(modal).find('.acc-select2').each(function () {
+                if (!$(this).data('select2')) {
+                    $(this).select2({ theme: 'bootstrap-5', width: '100%', dropdownParent: $(modal), dir: $('html').attr('dir') === 'rtl' ? 'rtl' : 'ltr' });
+                }
+            });
+        });
+    });
+
+    // Live net recalculation per row
+    function rowNet(row) {
+        const keep = JSON.parse(row.dataset.keep || '{}');
+        let gross = num(keep.other_earnings);
+        row.querySelectorAll('.acc-field').forEach(i => gross += num(i.value));
+        const ded = num(row.querySelector('.acc-total-ded')?.value);
+        return Math.max(0, Math.round((gross - ded) * 1000) / 1000);
+    }
+    document.querySelectorAll('#accPayrollTable tbody tr').forEach(row => {
+        row.addEventListener('input', function () {
+            const netCell = row.querySelector('.acc-row-net');
+            if (netCell) netCell.textContent = fmt(rowNet(row));
+            row.classList.add('acc-dirty');
+        });
+    });
+
     document.querySelectorAll('.btn-save-acc-item').forEach(btn => {
         btn.addEventListener('click', function () {
             const itemId = this.dataset.itemId;
             const row = this.closest('tr');
-            const payload = { _token: '{{ csrf_token() }}', _method: 'PUT' };
+            // Start from HR's preserved values (other earnings + deduction breakdown)
+            const payload = Object.assign({ _token: '{{ csrf_token() }}', _method: 'PUT' }, JSON.parse(row.dataset.keep || '{}'));
             row.querySelectorAll('.acc-field').forEach(input => {
                 payload[input.dataset.field] = input.value;
             });
+
+            // The deductions box is the TOTAL: keep HR's breakdown and put the difference in "other deductions"
+            const fixedDed = num(row.dataset.fixedDed);
+            const totalDed = num(row.querySelector('.acc-total-ded')?.value);
+            if (totalDed + 0.0005 < fixedDed) {
+                alert("{{ __('Total deductions cannot be less than') }} " + fmt(fixedDed) + " ({{ __('Absence') }} + {{ __('Late') }} + {{ __('Loans') }} + {{ __('Penalties') }} + {{ __('Insurance') }})");
+                return;
+            }
+            payload.other_deductions = (Math.round((totalDed - fixedDed) * 1000) / 1000).toFixed(3);
 
             this.disabled = true;
             fetch(`{{ url('accounting/payrolls/' . $payroll->id . '/items') }}/${itemId}`, {
