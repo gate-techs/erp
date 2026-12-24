@@ -302,9 +302,24 @@ class EmployeePortalController extends Controller
         $employee = $this->attendanceService->resolveCurrentEmployee(Auth::user());
 
         return view('employeeportal::requests', [
-            'employee' => $employee,
-            'user'     => Auth::user(),
+            'employee'     => $employee,
+            'user'         => Auth::user(),
+            'recordCounts' => app(\Modules\EmployeePortal\Services\PortalAttendanceLogService::class)->recordCounts(Auth::user()),
         ]);
+    }
+
+    /**
+     * My day-by-day log (سجل الحضور): check-in/out, leaves and permissions for one month.
+     */
+    public function attendanceLog(Request $request): View
+    {
+        $context = app(\Modules\EmployeePortal\Services\PortalAttendanceLogService::class)
+            ->getMonthLog(Auth::user(), $request->query('month'));
+        $context['filter'] = in_array($request->query('filter'), ['attendance', 'leaves', 'permissions'], true)
+            ? $request->query('filter')
+            : 'all';
+
+        return view('employeeportal::attendance-log', $context);
     }
 
     /**

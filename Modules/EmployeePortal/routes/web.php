@@ -35,6 +35,7 @@ Route::prefix('portal')->name('portal.')->group(function () {
 
         // Attendance & GPS Punch Action
         Route::post('attendance/punch', [EmployeePortalController::class, 'recordPunch'])->name('attendance.punch');
+        Route::get('attendance/log', [EmployeePortalController::class, 'attendanceLog'])->name('attendance.log');
 
         // Profile Screen
         Route::get('profile', [EmployeePortalController::class, 'profile'])->name('profile');
