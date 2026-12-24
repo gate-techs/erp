@@ -98,6 +98,7 @@ class PrepaidExpenseController extends Controller
             'total_amount' => ['required', 'numeric', 'min:0.001'],
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            'posting_timing' => ['nullable', 'in:start,end'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
         $data['entity_id'] = $entityId;

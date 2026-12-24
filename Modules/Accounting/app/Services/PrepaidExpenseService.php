@@ -33,9 +33,16 @@ class PrepaidExpenseService
     /**
      * Equal monthly installments for an amount between two dates.
      *
+     * $timing:
+     *  - 'start': each installment is dated on the start day of its month
+     *             (start 2026-12-01 → 2026-12-01, 2027-01-01, ...)
+     *  - 'end':   each installment is dated at the end of its month
+     *
+     * In both cases an installment never goes past the end date.
+     *
      * @return array<int, array{seq: int, period_date: string, amount: float}>
      */
-    public function buildInstallments(float $total, Carbon $start, Carbon $end): array
+    public function buildInstallments(float $total, Carbon $start, Carbon $end, string $timing = 'start'): array
     {
         $start = $start->copy()->startOfDay();
         $end = $end->copy()->startOfDay();
@@ -44,14 +51,18 @@ class PrepaidExpenseService
             return [];
         }
 
-        $months = $this->monthsBetween($start, $end);
+        $months = $timing === 'end'
+            ? $this->monthsBetween($start, $end)
+            : $this->periodsFromStart($start, $end);
         $base = round($total / $months, 3);
         $rows = [];
         $allocated = 0.0;
 
         for ($i = 1; $i <= $months; $i++) {
-            $monthEnd = $start->copy()->startOfMonth()->addMonthsNoOverflow($i - 1)->endOfMonth()->startOfDay();
-            $periodDate = $monthEnd->gt($end) ? $end->copy() : $monthEnd;
+            $candidate = $timing === 'end'
+                ? $start->copy()->startOfMonth()->addMonthsNoOverflow($i - 1)->endOfMonth()->startOfDay()
+                : $start->copy()->addMonthsNoOverflow($i - 1)->startOfDay();
+            $periodDate = $candidate->gt($end) ? $end->copy() : $candidate;
             $amount = $i < $months ? $base : round($total - $allocated, 3);
             $allocated = round($allocated + $amount, 3);
 
@@ -71,6 +82,20 @@ class PrepaidExpenseService
     }
 
     /**
+     * Number of monthly periods counted from the start day:
+     * 2026-01-16 → 2026-04-15 = 3 (16/1, 16/2, 16/3), 2026-12-01 → 2027-01-24 = 2.
+     */
+    public function periodsFromStart(Carbon $start, Carbon $end): int
+    {
+        $count = 0;
+        while ($start->copy()->addMonthsNoOverflow($count)->lte($end)) {
+            $count++;
+        }
+
+        return max(1, $count);
+    }
+
+    /**
      * Create the schedule with its installments, then post every month that is
      * already due (so a schedule that starts in the past catches up at once).
      *
@@ -82,7 +107,8 @@ class PrepaidExpenseService
         $start = Carbon::parse($data['start_date']);
         $end = Carbon::parse($data['end_date']);
         $total = round((float) $data['total_amount'], 3);
-        $installments = $this->buildInstallments($total, $start, $end);
+        $timing = ($data['posting_timing'] ?? 'start') === 'end' ? 'end' : 'start';
+        $installments = $this->buildInstallments($total, $start, $end, $timing);
 
         if (empty($installments) || $total <= 0) {
             throw ValidationException::withMessages([

@@ -106,6 +106,20 @@
                             <label class="form-label fw-semibold">{{ __('إلى تاريخ') }} *</label>
                             <input type="date" name="end_date" id="pp_end" class="form-control" value="{{ $f('end_date') }}" required>
                         </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold d-block">{{ __('تاريخ ترحيل القسط') }}</label>
+                            @php $timing = old('posting_timing', 'start'); @endphp
+                            <div class="d-flex flex-wrap gap-3">
+                                <div class="form-check">
+                                    <input class="form-check-input pp-timing" type="radio" name="posting_timing" id="pp_timing_start" value="start" @checked($timing !== 'end')>
+                                    <label class="form-check-label" for="pp_timing_start">{{ __('بداية الفترة (نفس يوم البداية كل شهر)') }}</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input pp-timing" type="radio" name="posting_timing" id="pp_timing_end" value="end" @checked($timing === 'end')>
+                                    <label class="form-check-label" for="pp_timing_end">{{ __('آخر الشهر') }}</label>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="mb-3">
@@ -248,14 +262,33 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Same rule as PrepaidExpenseService::buildInstallments
+    const timing = () => document.querySelector('.pp-timing:checked')?.value === 'end' ? 'end' : 'start';
+
+    // Same day N months later, clamped to the month's last day (like Carbon addMonthsNoOverflow)
+    function addMonthsNoOverflow(date, n) {
+        const y = date.getFullYear(), m = date.getMonth() + n;
+        const lastDay = new Date(y, m + 1, 0).getDate();
+        return new Date(y, m, Math.min(date.getDate(), lastDay));
+    }
+
     function build(total, start, end) {
-        const months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1;
+        const t = timing();
+        let months;
+        if (t === 'end') {
+            months = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1;
+        } else {
+            months = 0;
+            while (addMonthsNoOverflow(start, months) <= end) months++;
+            months = Math.max(1, months);
+        }
         if (!(total > 0) || months < 1) return [];
         const base = Math.round(total / months * 1000) / 1000;
         const rows = [];
         let allocated = 0;
         for (let i = 1; i <= months; i++) {
-            let d = new Date(start.getFullYear(), start.getMonth() + i, 0); // month end
+            let d = t === 'end'
+                ? new Date(start.getFullYear(), start.getMonth() + i, 0) // month end
+                : addMonthsNoOverflow(start, i - 1);                      // same day as start
             if (d > end) d = end;
             const amount = i < months ? base : Math.round((total - allocated) * 1000) / 1000;
             allocated = Math.round((allocated + amount) * 1000) / 1000;
@@ -285,6 +318,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     ['pp_total', 'pp_start', 'pp_end'].forEach(id => document.getElementById(id)?.addEventListener('input', render));
+    document.querySelectorAll('.pp-timing').forEach(r => r.addEventListener('change', render));
     render();
 
     // Monthly entry preview: Dr expense / Cr prepaid
