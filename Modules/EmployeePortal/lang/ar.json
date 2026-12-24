@@ -845,5 +845,6 @@
     "No records for this month.": "لا توجد سجلات في هذا الشهر.",
     "Your account is not linked to an employee record. Please contact HR.": "حسابك غير مربوط بملف موظف. برجاء التواصل مع الموارد البشرية.",
     "Holiday": "عطلة رسمية",
-    "Left Early": "خروج مبكر"
+    "Left Early": "خروج مبكر",
+    "Absence Days": "أيام الغياب"
 }
