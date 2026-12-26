@@ -32,14 +32,10 @@
     </div>
 @endif
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header border-bottom py-3 d-flex align-items-center justify-content-between">
-        <h6 class="mb-0 fw-bold">{{ __('HR-Approved Payroll Runs') }}</h6>
-        <span class="badge bg-label-primary">{{ $payrolls->total() }}</span>
-    </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+<div class="card shadow-sm border-0">
+    <div class="card-datatable table-responsive">
+        <table id="accPayrollsIndexTable" class="table table-hover border-top w-100 text-nowrap">
+            <thead>
                 <tr>
                     <th>{{ __('Payroll Number') }}</th>
                     <th>{{ __('Title') }}</th>
@@ -48,11 +44,12 @@
                     <th class="text-end">{{ __('Total Net') }}</th>
                     <th class="text-center">{{ __('Accounting Status') }}</th>
                     <th class="text-center">{{ __('Journal Entries') }}</th>
-                    <th class="text-center">{{ __('Actions') }}</th>
+                    <th class="text-center" style="width:160px">{{ __('Actions') }}</th>
                 </tr>
             </thead>
             <tbody>
-                @forelse($payrolls as $p)
+                @foreach($payrolls as $p)
+                    @php $isAr = app()->getLocale() === 'ar'; @endphp
                     <tr>
                         <td class="fw-semibold">{{ $p->payroll_number }}</td>
                         <td>{{ $p->title }}</td>
@@ -84,25 +81,49 @@
                             @endif
                         </td>
                         <td class="text-center">
-                            <a href="{{ route('accounting.payrolls.show', $p->id) }}" class="btn btn-sm btn-primary">
-                                <i class="bx bx-show me-1"></i>{{ __('Review & Action') }}
-                            </a>
+                            <div class="d-inline-flex gap-1">
+                                <a href="{{ route('accounting.payrolls.show', $p->id) }}" class="btn btn-icon btn-sm btn-outline-info" title="{{ __('Review & Action') }}">
+                                    <i class="icon-base bx bx-show"></i>
+                                </a>
+                                <a href="{{ route('accounting.payrolls.cash-bank', $p->id) }}" class="btn btn-icon btn-sm btn-outline-warning" title="{{ $isAr ? 'توزيع الكاش والبنك (الفروع و Head Office)' : 'Cash & Bank Breakdown' }}">
+                                    <i class="icon-base bx bx-buildings"></i>
+                                </a>
+                                <a href="{{ route('accounting.payrolls.detailed', $p->id) }}" class="btn btn-icon btn-sm btn-outline-primary" title="{{ $isAr ? 'الكشف التفصيلي للرواتب' : 'Detailed Payroll Sheet' }}">
+                                    <i class="icon-base bx bx-list-ul"></i>
+                                </a>
+                                <a href="{{ route('accounting.payrolls.summary', $p->id) }}" class="btn btn-icon btn-sm btn-outline-success" title="{{ $isAr ? 'كشف إجمالي الرواتب' : 'Salaries Summary Sheet' }}">
+                                    <i class="icon-base bx bx-spreadsheet"></i>
+                                </a>
+                            </div>
                         </td>
                     </tr>
-                @empty
-                    <tr>
-                        <td colspan="8" class="text-center py-5 text-muted">
-                            {{ __('No HR-approved payroll runs available for accounting yet.') }}
-                        </td>
-                    </tr>
-                @endforelse
+                @endforeach
             </tbody>
         </table>
     </div>
-    @if($payrolls->hasPages())
-        <div class="card-footer border-top">
-            {{ $payrolls->links() }}
-        </div>
-    @endif
 </div>
+@endsection
+
+@section('page-script')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const $ = window.jQuery || window.$;
+    if ($ && $.fn.DataTable) {
+        $('#accPayrollsIndexTable').DataTable({
+            pageLength: 25,
+            order: [[2, 'desc']],
+            columnDefs: [{ targets: 7, orderable: false, searchable: false }],
+            language: {
+                search: '',
+                searchPlaceholder: "{{ __('Search...') }}",
+                emptyTable: "{{ __('No HR-approved payroll runs available for accounting yet.') }}",
+                paginate: {
+                    previous: '<i class="bx bx-chevron-left"></i>',
+                    next: '<i class="bx bx-chevron-right"></i>'
+                }
+            }
+        });
+    }
+});
+</script>
 @endsection

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Modules\Accounting\Models\Account;
 use Modules\Accounting\Models\Entity;
 use Modules\Accounting\Models\Journal;
@@ -46,12 +47,8 @@ class AccountingPayrollController extends Controller
      */
     public function show(int $id): View
     {
-        $payroll = Payroll::with([
-            'branch.translations',
-            'items.employee.translations',
-            'items.employee.department.translations',
-            'items.employee.jobTitle.translations',
-        ])->findOrFail($id);
+        $payroll = $this->loadPayrollForAccounting($id);
+        $summary = $this->buildAccountingSummary($payroll);
 
         $entities = Entity::where('status', 'active')->with('translations')->orderBy('id')->get();
         $journals = Journal::where('is_active', true)->with('translations')->orderBy('id')->get();
@@ -61,7 +58,365 @@ class AccountingPayrollController extends Controller
             ->orderBy('code')
             ->get();
 
-        return view('accounting::payrolls.show', compact('payroll', 'entities', 'journals', 'accounts'));
+        return view('accounting::payrolls.show', compact('payroll', 'summary', 'entities', 'journals', 'accounts'));
+    }
+
+    /**
+     * Dedicated page: Cash & Bank breakdown by Branch and Head Office.
+     */
+    public function cashBank(int $id): View
+    {
+        $payroll = $this->loadPayrollForAccounting($id);
+        $summary = $this->buildAccountingSummary($payroll);
+
+        return view('accounting::payrolls.cash-bank', compact('payroll', 'summary'));
+    }
+
+    /**
+     * Dedicated page: Detailed Payroll Sheet (الكشف التفصيلي).
+     */
+    public function detailed(Request $request, int $id): View
+    {
+        $payroll = $this->loadPayrollForAccounting($id);
+        $summary = $this->buildAccountingSummary($payroll);
+        $filters = [
+            'location'       => $request->query('location', 'all'),
+            'payment_method' => $request->query('payment_method', 'all'),
+        ];
+        $items = $this->filterPayrollItems($payroll, $summary['itemMeta'], $filters);
+
+        return view('accounting::payrolls.detailed', compact('payroll', 'summary', 'items', 'filters'));
+    }
+
+    /**
+     * Dedicated page: Salaries Summary Sheet (كشف إجمالي الرواتب: اسم الموظف - رقمه - الآيبان - صافي الراتب).
+     */
+    public function summary(Request $request, int $id): View
+    {
+        $payroll = $this->loadPayrollForAccounting($id);
+        $summary = $this->buildAccountingSummary($payroll);
+        $filters = [
+            'location'       => $request->query('location', 'all'),
+            'payment_method' => $request->query('payment_method', 'all'),
+        ];
+        $items = $this->filterPayrollItems($payroll, $summary['itemMeta'], $filters);
+
+        return view('accounting::payrolls.summary', compact('payroll', 'summary', 'items', 'filters'));
+    }
+
+    /**
+     * Printable Detailed Payroll Sheet (الكشف التفصيلي للرواتب).
+     */
+    public function printDetailed(Request $request, int $id): View
+    {
+        $payroll = $this->loadPayrollForAccounting($id);
+        $summary = $this->buildAccountingSummary($payroll);
+        $filters = [
+            'location'       => $request->query('location', 'all'),
+            'payment_method' => $request->query('payment_method', 'all'),
+        ];
+        $items = $this->filterPayrollItems($payroll, $summary['itemMeta'], $filters);
+
+        return view('accounting::payrolls.print-detailed', compact('payroll', 'summary', 'items', 'filters'));
+    }
+
+    /**
+     * Export Detailed Payroll Sheet as Excel-compatible CSV (تصدير الكشف التفصيلي).
+     */
+    public function exportDetailed(Request $request, int $id): StreamedResponse
+    {
+        $payroll = $this->loadPayrollForAccounting($id);
+        $summary = $this->buildAccountingSummary($payroll);
+        $filters = [
+            'location'       => $request->query('location', 'all'),
+            'payment_method' => $request->query('payment_method', 'all'),
+        ];
+        $items = $this->filterPayrollItems($payroll, $summary['itemMeta'], $filters);
+        $meta = $summary['itemMeta'];
+
+        $filename = 'payroll_detailed_' . $payroll->payroll_number . '.csv';
+
+        return response()->streamDownload(function () use ($items, $meta) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                '#',
+                __('Employee Code'),
+                __('Employee Name'),
+                __('Branch / Location'),
+                __('Payment Method'),
+                __('Bank'),
+                __('IBAN'),
+                __('Basic Salary'),
+                __('Allowances'),
+                __('Overtime'),
+                __('Rewards'),
+                __('Total Gross'),
+                __('Total Deductions'),
+                __('Net Salary'),
+            ]);
+
+            $idx = 1;
+            $totBasic = $totAllow = $totOt = $totRew = $totGross = $totDed = $totNet = 0.0;
+            foreach ($items as $item) {
+                $m = $meta[$item->id];
+                $totBasic += (float) $item->basic_salary;
+                $totAllow += (float) $item->allowances_amount;
+                $totOt    += (float) $item->overtime_amount;
+                $totRew   += (float) $item->rewards_amount;
+                $totGross += (float) $item->gross_salary;
+                $totDed   += (float) $item->total_deductions;
+                $totNet   += (float) $item->net_salary;
+
+                fputcsv($out, [
+                    $idx++,
+                    $m['employee_code'],
+                    $m['employee_name'],
+                    $m['location_label'],
+                    $m['is_cash'] ? __('Cash') : __('Bank'),
+                    $item->bank_name ?: ($m['is_cash'] ? __('Cash') : '-'),
+                    $m['iban'],
+                    number_format((float) $item->basic_salary, 3, '.', ''),
+                    number_format((float) $item->allowances_amount, 3, '.', ''),
+                    number_format((float) $item->overtime_amount, 3, '.', ''),
+                    number_format((float) $item->rewards_amount, 3, '.', ''),
+                    number_format((float) $item->gross_salary, 3, '.', ''),
+                    number_format((float) $item->total_deductions, 3, '.', ''),
+                    number_format((float) $item->net_salary, 3, '.', ''),
+                ]);
+            }
+
+            fputcsv($out, [
+                '',
+                '',
+                __('Grand Total'),
+                '',
+                '',
+                '',
+                '',
+                number_format($totBasic, 3, '.', ''),
+                number_format($totAllow, 3, '.', ''),
+                number_format($totOt, 3, '.', ''),
+                number_format($totRew, 3, '.', ''),
+                number_format($totGross, 3, '.', ''),
+                number_format($totDed, 3, '.', ''),
+                number_format($totNet, 3, '.', ''),
+            ]);
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Printable Salaries Summary Sheet (كشف إجمالي الرواتب: اسم الموظف - رقمه - الآيبان - صافي الراتب).
+     */
+    public function printSummary(Request $request, int $id): View
+    {
+        $payroll = $this->loadPayrollForAccounting($id);
+        $summary = $this->buildAccountingSummary($payroll);
+        $filters = [
+            'location'       => $request->query('location', 'all'),
+            'payment_method' => $request->query('payment_method', 'all'),
+        ];
+        $items = $this->filterPayrollItems($payroll, $summary['itemMeta'], $filters);
+
+        return view('accounting::payrolls.print-summary', compact('payroll', 'summary', 'items', 'filters'));
+    }
+
+    /**
+     * Export Salaries Summary Sheet as Excel-compatible CSV.
+     */
+    public function exportSummary(Request $request, int $id): StreamedResponse
+    {
+        $payroll = $this->loadPayrollForAccounting($id);
+        $summary = $this->buildAccountingSummary($payroll);
+        $filters = [
+            'location'       => $request->query('location', 'all'),
+            'payment_method' => $request->query('payment_method', 'all'),
+        ];
+        $items = $this->filterPayrollItems($payroll, $summary['itemMeta'], $filters);
+        $meta = $summary['itemMeta'];
+
+        $filename = 'payroll_summary_' . $payroll->payroll_number . '.csv';
+
+        return response()->streamDownload(function () use ($items, $meta) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                '#',
+                __('Employee Name'),
+                app()->getLocale() === 'ar' ? 'رقم التلفون' : __('Phone'),
+                __('IBAN'),
+                __('Net Salary'),
+            ]);
+
+            $idx = 1;
+            $totNet = 0.0;
+            foreach ($items as $item) {
+                $m = $meta[$item->id];
+                $totNet += (float) $item->net_salary;
+
+                fputcsv($out, [
+                    $idx++,
+                    $m['employee_name'],
+                    $m['employee_phone'],
+                    $m['iban'],
+                    number_format((float) $item->net_salary, 3, '.', ''),
+                ]);
+            }
+
+            fputcsv($out, [
+                '',
+                __('Grand Total'),
+                '',
+                '',
+                number_format($totNet, 3, '.', ''),
+            ]);
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    protected function loadPayrollForAccounting(int $id): Payroll
+    {
+        return Payroll::with([
+            'branch.translations',
+            'items.employee.translations',
+            'items.employee.primaryBranch.translations',
+            'items.employee.department.translations',
+            'items.employee.jobTitle.translations',
+        ])->findOrFail($id);
+    }
+
+    protected function isCashItem(PayrollItem $item): bool
+    {
+        $iban = trim((string) ($item->iban ?? ''));
+        if ($iban !== '' && strtoupper($iban) === 'CASH') {
+            return true;
+        }
+        $acc = trim((string) ($item->account_number ?? ''));
+        $bank = trim((string) ($item->bank_name ?? ''));
+
+        return $iban === '' && $acc === '' && $bank === '';
+    }
+
+    protected function buildAccountingSummary(Payroll $payroll): array
+    {
+        $locale = app()->getLocale();
+        $headOfficeLabel = $locale === 'ar' ? 'الإدارة الرئيسية (Head Office)' : 'Head Office';
+
+        $branches = [];
+        $totals = [
+            'cash_count'  => 0,
+            'cash_total'  => 0.0,
+            'bank_count'  => 0,
+            'bank_total'  => 0.0,
+            'total_count' => 0,
+            'total_net'   => 0.0,
+        ];
+        $itemMeta = [];
+
+        foreach ($payroll->items as $item) {
+            $emp = $item->employee;
+            $empName = $emp
+                ? ($emp->translate($locale)?->name ?? $emp->translate('ar')?->name ?? $emp->translate('en')?->name ?? '-')
+                : '-';
+            $empCode = $emp?->employee_code ?? '-';
+            $empPhone = trim((string) ($emp?->phone ?: $emp?->alternate_phone)) ?: '-';
+
+            $isHeadOffice = (bool) ($emp?->is_head_office) || empty($emp?->primary_branch_id);
+            if ($isHeadOffice) {
+                $locKey = 'head_office';
+                $locLabel = $headOfficeLabel;
+            } else {
+                $locKey = 'branch_' . $emp->primary_branch_id;
+                $locLabel = $emp->primaryBranch?->translate($locale)?->name
+                    ?? $emp->primaryBranch?->translate('ar')?->name
+                    ?? $emp->primaryBranch?->translate('en')?->name
+                    ?? ('Branch #' . $emp->primary_branch_id);
+            }
+
+            $isCash = $this->isCashItem($item);
+            $net = (float) $item->net_salary;
+            $ibanDisplay = $isCash
+                ? 'CASH'
+                : (trim((string) ($item->iban ?: $item->account_number)) ?: '-');
+
+            if (! isset($branches[$locKey])) {
+                $branches[$locKey] = [
+                    'key'            => $locKey,
+                    'label'          => $locLabel,
+                    'is_head_office' => $isHeadOffice,
+                    'cash_count'     => 0,
+                    'cash_total'     => 0.0,
+                    'bank_count'     => 0,
+                    'bank_total'     => 0.0,
+                    'total_count'    => 0,
+                    'total_net'      => 0.0,
+                ];
+            }
+
+            if ($isCash) {
+                $branches[$locKey]['cash_count']++;
+                $branches[$locKey]['cash_total'] += $net;
+                $totals['cash_count']++;
+                $totals['cash_total'] += $net;
+            } else {
+                $branches[$locKey]['bank_count']++;
+                $branches[$locKey]['bank_total'] += $net;
+                $totals['bank_count']++;
+                $totals['bank_total'] += $net;
+            }
+
+            $branches[$locKey]['total_count']++;
+            $branches[$locKey]['total_net'] += $net;
+            $totals['total_count']++;
+            $totals['total_net'] += $net;
+
+            $itemMeta[$item->id] = [
+                'is_cash'        => $isCash,
+                'location_key'   => $locKey,
+                'location_label' => $locLabel,
+                'employee_name'  => $empName,
+                'employee_code'  => $empCode,
+                'employee_phone' => $empPhone,
+                'iban'           => $ibanDisplay,
+            ];
+        }
+
+        // Sort: Head Office first, then branches alphabetically
+        uasort($branches, function ($a, $b) {
+            if ($a['is_head_office'] !== $b['is_head_office']) {
+                return $a['is_head_office'] ? -1 : 1;
+            }
+            return strcmp($a['label'], $b['label']);
+        });
+
+        return [
+            'branches' => array_values($branches),
+            'totals'   => $totals,
+            'itemMeta' => $itemMeta,
+        ];
+    }
+
+    protected function filterPayrollItems(Payroll $payroll, array $itemMeta, array $filters)
+    {
+        return $payroll->items->filter(function ($item) use ($itemMeta, $filters) {
+            $m = $itemMeta[$item->id] ?? null;
+            if (! $m) {
+                return false;
+            }
+            if (($filters['location'] ?? 'all') !== 'all' && $m['location_key'] !== $filters['location']) {
+                return false;
+            }
+            if (($filters['payment_method'] ?? 'all') === 'cash' && ! $m['is_cash']) {
+                return false;
+            }
+            if (($filters['payment_method'] ?? 'all') === 'bank' && $m['is_cash']) {
+                return false;
+            }
+            return true;
+        })->values();
     }
 
     /**
