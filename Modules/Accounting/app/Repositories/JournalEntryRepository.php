@@ -280,6 +280,14 @@ class JournalEntryRepository implements JournalEntryRepositoryInterface
 
     protected function buildQuery(array $filters = []): Builder
     {
+        if (! empty($filters['fiscal_year_id']) && (empty($filters['from_date']) || empty($filters['to_date']))) {
+            $fy = FiscalYear::find((int) $filters['fiscal_year_id']);
+            if ($fy) {
+                $filters['from_date'] = $filters['from_date'] ?: $fy->start_date->format('Y-m-d');
+                $filters['to_date'] = $filters['to_date'] ?: $fy->end_date->format('Y-m-d');
+            }
+        }
+
         return JournalEntry::query()
             ->with([
                 'entity.translations',

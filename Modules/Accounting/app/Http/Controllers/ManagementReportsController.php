@@ -5,6 +5,7 @@ namespace Modules\Accounting\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Modules\Accounting\Models\FiscalYear;
 use Modules\Accounting\Services\ManagementReportsService;
 use Modules\Accounting\Services\NewReportsService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -26,7 +27,17 @@ class ManagementReportsController extends Controller
 
     protected function filters(Request $request): array
     {
-        return $request->only(['entity_id', 'as_of', 'type', 'item_id', 'warehouse_id', 'from_date', 'to_date']);
+        $filters = $request->only(['entity_id', 'as_of', 'type', 'item_id', 'warehouse_id', 'from_date', 'to_date']);
+
+        if ($request->filled('fiscal_year_id')) {
+            if ($fy = FiscalYear::find((int) $request->input('fiscal_year_id'))) {
+                $filters['from_date'] = $filters['from_date'] ?? $fy->start_date->format('Y-m-d');
+                $filters['to_date'] = $filters['to_date'] ?? $fy->end_date->format('Y-m-d');
+                $filters['as_of'] = $filters['as_of'] ?? $fy->end_date->format('Y-m-d');
+            }
+        }
+
+        return $filters;
     }
 
     //==================================================================

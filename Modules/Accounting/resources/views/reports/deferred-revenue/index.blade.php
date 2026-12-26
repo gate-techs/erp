@@ -1,4 +1,4 @@
-@extends('layouts/contentNavbarLayout')
+﻿@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Deferred Revenue Balances') . ' - ' . config('variables.templateName'))
 
@@ -29,6 +29,10 @@
 </div>
 
 <div class="card mb-4">
+    <div class="card-header bg-transparent border-bottom py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span class="fw-semibold small text-heading">{{ app()->getLocale() === 'ar' ? 'السنة المالية' : __('Fiscal Year') }}</span>
+        @include('accounting::reports._fiscal-year-filter')
+    </div>
     <div class="card-body">
         <form method="GET" action="{{ route('accounting.reports.deferred-revenue') }}">
             <div class="row g-3 align-items-end">
@@ -129,7 +133,7 @@
                         <td class="text-end">{{ number_format($row['recognised_amount'], 3) }}</td>
                         <td class="text-end fw-semibold">{{ number_format($row['balance'], 3) }}</td>
                         <td class="text-end">{{ number_format($row['next_amount'], 3) }}</td>
-                        <td>{{ $row['last_recognized_at'] ?: '—' }}</td>
+                        <td>{{ $row['last_recognized_at'] ?: 'â€”' }}</td>
                         <td>
                             <span class="badge bg-label-{{ $row['is_active'] ? 'success' : 'secondary' }}">{{ $row['is_active'] ? __('Active') : __('Inactive') }}</span>
                         </td>

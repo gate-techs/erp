@@ -1,4 +1,4 @@
-@extends('layouts/contentNavbarLayout')
+﻿@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Purchases and Supplier Payables') . ' - ' . config('variables.templateName'))
 
@@ -29,6 +29,10 @@
 </div>
 
 <div class="card mb-4">
+    <div class="card-header bg-transparent border-bottom py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span class="fw-semibold small text-heading">{{ app()->getLocale() === 'ar' ? 'السنة المالية' : __('Fiscal Year') }}</span>
+        @include('accounting::reports._fiscal-year-filter')
+    </div>
     <div class="card-body">
         <form method="GET" action="{{ route('accounting.reports.purchases-payables') }}">
             <div class="row g-3 align-items-end">
@@ -130,10 +134,10 @@
                 @forelse($rows as $row)
                     <tr class="{{ $row['is_overdue'] ? 'table-danger' : '' }}">
                         <td class="fw-semibold font-monospace small">{{ $row['invoice_number'] }}</td>
-                        <td class="font-monospace small">{{ $row['supplier_invoice_number'] ?: '—' }}</td>
+                        <td class="font-monospace small">{{ $row['supplier_invoice_number'] ?: 'â€”' }}</td>
                         <td>{{ $row['supplier'] }}</td>
                         <td>{{ $row['invoice_date'] }}</td>
-                        <td>{{ $row['due_date'] ?: '—' }}</td>
+                        <td>{{ $row['due_date'] ?: 'â€”' }}</td>
                         <td>{{ $row['payment_type'] === 'cash' ? __('Cash') : __('Credit') }}</td>
                         <td class="text-end">{{ number_format($row['subtotal'], 3) }}</td>
                         <td class="text-end">{{ number_format($row['discount'], 3) }}</td>
@@ -145,7 +149,7 @@
                                 {{ $row['payment_status'] === 'paid' ? __('Paid') : ($row['payment_status'] === 'partial' ? __('Partially Paid') : __('Unpaid')) }}
                             </span>
                         </td>
-                        <td class="font-monospace small">{{ $row['entry_number'] ?: '—' }}</td>
+                        <td class="font-monospace small">{{ $row['entry_number'] ?: 'â€”' }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="13" class="text-center text-muted py-4">{{ __('No purchase invoices match these filters.') }}</td></tr>
@@ -183,7 +187,7 @@
             <tbody>
                 @forelse($suppliers as $row)
                     <tr>
-                        <td class="font-monospace small">{{ $row['code'] ?: '—' }}</td>
+                        <td class="font-monospace small">{{ $row['code'] ?: 'â€”' }}</td>
                         <td>{{ $row['supplier'] }}</td>
                         <td class="text-center">{{ $row['invoices_count'] }}</td>
                         <td class="text-end">{{ number_format($row['total'], 3) }}</td>

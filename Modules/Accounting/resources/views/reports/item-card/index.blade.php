@@ -1,4 +1,4 @@
-@extends('layouts/contentNavbarLayout')
+﻿@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Item Card and Stock Movement') . ' - ' . config('variables.templateName'))
 
@@ -29,6 +29,10 @@
 </div>
 
 <div class="card mb-4">
+    <div class="card-header bg-transparent border-bottom py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span class="fw-semibold small text-heading">{{ app()->getLocale() === 'ar' ? 'السنة المالية' : __('Fiscal Year') }}</span>
+        @include('accounting::reports._fiscal-year-filter')
+    </div>
     <div class="card-body">
         <form method="GET" action="{{ route('accounting.reports.item-card') }}">
             <div class="row g-3 align-items-end">

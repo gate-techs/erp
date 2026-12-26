@@ -5,6 +5,7 @@ namespace Modules\Accounting\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Modules\Accounting\Models\FiscalYear;
 use Modules\Accounting\Services\NewReportsService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -18,10 +19,19 @@ class NewReportsController extends Controller
 
     protected function filters(Request $request): array
     {
-        return $request->only([
+        $filters = $request->only([
             'entity_id', 'from_date', 'to_date', 'status', 'asset_id',
             'supplier_id', 'payment_type', 'payment_status', 'balance_filter', 'rule_id', 'include_inactive',
         ]);
+
+        if ($request->filled('fiscal_year_id') && (empty($filters['from_date']) || empty($filters['to_date']))) {
+            if ($fy = FiscalYear::find((int) $request->input('fiscal_year_id'))) {
+                $filters['from_date'] = $filters['from_date'] ?? $fy->start_date->format('Y-m-d');
+                $filters['to_date'] = $filters['to_date'] ?? $fy->end_date->format('Y-m-d');
+            }
+        }
+
+        return $filters;
     }
 
     //==================================================================

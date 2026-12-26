@@ -49,6 +49,22 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
+            <!-- Fiscal Year Filter -->
+            <select id="filter_fiscal_year_id" class="form-select form-select-sm" style="width: auto; min-width: 185px;">
+                <option value="">{{ app()->getLocale() === 'ar' ? '-- السنة المالية --' : '-- Fiscal Year --' }}</option>
+                @foreach(($fiscalYears ?? collect()) as $fy)
+                    @php
+                        $fyName = $fy->translate(app()->getLocale())?->name ?? $fy->translate('ar')?->name ?? ($fy->start_date->format('Y') . ' - ' . $fy->end_date->format('Y'));
+                    @endphp
+                    <option value="{{ $fy->id }}"
+                            data-entity="{{ $fy->entity_id }}"
+                            data-start="{{ $fy->start_date->format('Y-m-d') }}"
+                            data-end="{{ $fy->end_date->format('Y-m-d') }}">
+                        {{ $fyName }}
+                    </option>
+                @endforeach
+            </select>
+
             <!-- Quick Date Presets -->
             <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="Quick Date Ranges">
                 <button type="button" class="btn btn-outline-secondary active" data-range="all">{{ __('All') }}</button>
@@ -260,6 +276,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 d.entry_type = $('#filter_entry_type').val();
                 d.from_date = $('#filter_from_date').val();
                 d.to_date = $('#filter_to_date').val();
+                d.fiscal_year_id = $('#filter_fiscal_year_id').val();
             }
         },
         columns: [
@@ -317,8 +334,26 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // Fiscal Year Filter
+    $('#filter_fiscal_year_id').on('change', function () {
+        const opt = $(this).find(':selected');
+        const start = opt.data('start');
+        const end = opt.data('end');
+        $('#quickDateFilters button').removeClass('active btn-primary').addClass('btn-outline-secondary');
+        if (start && end) {
+            $('#filter_from_date').val(start);
+            $('#filter_to_date').val(end);
+        } else {
+            $('#filter_from_date').val('');
+            $('#filter_to_date').val('');
+            $('#quickDateFilters button[data-range="all"]').addClass('active btn-primary').removeClass('btn-outline-secondary');
+        }
+        table.ajax.reload();
+    });
+
     // Quick Date Presets
     $('#quickDateFilters button').on('click', function () {
+        $('#filter_fiscal_year_id').val('');
         $('#quickDateFilters button').removeClass('active btn-primary').addClass('btn-outline-secondary');
         $(this).addClass('active btn-primary').removeClass('btn-outline-secondary');
 
@@ -354,6 +389,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     $('#filter_from_date, #filter_to_date').on('change', function () {
+        $('#filter_fiscal_year_id').val('');
         $('#quickDateFilters button').removeClass('active btn-primary').addClass('btn-outline-secondary');
         table.ajax.reload();
     });
@@ -369,6 +405,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     $('#btnResetFilters').on('click', function () {
         $('#filter_entity_id, #filter_journal_id, #filter_status, #filter_entry_type').val('').trigger('change.select2');
+        $('#filter_fiscal_year_id').val('');
         $('#filter_from_date, #filter_to_date').val('');
         $('#quickDateFilters button').removeClass('active btn-primary').addClass('btn-outline-secondary');
         $('#quickDateFilters button[data-range="all"]').addClass('active btn-primary').removeClass('btn-outline-secondary');

@@ -1,6 +1,6 @@
-@extends('layouts/contentNavbarLayout')
+﻿@extends('layouts/contentNavbarLayout')
 
-@section('title', __('ميزان الموردين') . ' - ' . config('variables.templateName'))
+@section('title', __('Ù…ÙŠØ²Ø§Ù† Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ†') . ' - ' . config('variables.templateName'))
 
 @section('page-style')
 <style>
@@ -27,12 +27,12 @@
 <!-- Header Toolbar -->
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
-        <h4 class="fw-bold mb-1">{{ __('ميزان الموردين') }}</h4>
+        <h4 class="fw-bold mb-1">{{ __('Ù…ÙŠØ²Ø§Ù† Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ†') }}</h4>
         <nav aria-label="breadcrumb">
             <ol class="breadcrumb mb-0">
                 <li class="breadcrumb-item"><a href="{{ url('/') }}">{{ __('Dashboard') }}</a></li>
                 <li class="breadcrumb-item"><a href="javascript:void(0);">{{ __('Accounting') }}</a></li>
-                <li class="breadcrumb-item active">{{ __('ميزان الموردين') }}</li>
+                <li class="breadcrumb-item active">{{ __('Ù…ÙŠØ²Ø§Ù† Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ†') }}</li>
             </ol>
         </nav>
     </div>
@@ -80,10 +80,11 @@
 <div class="card shadow-sm border-0 mb-4" id="filtersCard">
     <div class="card-header bg-transparent border-bottom py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div>
-            <h6 class="fw-bold mb-0 text-heading">{{ __('فلترة ميزان الموردين') }}</h6>
+            <h6 class="fw-bold mb-0 text-heading">{{ __('ÙÙ„ØªØ±Ø© Ù…ÙŠØ²Ø§Ù† Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ†') }}</h6>
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
+            @include('accounting::reports._fiscal-year-filter')
             <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="{{ __('Time Periods') }}">
                 <button type="button" class="btn btn-outline-secondary" data-range="all">{{ __('All') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="today">{{ __('Today') }}</button>
@@ -131,12 +132,12 @@
 
                 <div class="col-12 col-md-4">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_balance_filter">
-                        {{ __('نطاق العرض') }}
+                        {{ __('Ù†Ø·Ø§Ù‚ Ø§Ù„Ø¹Ø±Ø¶') }}
                     </label>
                     <select id="filter_balance_filter" name="balance_filter" class="form-select">
-                        <option value="active" @selected($filters['balance_filter'] === 'active')>{{ __('الموردين ذوي الأرصدة أو الحركة فقط') }}</option>
-                        <option value="with_balance" @selected($filters['balance_filter'] === 'with_balance')>{{ __('الموردين ذوي الأرصدة المتبقية فقط') }}</option>
-                        <option value="all" @selected($filters['balance_filter'] === 'all')>{{ __('جميع الموردين (بما فيهم الصفري)') }}</option>
+                        <option value="active" @selected($filters['balance_filter'] === 'active')>{{ __('Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ† Ø°ÙˆÙŠ Ø§Ù„Ø£Ø±ØµØ¯Ø© Ø£Ùˆ Ø§Ù„Ø­Ø±ÙƒØ© ÙÙ‚Ø·') }}</option>
+                        <option value="with_balance" @selected($filters['balance_filter'] === 'with_balance')>{{ __('Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ† Ø°ÙˆÙŠ Ø§Ù„Ø£Ø±ØµØ¯Ø© Ø§Ù„Ù…ØªØ¨Ù‚ÙŠØ© ÙÙ‚Ø·') }}</option>
+                        <option value="all" @selected($filters['balance_filter'] === 'all')>{{ __('Ø¬Ù…ÙŠØ¹ Ø§Ù„Ù…ÙˆØ±Ø¯ÙŠÙ† (Ø¨Ù…Ø§ ÙÙŠÙ‡Ù… Ø§Ù„ØµÙØ±ÙŠ)') }}</option>
                     </select>
                 </div>
 
@@ -192,38 +193,38 @@
                     <tr>
                         <td class="text-start">
                             @if($row['supplier_id'])
-                                <a href="{{ $detailUrl }}" class="supplier-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض كشف حساب المورد') }}">
+                                <a href="{{ $detailUrl }}" class="supplier-link text-dark fw-semibold text-decoration-none" title="{{ __('Ø¹Ø±Ø¶ ÙƒØ´Ù Ø­Ø³Ø§Ø¨ Ø§Ù„Ù…ÙˆØ±Ø¯') }}">
                                     <span class="fw-bold text-primary me-1">[{{ $row['code'] }}]</span>
                                     <span>{{ $row['supplier'] }}</span>
                                 </a>
                             @else
                                 <span class="text-dark fw-semibold">{{ $row['supplier'] }}</span>
                             @endif
-                            <small class="text-muted ms-1">({{ $row['entries_count'] }} {{ __('حركة') }})</small>
+                            <small class="text-muted ms-1">({{ $row['entries_count'] }} {{ __('Ø­Ø±ÙƒØ©') }})</small>
                         </td>
                         <td class="text-end border-start text-secondary">
-                            {{ $row['opening_debit'] > 0 ? number_format($row['opening_debit'], 3) : '—' }}
+                            {{ $row['opening_debit'] > 0 ? number_format($row['opening_debit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end border-end text-secondary">
-                            {{ $row['opening_credit'] > 0 ? number_format($row['opening_credit'], 3) : '—' }}
+                            {{ $row['opening_credit'] > 0 ? number_format($row['opening_credit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end text-dark">
-                            {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 3) : '—' }}
+                            {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end border-end text-dark">
-                            {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 3) : '—' }}
+                            {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end fw-bold text-dark">
-                            {{ $row['closing_debit'] > 0 ? number_format($row['closing_debit'], 3) : '—' }}
+                            {{ $row['closing_debit'] > 0 ? number_format($row['closing_debit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end fw-bold text-dark">
-                            {{ $row['closing_credit'] > 0 ? number_format($row['closing_credit'], 3) : '—' }}
+                            {{ $row['closing_credit'] > 0 ? number_format($row['closing_credit'], 3) : 'â€”' }}
                         </td>
                     </tr>
                 @empty
                     <tr>
                         <td colspan="7" class="text-center py-5 text-muted">
-                            {{ __('لا توجد حركات أو أرصدة موردين تطابق معايير الفلترة.') }}
+                            {{ __('Ù„Ø§ ØªÙˆØ¬Ø¯ Ø­Ø±ÙƒØ§Øª Ø£Ùˆ Ø£Ø±ØµØ¯Ø© Ù…ÙˆØ±Ø¯ÙŠÙ† ØªØ·Ø§Ø¨Ù‚ Ù…Ø¹Ø§ÙŠÙŠØ± Ø§Ù„ÙÙ„ØªØ±Ø©.') }}
                         </td>
                     </tr>
                 @endforelse
@@ -236,10 +237,10 @@
                             <div class="d-flex align-items-center justify-content-between px-2">
                                 <span>{{ __('Grand Total') }} ({{ $summary['suppliers_count'] }})</span>
                                 @if($reconciliation['is_reconciled'])
-                                    <span class="text-success font-11">✔ {{ __('مطابق للأستاذ العام') }}</span>
+                                    <span class="text-success font-11">âœ” {{ __('Ù…Ø·Ø§Ø¨Ù‚ Ù„Ù„Ø£Ø³ØªØ§Ø° Ø§Ù„Ø¹Ø§Ù…') }}</span>
                                 @else
-                                    <span class="text-danger font-11" title="{{ __('الأستاذ العام') }}: {{ number_format($reconciliation['gl_net'], 3) }}">
-                                        ⚠ {{ __('الأستاذ العام:') }} {{ number_format($reconciliation['gl_net'], 3) }} ({{ __('الفرق:') }} {{ number_format($reconciliation['difference'], 3) }})
+                                    <span class="text-danger font-11" title="{{ __('Ø§Ù„Ø£Ø³ØªØ§Ø° Ø§Ù„Ø¹Ø§Ù…') }}: {{ number_format($reconciliation['gl_net'], 3) }}">
+                                        âš  {{ __('Ø§Ù„Ø£Ø³ØªØ§Ø° Ø§Ù„Ø¹Ø§Ù…:') }} {{ number_format($reconciliation['gl_net'], 3) }} ({{ __('Ø§Ù„ÙØ±Ù‚:') }} {{ number_format($reconciliation['difference'], 3) }})
                                     </span>
                                 @endif
                             </div>

@@ -1,4 +1,4 @@
-@extends('layouts/contentNavbarLayout')
+﻿@extends('layouts/contentNavbarLayout')
 
 @section('title', __('General Ledger') . ' - ' . config('variables.templateName'))
 
@@ -120,6 +120,7 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
+            @include('accounting::reports._fiscal-year-filter')
             <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="{{ __('Time Periods') }}">
                 <button type="button" class="btn btn-outline-secondary" data-range="all">{{ __('All') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="today">{{ __('Today') }}</button>
@@ -276,10 +277,10 @@
                             </div>
                         </td>
                         <td class="text-end py-2 fw-bold text-dark">
-                            {{ $accData['period_debit'] > 0 ? number_format($accData['period_debit'], 3) : '—' }}
+                            {{ $accData['period_debit'] > 0 ? number_format($accData['period_debit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end py-2 fw-bold text-dark">
-                            {{ $accData['period_credit'] > 0 ? number_format($accData['period_credit'], 3) : '—' }}
+                            {{ $accData['period_credit'] > 0 ? number_format($accData['period_credit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end py-2 fw-bold text-dark">
                             {{ number_format(abs($accData['ending_net']), 3) }}
@@ -301,19 +302,19 @@
                                 </a>
                             </td>
                             <td class="text-secondary text-nowrap">
-                                {{ $move->journalEntry?->journal?->name ?? '—' }}
+                                {{ $move->journalEntry?->journal?->name ?? 'â€”' }}
                             </td>
                             <td class="text-secondary text-nowrap">
-                                {{ $move->costCenter?->name ?? '—' }}
+                                {{ $move->costCenter?->name ?? 'â€”' }}
                             </td>
                             <td class="line-desc">
-                                {{ $move->description ?: ($move->journalEntry?->description ?? '—') }}
+                                {{ $move->description ?: ($move->journalEntry?->description ?? 'â€”') }}
                             </td>
                             <td class="text-end text-nowrap">
-                                {{ $move->debit > 0 ? number_format($move->debit, 3) : '—' }}
+                                {{ $move->debit > 0 ? number_format($move->debit, 3) : 'â€”' }}
                             </td>
                             <td class="text-end text-nowrap">
-                                {{ $move->credit > 0 ? number_format($move->credit, 3) : '—' }}
+                                {{ $move->credit > 0 ? number_format($move->credit, 3) : 'â€”' }}
                             </td>
                             <td class="text-end fw-semibold text-dark text-nowrap">
                                 {{ number_format(abs($move->running_balance), 3) }}
@@ -347,7 +348,7 @@
                         </td>
                         <td class="text-end py-3 text-dark text-nowrap">
                             @if($summary['is_balanced'])
-                                <span class="text-success font-11">✔ {{ __('Balanced') }}</span>
+                                <span class="text-success font-11">âœ” {{ __('Balanced') }}</span>
                             @else
                                 <span class="text-danger font-11">{{ number_format(abs($summary['period_debit'] - $summary['period_credit']), 3) }}</span>
                             @endif

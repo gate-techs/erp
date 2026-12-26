@@ -12,6 +12,8 @@ use Modules\Accounting\Repositories\EntityRepository;
 use Modules\Accounting\Repositories\FiscalYearRepository;
 use Modules\Accounting\Repositories\LockDateRepository;
 use Modules\Accounting\Repositories\JournalRepository;
+use Illuminate\Support\Facades\View;
+use Modules\Accounting\Models\FiscalYear;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 
@@ -137,5 +139,14 @@ class AccountingServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         $this->loadJsonTranslationsFrom(__DIR__ . '/../../lang');
+
+        View::composer(['accounting::journal-entries.index', 'accounting::reports.*'], function ($view) {
+            if (! array_key_exists('fiscalYears', $view->getData())) {
+                $view->with(
+                    'fiscalYears',
+                    FiscalYear::with('translations')->orderByDesc('start_date')->get()
+                );
+            }
+        });
     }
 }

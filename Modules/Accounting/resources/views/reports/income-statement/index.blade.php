@@ -1,4 +1,4 @@
-@extends('layouts/contentNavbarLayout')
+﻿@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Income Statement') . ' - ' . config('variables.templateName'))
 
@@ -86,6 +86,7 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
+            @include('accounting::reports._fiscal-year-filter')
             <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="{{ __('Time Periods') }}">
                 <button type="button" class="btn btn-outline-secondary" data-range="all">{{ __('All') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="today">{{ __('Today') }}</button>
@@ -239,10 +240,10 @@
                             @endif
                         </td>
                         <td class="text-end text-muted">
-                            {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : '—' }}
+                            {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end text-muted">
-                            {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : '—' }}
+                            {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end fw-semibold">
                             {{ number_format($row['amount'], 3) }}
@@ -262,8 +263,8 @@
                 <!-- Revenues Subtotal -->
                 <tr class="table-light fw-bold border-bottom">
                     <td class="ps-4">{{ __('Total Revenues') }}</td>
-                    <td class="text-end text-muted">—</td>
-                    <td class="text-end text-muted">—</td>
+                    <td class="text-end text-muted">â€”</td>
+                    <td class="text-end text-muted">â€”</td>
                     <td class="text-end">{{ number_format($summary['total_revenues'], 3) }}</td>
                     <td class="text-end">100.00%</td>
                 </tr>
@@ -297,10 +298,10 @@
                             @endif
                         </td>
                         <td class="text-end text-muted">
-                            {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : '—' }}
+                            {{ $row['debit'] > 0 ? number_format($row['debit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end text-muted">
-                            {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : '—' }}
+                            {{ $row['credit'] > 0 ? number_format($row['credit'], 3) : 'â€”' }}
                         </td>
                         <td class="text-end fw-semibold">
                             {{ number_format($row['amount'], 3) }}
@@ -320,14 +321,14 @@
                 <!-- Expenses Subtotal -->
                 <tr class="table-light fw-bold border-bottom">
                     <td class="ps-4">{{ __('Total Expenses') }}</td>
-                    <td class="text-end text-muted">—</td>
-                    <td class="text-end text-muted">—</td>
+                    <td class="text-end text-muted">â€”</td>
+                    <td class="text-end text-muted">â€”</td>
                     <td class="text-end">{{ number_format($summary['total_expenses'], 3) }}</td>
                     <td class="text-end">
                         @if($summary['total_revenues'] > 0)
                             {{ round(($summary['total_expenses'] / $summary['total_revenues']) * 100, 2) }}%
                         @else
-                            —
+                            â€”
                         @endif
                     </td>
                 </tr>
@@ -338,8 +339,8 @@
                     <td class="ps-4 py-3 text-dark">
                         {{ $summary['is_profitable'] ? __('Net Profit for the Period') : __('Net Loss for the Period') }}
                     </td>
-                    <td class="text-end py-3 text-muted">—</td>
-                    <td class="text-end py-3 text-muted">—</td>
+                    <td class="text-end py-3 text-muted">â€”</td>
+                    <td class="text-end py-3 text-muted">â€”</td>
                     <td class="text-end py-3 text-dark">
                         {{ number_format($summary['net_profit'], 3) }}
                     </td>

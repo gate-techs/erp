@@ -1,4 +1,4 @@
-@extends('layouts/contentNavbarLayout')
+﻿@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Aging of Receivables and Payables') . ' - ' . config('variables.templateName'))
 
@@ -29,6 +29,10 @@
 </div>
 
 <div class="card mb-4">
+    <div class="card-header bg-transparent border-bottom py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span class="fw-semibold small text-heading">{{ app()->getLocale() === 'ar' ? 'السنة المالية' : __('Fiscal Year') }}</span>
+        @include('accounting::reports._fiscal-year-filter')
+    </div>
     <div class="card-body">
         <form method="GET" action="{{ route('accounting.reports.aging') }}">
             <div class="row g-3 align-items-end">
@@ -107,7 +111,7 @@
                     <tr>
                         <td class="font-monospace small">{{ $row['party_code'] }}</td>
                         <td>{{ $row['party'] }}</td>
-                        @foreach(array_keys($labels) as $key)<td class="text-end">{{ $row[$key] > 0 ? number_format($row[$key], 3) : '—' }}</td>@endforeach
+                        @foreach(array_keys($labels) as $key)<td class="text-end">{{ $row[$key] > 0 ? number_format($row[$key], 3) : 'â€”' }}</td>@endforeach
                         <td class="text-end fw-semibold">{{ number_format($row['remaining'], 3) }}</td>
                     </tr>
                 @empty
@@ -144,7 +148,7 @@
                         <td class="font-monospace small">{{ $row['party_code'] }}</td>
                         <td>{{ $row['party'] }}</td>
                         <td class="text-center">{{ $row['invoices'] }}</td>
-                        @foreach(array_keys($labels) as $key)<td class="text-end">{{ $row[$key] > 0 ? number_format($row[$key], 3) : '—' }}</td>@endforeach
+                        @foreach(array_keys($labels) as $key)<td class="text-end">{{ $row[$key] > 0 ? number_format($row[$key], 3) : 'â€”' }}</td>@endforeach
                         <td class="text-end fw-semibold">{{ number_format($row['remaining'], 3) }}</td>
                     </tr>
                 @empty
