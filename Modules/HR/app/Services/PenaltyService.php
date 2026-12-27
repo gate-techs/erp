@@ -153,7 +153,7 @@ class PenaltyService
             throw new Exception(__('Only pending penalties can be approved.'));
         }
 
-        return $this->penaltyRepo->update($penalty, [
+        return $this->updateAndSyncPayroll($penalty, [
             'status'      => PenaltyStatus::APPROVED->value,
             'approved_by' => $userId,
             'approved_at' => now(),
@@ -185,7 +185,7 @@ class PenaltyService
             $updateData['notes'] = $existingNotes . __('Deduction Notes: ') . $notes;
         }
 
-        return $this->penaltyRepo->update($penalty, $updateData);
+        return $this->updateAndSyncPayroll($penalty, $updateData);
     }
 
     /**
@@ -197,12 +197,17 @@ class PenaltyService
             throw new Exception(__('Deducted penalties cannot be cancelled.'));
         }
 
-        return $this->penaltyRepo->update($penalty, [
+        $data = [
             'status'              => PenaltyStatus::CANCELLED->value,
             'cancelled_by'        => $userId,
             'cancelled_at'        => now(),
             'cancellation_reason' => $reason,
-        ]);
+        ];
+
+        // A pending penalty never reached the payroll, so there is nothing to sync
+        return $penalty->status === PenaltyStatus::APPROVED
+            ? $this->updateAndSyncPayroll($penalty, $data)
+            : $this->penaltyRepo->update($penalty, $data);
     }
 
     /**
@@ -218,6 +223,28 @@ class PenaltyService
             Storage::disk('public')->delete($penalty->attachment);
         }
 
-        return $this->penaltyRepo->delete($penalty);
+        return DB::transaction(function () use ($penalty) {
+            $wasApproved = $penalty->status === PenaltyStatus::APPROVED;
+            $deleted     = $this->penaltyRepo->delete($penalty);
+
+            if ($wasApproved) {
+                app(PayrollService::class)->syncEmployeePenaltyDeductionsInDraftPayrolls($penalty->employee_id);
+            }
+
+            return $deleted;
+        });
+    }
+
+    /**
+     * Update a penalty and reflect it in the employee's draft payrolls.
+     */
+    protected function updateAndSyncPayroll(Penalty $penalty, array $data): bool
+    {
+        return DB::transaction(function () use ($penalty, $data) {
+            $updated = $this->penaltyRepo->update($penalty, $data);
+            app(PayrollService::class)->syncEmployeePenaltyDeductionsInDraftPayrolls($penalty->employee_id);
+
+            return $updated;
+        });
     }
 }

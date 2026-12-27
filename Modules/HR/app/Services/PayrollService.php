@@ -10,7 +10,6 @@ use Modules\HR\Enums\InstallmentStatus;
 use Modules\HR\Enums\LoanStatus;
 use Modules\HR\Enums\PayrollPaymentStatus;
 use Modules\HR\Enums\PayrollStatus;
-use Modules\HR\Enums\PenaltyDeductionMethod;
 use Modules\HR\Enums\PenaltyStatus;
 use Modules\HR\Enums\RewardPaymentMethod;
 use Modules\HR\Enums\RewardStatus;
@@ -178,13 +177,7 @@ class PayrollService
                 $loansDeduction = $this->calculateEmployeeLoansDeduction($emp->id, $startDate, $endDate);
 
                 // G. Penalties (approved & scheduled for this month)
-                $penaltiesDeduction = (float) Penalty::where('employee_id', $emp->id)
-                    ->where('status', PenaltyStatus::APPROVED->value)
-                    ->where('deduction_method', PenaltyDeductionMethod::NEXT_PAYROLL->value)
-                    ->where(function ($q) use ($month) {
-                        $q->where('payroll_month', $month)->orWhereNull('payroll_month');
-                    })
-                    ->sum('amount');
+                $penaltiesDeduction = $this->calculateEmployeePenaltiesDeduction($emp->id, $month);
 
                 // H. Social Insurance (if percentage configured)
                 $insurancePercentage = (float) ($emp->social_insurance_percentage ?? 0);
@@ -345,13 +338,7 @@ class PayrollService
 
                 $loansDeduction = $this->calculateEmployeeLoansDeduction($emp->id, $startDate, $endDate);
 
-                $penaltiesDeduction = (float) Penalty::where('employee_id', $emp->id)
-                    ->where('status', PenaltyStatus::APPROVED->value)
-                    ->where('deduction_method', PenaltyDeductionMethod::NEXT_PAYROLL->value)
-                    ->where(function ($q) use ($month) {
-                        $q->where('payroll_month', $month)->orWhereNull('payroll_month');
-                    })
-                    ->sum('amount');
+                $penaltiesDeduction = $this->calculateEmployeePenaltiesDeduction($emp->id, $month);
 
                 $insurancePercentage = (float) ($emp->social_insurance_percentage ?? 0);
                 $insuranceDeduction = $insurancePercentage > 0 ? round(($basicSalary * $insurancePercentage) / 100, 2) : 0.0;
@@ -532,6 +519,56 @@ class PayrollService
             ]);
 
             $this->syncPayrollTotals($payroll);
+            $updatedCount++;
+        }
+
+        return $updatedCount;
+    }
+
+    /**
+     * Total penalties to deduct from an employee in the given payroll month (Y-m).
+     */
+    protected function calculateEmployeePenaltiesDeduction(int $employeeId, string $month): float
+    {
+        return round((float) Penalty::where('employee_id', $employeeId)->forPayroll($month)->sum('amount'), 2);
+    }
+
+    /**
+     * Sync penalty deductions for an employee across any existing draft payroll runs,
+     * leaving the other (possibly manually adjusted) figures untouched.
+     */
+    public function syncEmployeePenaltyDeductionsInDraftPayrolls(int $employeeId): int
+    {
+        $items = PayrollItem::with('payroll')
+            ->where('employee_id', $employeeId)
+            ->whereHas('payroll', fn($q) => $q->where('status', PayrollStatus::DRAFT->value))
+            ->get();
+
+        $updatedCount = 0;
+
+        foreach ($items as $item) {
+            $penaltiesDeduction = $this->calculateEmployeePenaltiesDeduction($employeeId, $item->payroll->payroll_month);
+            if (round((float) $item->penalties_deduction, 2) === $penaltiesDeduction) {
+                continue;
+            }
+
+            $totalDeductions = round(
+                (float) $item->absence_deduction
+                + (float) $item->late_deduction
+                + (float) $item->loans_deduction
+                + $penaltiesDeduction
+                + (float) $item->insurance_deduction
+                + (float) $item->other_deductions,
+                2
+            );
+
+            $item->update([
+                'penalties_deduction' => $penaltiesDeduction,
+                'total_deductions'    => $totalDeductions,
+                'net_salary'          => max(0.00, round((float) $item->gross_salary - $totalDeductions, 2)),
+            ]);
+
+            $this->syncPayrollTotals($item->payroll);
             $updatedCount++;
         }
 
@@ -727,11 +764,8 @@ class PayrollService
 
             // 5. Mark connected penalties as Deducted
             Penalty::whereIn('employee_id', $empIds)
+                ->forPayroll($month)
                 ->where('status', PenaltyStatus::APPROVED->value)
-                ->where('deduction_method', PenaltyDeductionMethod::NEXT_PAYROLL->value)
-                ->where(function ($q) use ($month) {
-                    $q->where('payroll_month', $month)->orWhereNull('payroll_month');
-                })
                 ->update([
                     'status'      => PenaltyStatus::DEDUCTED->value,
                     'deducted_by' => $userId,

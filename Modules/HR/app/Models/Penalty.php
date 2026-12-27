@@ -2,6 +2,7 @@
 
 namespace Modules\HR\Models;
 
+use Carbon\Carbon;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -163,10 +164,32 @@ class Penalty extends Model
         return $query->where('status', PenaltyStatus::DEDUCTED->value);
     }
 
+    /**
+     * Penalties that must be deducted in the payroll of the given month (Y-m).
+     * Direct deductions belong to the month of their penalty date.
+     */
     public function scopeForPayroll(Builder $query, string $month): Builder
     {
-        return $query->where('deduction_method', PenaltyDeductionMethod::NEXT_PAYROLL->value)
-            ->where('payroll_month', $month)
-            ->where('status', PenaltyStatus::APPROVED->value);
+        $start    = Carbon::createFromFormat('!Y-m', $month)->startOfMonth()->toDateString();
+        $end      = Carbon::createFromFormat('!Y-m', $month)->endOfMonth()->toDateString();
+        $statuses = [PenaltyStatus::APPROVED->value, PenaltyStatus::DEDUCTED->value];
+
+        return $query->where(function (Builder $q) use ($month, $start, $end, $statuses) {
+            $q->where(function (Builder $next) use ($month, $statuses) {
+                $next->where('deduction_method', PenaltyDeductionMethod::NEXT_PAYROLL->value)
+                    ->where('payroll_month', $month)
+                    ->whereIn('status', $statuses);
+            })->orWhere(function (Builder $unscheduled) {
+                // No month: only while still approved, otherwise it would repeat every month
+                $unscheduled->where('deduction_method', PenaltyDeductionMethod::NEXT_PAYROLL->value)
+                    ->whereNull('payroll_month')
+                    ->where('status', PenaltyStatus::APPROVED->value);
+            })->orWhere(function (Builder $direct) use ($start, $end, $statuses) {
+                $direct->where('deduction_method', PenaltyDeductionMethod::DIRECT_DEDUCTION->value)
+                    ->whereDate('penalty_date', '>=', $start)
+                    ->whereDate('penalty_date', '<=', $end)
+                    ->whereIn('status', $statuses);
+            });
+        });
     }
 }
