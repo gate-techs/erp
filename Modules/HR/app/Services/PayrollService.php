@@ -158,10 +158,7 @@ class PayrollService
                     $lateMinutes = 0;
                     $lateDeduction = 0.0;
                 } else {
-                    $recordedAbsenceDays = (float) Attendance::where('employee_id', $emp->id)
-                        ->whereBetween('date', [$attendanceStartDate, $endDate])
-                        ->where('status', 'absent')
-                        ->count();
+                    $recordedAbsenceDays = $this->calculateRecordedAbsenceDays($emp, $attendanceStartDate, $endDate);
 
                     $absenceDays = min($monthDays, $preHireDays + $recordedAbsenceDays);
                     $absenceDeduction = round($absenceDays * $dailyRate, 2);
@@ -321,10 +318,7 @@ class PayrollService
                     $lateMinutes = 0;
                     $lateDeduction = 0.0;
                 } else {
-                    $recordedAbsenceDays = (float) Attendance::where('employee_id', $emp->id)
-                        ->whereBetween('date', [$attendanceStartDate, $endDate])
-                        ->where('status', 'absent')
-                        ->count();
+                    $recordedAbsenceDays = $this->calculateRecordedAbsenceDays($emp, $attendanceStartDate, $endDate);
 
                     $absenceDays = min($monthDays, $preHireDays + $recordedAbsenceDays);
                     $absenceDeduction = round($absenceDays * $dailyRate, 2);
@@ -383,6 +377,49 @@ class PayrollService
 
             return $payroll->fresh(['items', 'branch']);
         });
+    }
+
+    /**
+     * Count the recorded absence days to deduct between two dates.
+     * Friday is an official holiday and is never deducted. A Saturday rest day is deducted
+     * only when the absence runs through it: absent on both the Thursday before and the Sunday after.
+     */
+    protected function calculateRecordedAbsenceDays(Employee $emp, string $startDate, string $endDate): float
+    {
+        $start = Carbon::parse($startDate)->startOfDay();
+        $end   = Carbon::parse($endDate)->startOfDay();
+
+        // Look slightly past both edges so a Saturday at the start/end of the month sees its neighbours
+        $statuses = Attendance::where('employee_id', $emp->id)
+            ->whereDate('date', '>=', $start->copy()->subDays(2)->toDateString())
+            ->whereDate('date', '<=', $end->copy()->addDay()->toDateString())
+            ->get(['date', 'status'])
+            ->mapWithKeys(fn ($a) => [
+                Carbon::parse($a->date)->toDateString() => $a->status instanceof \BackedEnum ? $a->status->value : $a->status,
+            ]);
+
+        $isAbsent = fn (Carbon $day) => $statuses->get($day->toDateString()) === 'absent';
+
+        $days = 0;
+        for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
+            if ($day->isFriday()) {
+                continue;
+            }
+
+            if ($day->isSaturday()) {
+                $workedOrOnLeave = $statuses->has($day->toDateString()) && ! $isAbsent($day);
+                if (! $workedOrOnLeave && $isAbsent($day->copy()->subDays(2)) && $isAbsent($day->copy()->addDay())) {
+                    $days++;
+                }
+                continue;
+            }
+
+            if ($isAbsent($day)) {
+                $days++;
+            }
+        }
+
+        return (float) $days;
     }
 
     /**
