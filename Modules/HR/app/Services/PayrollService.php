@@ -7,20 +7,24 @@ use Exception;
 use Illuminate\Support\Facades\DB;
 use Modules\HR\Enums\EmployeeStatus;
 use Modules\HR\Enums\InstallmentStatus;
+use Modules\HR\Enums\LeaveRequestStatus;
 use Modules\HR\Enums\LoanStatus;
 use Modules\HR\Enums\PayrollPaymentStatus;
 use Modules\HR\Enums\PayrollStatus;
 use Modules\HR\Enums\PenaltyStatus;
+use Modules\HR\Enums\PermissionRequestStatus;
 use Modules\HR\Enums\RewardPaymentMethod;
 use Modules\HR\Enums\RewardStatus;
 use Modules\HR\Models\Attendance;
 use Modules\HR\Models\Employee;
 use Modules\HR\Models\HrWorkPolicy;
+use Modules\HR\Models\LeaveRequest;
 use Modules\HR\Models\LoanInstallment;
 use Modules\HR\Models\OfficialHoliday;
 use Modules\HR\Models\Payroll;
 use Modules\HR\Models\PayrollItem;
 use Modules\HR\Models\Penalty;
+use Modules\HR\Models\PermissionRequest;
 use Modules\HR\Models\Reward;
 use Modules\HR\Repositories\Contracts\PayrollRepositoryInterface;
 
@@ -158,9 +162,7 @@ class PayrollService
                     $lateMinutes = 0;
                     $lateDeduction = 0.0;
                 } else {
-                    $recordedAbsenceDays = $this->calculateRecordedAbsenceDays($emp, $attendanceStartDate, $endDate);
-
-                    $absenceDays = min($monthDays, $preHireDays + $recordedAbsenceDays);
+                    $absenceDays = $this->calculateAbsenceDays($emp, $attendanceStartDate, $endDate, $monthDays, $preHireDays);
                     $absenceDeduction = round($absenceDays * $dailyRate, 2);
 
                     $lateMinutes = (int) Attendance::where('employee_id', $emp->id)
@@ -318,9 +320,7 @@ class PayrollService
                     $lateMinutes = 0;
                     $lateDeduction = 0.0;
                 } else {
-                    $recordedAbsenceDays = $this->calculateRecordedAbsenceDays($emp, $attendanceStartDate, $endDate);
-
-                    $absenceDays = min($monthDays, $preHireDays + $recordedAbsenceDays);
+                    $absenceDays = $this->calculateAbsenceDays($emp, $attendanceStartDate, $endDate, $monthDays, $preHireDays);
                     $absenceDeduction = round($absenceDays * $dailyRate, 2);
 
                     $lateMinutes = (int) Attendance::where('employee_id', $emp->id)
@@ -380,46 +380,127 @@ class PayrollService
     }
 
     /**
-     * Count the recorded absence days to deduct between two dates.
-     * Friday is an official holiday and is never deducted. A Saturday rest day is deducted
-     * only when the absence runs through it: absent on both the Thursday before and the Sunday after.
+     * Total days to deduct for absence, including the days before the hire date.
+     *
+     * - A past working day with no attendance counts as absence unless it is covered by a leave
+     *   request, a permission request or an official holiday (same reading as the attendance report).
+     * - Friday is an official holiday and is never deducted.
+     * - Saturday is deducted only when the absence runs through it (Thursday and Sunday both absent).
+     * - Every attended or excused day stays paid, whatever the length of the month.
      */
-    protected function calculateRecordedAbsenceDays(Employee $emp, string $startDate, string $endDate): float
+    protected function calculateAbsenceDays(Employee $emp, string $startDate, string $endDate, float $monthDays, float $preHireDays = 0.0): float
     {
         $start = Carbon::parse($startDate)->startOfDay();
         $end   = Carbon::parse($endDate)->startOfDay();
 
         // Look slightly past both edges so a Saturday at the start/end of the month sees its neighbours
+        $from = $start->copy()->subDays(2)->toDateString();
+        $to   = $end->copy()->addDay()->toDateString();
+
         $statuses = Attendance::where('employee_id', $emp->id)
-            ->whereDate('date', '>=', $start->copy()->subDays(2)->toDateString())
-            ->whereDate('date', '<=', $end->copy()->addDay()->toDateString())
+            ->whereDate('date', '>=', $from)
+            ->whereDate('date', '<=', $to)
             ->get(['date', 'status'])
             ->mapWithKeys(fn ($a) => [
                 Carbon::parse($a->date)->toDateString() => $a->status instanceof \BackedEnum ? $a->status->value : $a->status,
             ]);
 
-        $isAbsent = fn (Carbon $day) => $statuses->get($day->toDateString()) === 'absent';
+        $excused  = $this->getExcusedDates($emp, $from, $to);
+        $hireDate = $emp->hire_date ? Carbon::parse($emp->hire_date)->startOfDay() : null;
+        $today    = Carbon::today();
 
-        $days = 0;
+        // Days nobody has attendance for (e.g. not imported yet) are not evidence of absence
+        $daysWithData = Attendance::whereDate('date', '>=', $from)
+            ->whereDate('date', '<=', $to)
+            ->distinct()
+            ->pluck('date')
+            ->mapWithKeys(fn ($d) => [Carbon::parse($d)->toDateString() => true]);
+
+        $isAbsent = function (Carbon $day) use ($statuses, $excused, $hireDate, $today, $daysWithData, $emp): bool {
+            $key = $day->toDateString();
+            if (isset($excused[$key]) || ($hireDate && $day->lt($hireDate))) {
+                return false;
+            }
+            if ($statuses->has($key)) {
+                return $statuses->get($key) === 'absent';
+            }
+
+            return ! $emp->is_attendance_exempt && $day->lt($today) && $daysWithData->has($key);
+        };
+
+        $absent = 0;
+        $paid   = 0;
         for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
             if ($day->isFriday()) {
                 continue;
             }
 
+            $key       = $day->toDateString();
+            $hasRecord = $statuses->has($key) && $statuses->get($key) !== 'absent';
+
             if ($day->isSaturday()) {
-                $workedOrOnLeave = $statuses->has($day->toDateString()) && ! $isAbsent($day);
-                if (! $workedOrOnLeave && $isAbsent($day->copy()->subDays(2)) && $isAbsent($day->copy()->addDay())) {
-                    $days++;
+                if ($hasRecord) {
+                    $paid++;
+                } elseif (! isset($excused[$key]) && $isAbsent($day->copy()->subDays(2)) && $isAbsent($day->copy()->addDay())) {
+                    $absent++;
                 }
                 continue;
             }
 
             if ($isAbsent($day)) {
-                $days++;
+                $absent++;
+            } elseif ($hasRecord || isset($excused[$key])) {
+                $paid++;
             }
         }
 
-        return (float) $days;
+        return max($preHireDays, min($preHireDays + $absent, max(0.0, $monthDays - $paid)));
+    }
+
+    /**
+     * Dates (Y-m-d => true) on which an employee has a leave, permission or official holiday.
+     */
+    protected function getExcusedDates(Employee $emp, string $from, string $to): array
+    {
+        $dates = [];
+        $addRange = function ($rangeStart, $rangeEnd) use (&$dates, $from, $to) {
+            $day  = Carbon::parse($rangeStart)->startOfDay()->max(Carbon::parse($from));
+            $last = Carbon::parse($rangeEnd)->startOfDay()->min(Carbon::parse($to));
+            for ($day = $day->copy(); $day->lte($last); $day->addDay()) {
+                $dates[$day->toDateString()] = true;
+            }
+        };
+
+        LeaveRequest::where('employee_id', $emp->id)
+            ->whereIn('status', [
+                LeaveRequestStatus::PENDING->value,
+                LeaveRequestStatus::MANAGER_APPROVED->value,
+                LeaveRequestStatus::APPROVED->value,
+            ])
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('end_date', '>=', $from)
+            ->get(['start_date', 'end_date'])
+            ->each(fn ($leave) => $addRange($leave->start_date, $leave->end_date));
+
+        PermissionRequest::where('employee_id', $emp->id)
+            ->whereIn('status', [
+                PermissionRequestStatus::PENDING->value,
+                PermissionRequestStatus::MANAGER_APPROVED->value,
+                PermissionRequestStatus::APPROVED->value,
+            ])
+            ->whereDate('date', '>=', $from)
+            ->whereDate('date', '<=', $to)
+            ->get(['date'])
+            ->each(fn ($permission) => $addRange($permission->date, $permission->date));
+
+        OfficialHoliday::where('status', 'active')
+            ->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $emp->primary_branch_id))
+            ->whereDate('start_date', '<=', $to)
+            ->whereDate('end_date', '>=', $from)
+            ->get(['start_date', 'end_date'])
+            ->each(fn ($holiday) => $addRange($holiday->start_date, $holiday->end_date));
+
+        return $dates;
     }
 
     /**
