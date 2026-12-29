@@ -53,6 +53,13 @@ class AttendanceController extends Controller
             'department_id' => $selectedDepartment,
         ];
 
+        $todayIds = app(AttendanceAlertService::class)->getTodayEmployeeIds($selectedBranch, $selectedDepartment);
+        $todayCounts = array_map('count', $todayIds);
+        $selectedTodayStatus = $this->todayStatus($request);
+        if ($selectedTodayStatus) {
+            $filters['employee_ids'] = $todayIds[$selectedTodayStatus];
+        }
+
         $matrixData = $this->attendanceService->getMonthlyMatrixData($filters);
 
         $employees = Employee::with('translations')->where('status', 'active')->get();
@@ -95,6 +102,8 @@ class AttendanceController extends Controller
 
         return view('hr::attendances.index', compact(
             'missingDate',
+            'todayCounts',
+            'selectedTodayStatus',
             'matrixData',
             'employees',
             'branches',
@@ -159,6 +168,31 @@ class AttendanceController extends Controller
                 ? __('Notification sent to :names.', ['names' => $names])
                 : __('Sent to the dashboard bell of :names, but mobile notifications are not enabled yet.', ['names' => $names]),
         ]);
+    }
+
+    //======================
+    /**
+     * Selected "today" filter: present, absent or null for everyone.
+     */
+    protected function todayStatus(Request $request): ?string
+    {
+        $status = $request->query('today_status');
+
+        return in_array($status, ['present', 'absent'], true) ? $status : null;
+    }
+
+    //======================
+    /**
+     * Limit the filters to the employees who are present or absent today.
+     */
+    protected function withTodayStatus(Request $request, array $filters): array
+    {
+        if ($status = $this->todayStatus($request)) {
+            $filters['employee_ids'] = app(AttendanceAlertService::class)
+                ->getTodayEmployeeIds($filters['branch_id'] ?? null, $filters['department_id'] ?? null)[$status];
+        }
+
+        return $filters;
     }
 
     //======================
@@ -234,7 +268,7 @@ class AttendanceController extends Controller
         abort_if(! auth()->user()->can('hr.attendances.view'), 403);
 
         $repo = app(\Modules\HR\Repositories\Contracts\AttendanceRepositoryInterface::class);
-        $query = $repo->getDataTableQuery($request->all());
+        $query = $repo->getDataTableQuery($this->withTodayStatus($request, $request->all()));
 
         return DataTables::eloquent($query)
             ->addIndexColumn()
@@ -496,7 +530,7 @@ class AttendanceController extends Controller
             'department_id' => $selectedDepartment,
         ];
 
-        $matrixData = $this->attendanceService->getMonthlyMatrixData($filters);
+        $matrixData = $this->attendanceService->getMonthlyMatrixData($this->withTodayStatus($request, $filters));
 
         $branchModel = $selectedBranch ? NurseryBranch::find($selectedBranch) : null;
         $departmentModel = $selectedDepartment ? Department::find($selectedDepartment) : null;

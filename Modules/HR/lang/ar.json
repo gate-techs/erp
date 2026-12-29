@@ -2851,5 +2851,8 @@
     "Could not load the list.": "تعذر تحميل القائمة.",
     "Could not send the notification.": "تعذر إرسال الإشعار.",
     "Notification sent to :names.": "تم إرسال الإشعار إلى :names.",
-    "Sent to the dashboard bell of :names, but mobile notifications are not enabled yet.": "تم الإرسال إلى جرس الإشعارات عند :names، لكن إشعارات الموبايل غير مفعّلة بعد."
+    "Sent to the dashboard bell of :names, but mobile notifications are not enabled yet.": "تم الإرسال إلى جرس الإشعارات عند :names، لكن إشعارات الموبايل غير مفعّلة بعد.",
+    "Today's Attendance": "حضور اليوم",
+    "Checked in today": "حضروا اليوم",
+    "Not checked in today": "لم يحضروا اليوم"
 }

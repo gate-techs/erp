@@ -336,7 +336,7 @@
             <form method="GET" action="{{ route('hr.attendances.index') }}" id="attendanceFilterForm">
                 <div class="row g-3 align-items-end">
                     <!-- 1. Branch Filter -->
-                    <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="col-12 col-sm-6 col-lg-2">
                         <label class="form-label fw-semibold text-heading small mb-1">{{ __('Branch') }}</label>
                         <select name="branch_id" id="filter_branch_id" class="select2 form-select" data-placeholder="{{ __('All Branches') }}" data-allow-clear="true">
                             <option value="">{{ __('All Branches') }}</option>
@@ -349,7 +349,7 @@
                     </div>
 
                     <!-- 2. Department Filter -->
-                    <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="col-12 col-sm-6 col-lg-2">
                         <label class="form-label fw-semibold text-heading small mb-1">{{ __('Department') }}</label>
                         <select name="department_id" id="filter_department_id" class="select2 form-select" data-placeholder="{{ __('All Departments') }}" data-allow-clear="true">
                             <option value="">{{ __('All Departments') }}</option>
@@ -371,6 +371,16 @@
                                     {{ $emp->name }}
                                 </option>
                             @endforeach
+                        </select>
+                    </div>
+
+                    <!-- Today's Attendance Filter -->
+                    <div class="col-12 col-sm-6 col-lg-2">
+                        <label class="form-label fw-semibold text-heading small mb-1">{{ __("Today's Attendance") }}</label>
+                        <select name="today_status" id="filter_today_status" class="form-select">
+                            <option value="">{{ __('All') }}</option>
+                            <option value="present" {{ $selectedTodayStatus === 'present' ? 'selected' : '' }}>{{ __('Checked in today') }} ({{ $todayCounts['present'] }})</option>
+                            <option value="absent" {{ $selectedTodayStatus === 'absent' ? 'selected' : '' }}>{{ __('Not checked in today') }} ({{ $todayCounts['absent'] }})</option>
                         </select>
                     </div>
 
@@ -981,6 +991,7 @@
                             d.year          = $('#filter_year').val();
                             d.branch_id     = $('#filter_branch_id').val();
                             d.department_id = $('#filter_department_id').val();
+                            d.today_status  = $('#filter_today_status').val();
                         }
                     },
                     columns: [
@@ -1208,7 +1219,7 @@
         filterEmployeeOptions();
 
         // Auto submit filter on change
-        $('#filter_branch_id, #filter_department_id, #filter_month, #filter_year').on('change', function () {
+        $('#filter_branch_id, #filter_department_id, #filter_month, #filter_year, #filter_today_status').on('change', function () {
             if ($(this).is('#filter_branch_id, #filter_department_id')) {
                 filterEmployeeOptions();
             }

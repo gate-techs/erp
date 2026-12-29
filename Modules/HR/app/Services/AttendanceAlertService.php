@@ -118,6 +118,31 @@ class AttendanceAlertService
 
     //======================
     /**
+     * Today's active employees split by attendance. Anyone on leave, on a rest day or whose
+     * shift has not started is in neither list.
+     *
+     * @return array{present: array<int, int>, absent: array<int, int>}
+     */
+    public function getTodayEmployeeIds(mixed $branchId = null, mixed $departmentId = null): array
+    {
+        $today = self::today();
+
+        $present = Employee::where('status', 'active')
+            ->when($branchId, fn ($q) => $q->where('primary_branch_id', $branchId))
+            ->when($departmentId, fn ($q) => $q->where('department_id', $departmentId))
+            ->whereIn('id', Attendance::whereDate('date', $today)->whereNotNull('check_in')->select('employee_id'))
+            ->pluck('id');
+
+        $absent = $this->getMissingEmployees($today)
+            ->when($branchId, fn ($c) => $c->where('primary_branch_id', $branchId))
+            ->when($departmentId, fn ($c) => $c->where('department_id', $departmentId))
+            ->pluck('id');
+
+        return ['present' => $present->all(), 'absent' => $absent->all()];
+    }
+
+    //======================
+    /**
      * Whether anyone at all checked in on the date (false usually means nothing was imported yet).
      */
     public function hasCheckIns(string $date): bool

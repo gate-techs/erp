@@ -53,6 +53,10 @@ class AttendanceRepository implements AttendanceRepositoryInterface
             $query->where('status', $filters['status']);
         }
 
+        if (isset($filters['employee_ids'])) {
+            $query->whereIn('employee_id', (array) $filters['employee_ids']);
+        }
+
         return $query->latest('date');
     }
 

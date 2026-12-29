@@ -109,6 +109,11 @@ class AttendanceService
             'workSchedule.days',
         ]);
 
+        // Optional explicit employee list (an empty list means no employees)
+        if (isset($filters['employee_ids'])) {
+            $employees = $employees->whereIn('id', (array) $filters['employee_ids'])->values();
+        }
+
         // Get all attendances in this range
         $attendances = $this->attendanceRepo->getBetweenDates(
             $startDate->format('Y-m-d'),
