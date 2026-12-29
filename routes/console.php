@@ -15,3 +15,9 @@ Schedule::command('hr:mark-exempt-attendance')
     ->dailyAt('09:00')
     ->timezone('Asia/Kuwait')
     ->withoutOverlapping();
+
+// Tell the HR manager who has not checked in today (10:00 AM Kuwait time, skips Friday & Saturday)
+Schedule::command('hr:notify-missing-attendance')
+    ->dailyAt('10:00')
+    ->timezone('Asia/Kuwait')
+    ->withoutOverlapping();

@@ -5,6 +5,7 @@ namespace Modules\HR\Providers;
 use Nwidart\Modules\Support\ModuleServiceProvider;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\HR\Console\MarkExemptEmployeesPresentCommand;
+use Modules\HR\Console\NotifyMissingAttendanceCommand;
 
 class HRServiceProvider extends ModuleServiceProvider
 {
@@ -25,6 +26,7 @@ class HRServiceProvider extends ModuleServiceProvider
      */
     protected array $commands = [
         MarkExemptEmployeesPresentCommand::class,
+        NotifyMissingAttendanceCommand::class,
     ];
 
     /**
