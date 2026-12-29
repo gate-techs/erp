@@ -18,6 +18,7 @@ use Modules\HR\Http\Requests\SaveManualAttendanceRequest;
 use Modules\HR\Models\Attendance;
 use Modules\HR\Models\Department;
 use Modules\HR\Models\Employee;
+use Modules\HR\Services\AttendanceAlertService;
 use Modules\HR\Services\AttendanceService;
 use Modules\Nursery\Models\NurseryBranch;
 use Modules\Settings\Models\PrintTemplate;
@@ -87,7 +88,13 @@ class AttendanceController extends Controller
             }
         }
 
+        $missingDate = AttendanceAlertService::today();
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('missing_date'))) {
+            $missingDate = $request->query('missing_date');
+        }
+
         return view('hr::attendances.index', compact(
+            'missingDate',
             'matrixData',
             'employees',
             'branches',
@@ -101,6 +108,65 @@ class AttendanceController extends Controller
             'selectedDepartment',
             'selectedEmployeeTimeline'
         ));
+    }
+
+    //======================
+    /**
+     * AJAX: employees who did not check in on a day.
+     */
+    public function missing(Request $request, AttendanceAlertService $alertService): JsonResponse
+    {
+        abort_if(! auth()->user()->can('hr.attendances.view'), 403);
+
+        $date = $this->validatedAlertDate($request);
+
+        return response()->json([
+            'employees' => $alertService->getMissingEmployees($date)->map(fn (Employee $e) => [
+                'name'   => $e->name,
+                'code'   => $e->employee_code,
+                'branch' => $e->primaryBranch?->name,
+                'shift'  => $e->shift?->name,
+            ]),
+            'has_check_ins' => $alertService->hasCheckIns($date),
+            'recipients'    => $alertService->getRecipients()->pluck('name'),
+        ]);
+    }
+
+    //======================
+    /**
+     * Notify the HR manager (dashboard bell + mobile push) about the employees who did not check in.
+     */
+    public function notifyMissing(Request $request, AttendanceAlertService $alertService): JsonResponse
+    {
+        abort_if(! auth()->user()->can('hr.attendances.view'), 403);
+
+        $result = $alertService->notifyHr($this->validatedAlertDate($request));
+
+        if ($result['recipients']->isEmpty()) {
+            return response()->json(['message' => __('No active HR manager account was found.')], 422);
+        }
+        if ($result['missing'] === 0) {
+            return response()->json(['message' => __('No missing employees for this day.')], 422);
+        }
+
+        $names     = $result['recipients']->pluck('name')->implode(', ');
+        $pushReady = filled(config('services.vapid.public_key'))
+            && $result['recipients']->every(fn ($user) => $user->push_subscriptions_count > 0);
+
+        return response()->json([
+            'push_ready' => $pushReady,
+            'message'    => $pushReady
+                ? __('Notification sent to :names.', ['names' => $names])
+                : __('Sent to the dashboard bell of :names, but mobile notifications are not enabled yet.', ['names' => $names]),
+        ]);
+    }
+
+    //======================
+    protected function validatedAlertDate(Request $request): string
+    {
+        return $request->validate([
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:' . AttendanceAlertService::today()],
+        ])['date'];
     }
 
     //======================

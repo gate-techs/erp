@@ -11,6 +11,12 @@ interface NotificationRepositoryInterface
 {
     public function getForUser(int $userId, int $perPage = 20): LengthAwarePaginator;
 
+    public function latestForUser(int $userId, int $limit): Collection;
+
+    public function countUnread(int $userId): int;
+
+    public function markAsRead(int $userId, ?string $notificationId = null): void;
+
     public function countBatches(): int;
 
     public function searchBatches(?string $search, int $start, int $length): array;

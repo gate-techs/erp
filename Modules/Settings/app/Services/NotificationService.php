@@ -24,6 +24,33 @@ class NotificationService implements NotificationServiceInterface
         return $this->repository->getForUser($userId);
     }
 
+    public function getBellData(int $userId, int $limit = 10): array
+    {
+        $locale = app()->getLocale() === 'en' ? 'en' : 'ar';
+        $text = fn (array $data, string $field): string => (string) (($data["{$field}_{$locale}"] ?? null) ?: __((string) ($data[$field] ?? '')));
+
+        return [
+            'unread' => $this->repository->countUnread($userId),
+            'items' => $this->repository->latestForUser($userId, $limit)->map(function ($notification) use ($text) {
+                $data = (array) $notification->data;
+
+                return [
+                    'id' => $notification->id,
+                    'title' => $text($data, 'title') ?: __('Notifications'),
+                    'message' => $text($data, 'message') ?: $text($data, 'body'),
+                    'action_url' => $data['action_url'] ?? null,
+                    'is_read' => $notification->read_at !== null,
+                    'time' => $notification->created_at?->diffForHumans(),
+                ];
+            })->values()->all(),
+        ];
+    }
+
+    public function markAsRead(int $userId, ?string $notificationId = null): void
+    {
+        $this->repository->markAsRead($userId, $notificationId);
+    }
+
     public function getBroadcastData(array $filters): array
     {
         $result = $this->repository->searchBatches($filters['search'] ?? null, $filters['start'] ?? 0, $filters['length'] ?? 10);
@@ -112,6 +139,17 @@ class NotificationService implements NotificationServiceInterface
                 'icon'       => 'bx-calendar-plus',
                 'color'      => 'info',
                 'action_url' => '/hr/leaves',
+            ],
+            'attendance_missing' => [
+                'name_ar'    => 'موظفون لم يسجلوا الحضور',
+                'name_en'    => 'Employees Not Checked In',
+                'title_ar'   => 'موظفون لم يسجلوا الحضور - {date}',
+                'title_en'   => 'Employees Not Checked In - {date}',
+                'message_ar' => 'عدد {count} لم يسجلوا الحضور: {names_ar}',
+                'message_en' => '{count} did not check in: {names_en}',
+                'icon'       => 'bx-user-x',
+                'color'      => 'danger',
+                'action_url' => '/hr/attendances',
             ],
             'leave_approved' => [
                 'name_ar'    => 'قبول طلب إجازة',

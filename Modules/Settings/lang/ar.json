@@ -369,5 +369,7 @@
     "Details / Description (Arabic)": "التفاصيل / الوصف (بالعربية)",
     "Details / Description (English)": "التفاصيل / الوصف (بالإنجليزية)",
     "Manage activity categories, types, details, and status.": "إدارة تصنيفات وأنوع الفاعليات، التفاصيل والحالة.",
-    "Are you sure you want to delete this event type?": "هل أنت متأكد من رغبتك في حذف نوع الفاعلية هذا؟"
+    "Are you sure you want to delete this event type?": "هل أنت متأكد من رغبتك في حذف نوع الفاعلية هذا؟",
+    "Mark all as read": "تحديد الكل كمقروء",
+    "View all notifications": "عرض كل الإشعارات"
 }

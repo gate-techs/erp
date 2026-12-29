@@ -2840,5 +2840,16 @@
     "How Cutoff Works:": "آلية عمل تاريخ الإقفال:",
     "Any attendance, leave, sick leave, permission, penalty, reward, or loan installment after the cutoff day (e.g. 25th) is automatically shifted to the next month payroll.": "يتم ترحيل أي حضور أو إجازة أو إجازة مرضية أو استئذان أو جزاء أو مكافأة أو قسط سلفة بعد يوم الإقفال (مثلاً 25) تلقائياً إلى راتب الشهر التالي.",
     "Employees hired after the cutoff day (e.g. 26 Dec) are excluded from the current month payroll and receive their extra days (e.g. 4 days for 30-day months, 5 days for 31-day months) added to the next month payroll.": "الموظفون المعينون بعد يوم الإقفال (مثلاً 26 ديسمبر) لا ينزل لهم راتب في الشهر الحالي، وتُضاف أيامهم الإضافية (4 أيام للشهر 30 يوماً، و5 أيام للشهر 31 يوماً) إلى راتب الشهر التالي.",
-    "Includes :days extra day(s) from post-cutoff hire date (:date)": "يتضمن :days يوم/أيام إضافية من تاريخ التعيين بعد الإقفال (:date)"
+    "Includes :days extra day(s) from post-cutoff hire date (:date)": "يتضمن :days يوم/أيام إضافية من تاريخ التعيين بعد الإقفال (:date)",
+    "Not Checked In": "لم يسجلوا الحضور",
+    "Employees Who Did Not Check In": "الموظفون الذين لم يسجلوا الحضور",
+    "Confirm & Notify HR": "تأكيد وإرسال للـ HR",
+    "No attendance has been recorded for this day yet. Make sure the attendance sheet is imported before sending.": "لم يتم تسجيل أي حضور في هذا اليوم حتى الآن. تأكد من استيراد شيت الحضور قبل الإرسال.",
+    "Will be sent to:": "سيتم الإرسال إلى:",
+    "No active HR manager account was found.": "لا يوجد حساب مدير موارد بشرية مفعّل.",
+    "No missing employees for this day.": "لا يوجد موظفون متغيبون عن تسجيل الحضور في هذا اليوم.",
+    "Could not load the list.": "تعذر تحميل القائمة.",
+    "Could not send the notification.": "تعذر إرسال الإشعار.",
+    "Notification sent to :names.": "تم إرسال الإشعار إلى :names.",
+    "Sent to the dashboard bell of :names, but mobile notifications are not enabled yet.": "تم الإرسال إلى جرس الإشعارات عند :names، لكن إشعارات الموبايل غير مفعّلة بعد."
 }

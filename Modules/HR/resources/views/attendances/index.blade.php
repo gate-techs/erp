@@ -247,6 +247,12 @@
             </button>
             @endcan
 
+            <!-- Employees who did not check in -->
+            <button type="button" class="btn btn-outline-danger d-flex align-items-center gap-2 attendance-page-btn" data-bs-toggle="modal" data-bs-target="#modalMissingAttendance">
+                <i class="icon-base bx bx-bell font-18"></i>
+                <span>{{ __('Not Checked In') }}</span>
+            </button>
+
             <!-- Excel Import -->
             @can('hr.attendances.import')
             <button type="button" class="btn btn-icon btn-outline-primary" style="height: 38px; width: 38px;" data-bs-toggle="modal" data-bs-target="#modalImportExcel" title="{{ __('استيراد إكسيل') }}" aria-label="{{ __('استيراد إكسيل') }}">
@@ -925,6 +931,8 @@
     </div>
 </div>
 
+@include('hr::attendances.partials-missing-modal')
+
 <!-- Hidden Delete Form -->
 <form id="globalDeleteForm" method="POST" style="display: none;">
     @csrf
@@ -1271,6 +1279,74 @@
                 form.submit();
             }
         });
+    });
+
+    // Employees who did not check in: list + notify HR
+    document.addEventListener('DOMContentLoaded', function () {
+        const modalEl = document.getElementById('modalMissingAttendance');
+        const dateInput = document.getElementById('missingDate');
+        const sendBtn = document.getElementById('btnNotifyMissing');
+        const alertBox = document.getElementById('missingAlert');
+        let requestNo = 0;
+
+        function showMissingAlert(type, text) {
+            alertBox.className = 'alert alert-' + type;
+            alertBox.textContent = text;
+        }
+
+        function loadMissing() {
+            const current = ++requestNo;
+            sendBtn.disabled = true;
+            alertBox.className = 'alert d-none';
+            $.get('{{ route("hr.attendances.missing") }}', { date: dateInput.value })
+                .done(function (res) {
+                    if (current !== requestNo) return;
+                    const rows = document.getElementById('missingRows');
+                    rows.replaceChildren();
+                    res.employees.forEach(function (emp) {
+                        const tr = document.createElement('tr');
+                        [emp.name + (emp.code ? ' (' + emp.code + ')' : ''), emp.branch, emp.shift].forEach(function (value) {
+                            const td = document.createElement('td');
+                            td.textContent = value || '-';
+                            tr.appendChild(td);
+                        });
+                        rows.appendChild(tr);
+                    });
+                    document.getElementById('missingCount').textContent = res.employees.length;
+                    document.getElementById('missingNoData').classList.toggle('d-none', res.has_check_ins || !res.employees.length);
+                    document.getElementById('missingRecipients').textContent = res.recipients.length
+                        ? '{{ __("Will be sent to:") }} ' + res.recipients.join(', ')
+                        : '{{ __("No active HR manager account was found.") }}';
+                    if (!res.employees.length) showMissingAlert('success', '{{ __("No missing employees for this day.") }}');
+                    sendBtn.disabled = !res.employees.length || !res.recipients.length;
+                })
+                .fail(function (xhr) {
+                    if (current === requestNo) showMissingAlert('danger', xhr.responseJSON?.message || '{{ __("Could not load the list.") }}');
+                });
+        }
+
+        modalEl.addEventListener('show.bs.modal', loadMissing);
+        dateInput.addEventListener('change', loadMissing);
+
+        sendBtn.addEventListener('click', function () {
+            sendBtn.disabled = true;
+            $.ajax({
+                url: '{{ route("hr.attendances.missing.notify") }}',
+                type: 'POST',
+                data: { date: dateInput.value },
+                headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
+            })
+                .done(function (res) { showMissingAlert(res.push_ready ? 'success' : 'warning', res.message); })
+                .fail(function (xhr) {
+                    showMissingAlert('danger', xhr.responseJSON?.message || '{{ __("Could not send the notification.") }}');
+                    sendBtn.disabled = false;
+                });
+        });
+
+        // Opened from the notification itself
+        @if (request()->filled('missing_date'))
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        @endif
     });
 </script>
 @endsection

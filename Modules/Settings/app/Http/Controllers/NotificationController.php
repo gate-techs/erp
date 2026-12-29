@@ -22,6 +22,25 @@ class NotificationController extends Controller
         return view('settings::notifications.index', compact('notifications'));
     }
 
+    public function latest(): JsonResponse
+    {
+        return response()->json($this->service->getBellData((int) auth()->id()));
+    }
+
+    public function markAsRead(string $id): JsonResponse
+    {
+        $this->service->markAsRead((int) auth()->id(), $id);
+
+        return response()->json(['success' => true]);
+    }
+
+    public function markAllAsRead(): JsonResponse
+    {
+        $this->service->markAsRead((int) auth()->id());
+
+        return response()->json(['success' => true]);
+    }
+
     public function broadcasts(): View
     {
         return view('settings::notifications.broadcasts');

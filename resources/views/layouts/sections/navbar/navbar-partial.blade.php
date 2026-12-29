@@ -115,6 +115,10 @@
         @endif
 
 
+        @auth
+            @include('layouts/sections/navbar/notifications-bell')
+        @endauth
+
         <!-- User Profile Avatar -->
         <li class="nav-item navbar-dropdown dropdown-user dropdown ms-1">
             <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);" data-bs-toggle="dropdown">

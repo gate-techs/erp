@@ -19,6 +19,24 @@ class NotificationRepository implements NotificationRepositoryInterface
         return User::findOrFail($userId)->notifications()->latest()->paginate($perPage);
     }
 
+    public function latestForUser(int $userId, int $limit): Collection
+    {
+        return User::findOrFail($userId)->notifications()->take($limit)->get();
+    }
+
+    public function countUnread(int $userId): int
+    {
+        return User::findOrFail($userId)->notifications()->whereNull('read_at')->count();
+    }
+
+    public function markAsRead(int $userId, ?string $notificationId = null): void
+    {
+        User::findOrFail($userId)->notifications()
+            ->whereNull('read_at')
+            ->when($notificationId, fn ($q) => $q->where('id', $notificationId))
+            ->update(['read_at' => now()]);
+    }
+
     public function countBatches(): int
     {
         return NotificationBatch::query()->count();

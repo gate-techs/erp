@@ -136,6 +136,8 @@ Route::middleware(['auth', 'verified'])->prefix('hr')->name('hr.')->group(functi
     Route::get('attendances/print', [AttendanceController::class, 'print'])->name('attendances.print');
     Route::get('attendances/matrix-data', [AttendanceController::class, 'matrixData'])->name('attendances.matrix-data');
     Route::get('attendances/timeline-data', [AttendanceController::class, 'timelineData'])->name('attendances.timeline-data');
+    Route::get('attendances/missing', [AttendanceController::class, 'missing'])->name('attendances.missing');
+    Route::post('attendances/missing/notify', [AttendanceController::class, 'notifyMissing'])->middleware('throttle:6,1')->name('attendances.missing.notify');
     Route::post('attendances/record-punch', [AttendanceController::class, 'recordPunch'])->name('attendances.record-punch');
     Route::post('attendances/import-excel', [AttendanceController::class, 'importExcel'])->name('attendances.import-excel');
     Route::get('attendances/download-template', [AttendanceController::class, 'downloadTemplate'])->name('attendances.download-template');

@@ -8,6 +8,9 @@ use Modules\Settings\Http\Controllers\TranslationController;
 Route::middleware(['auth'])->group(function () {
     // Notifications center
     Route::get('notifications', [\Modules\Settings\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('notifications/latest', [\Modules\Settings\Http\Controllers\NotificationController::class, 'latest'])->name('notifications.latest');
+    Route::post('notifications/read-all', [\Modules\Settings\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    Route::post('notifications/{id}/read', [\Modules\Settings\Http\Controllers\NotificationController::class, 'markAsRead'])->whereUuid('id')->name('notifications.read');
     Route::get('notifications/broadcasts', [\Modules\Settings\Http\Controllers\NotificationController::class, 'broadcasts'])->name('notifications.broadcasts');
     Route::get('notifications/broadcasts/data', [\Modules\Settings\Http\Controllers\NotificationController::class, 'broadcastsData'])->name('notifications.broadcasts.data');
     Route::get('notifications/broadcasts/create', [\Modules\Settings\Http\Controllers\NotificationController::class, 'createBroadcast'])->name('notifications.broadcasts.create');
