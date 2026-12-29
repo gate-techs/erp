@@ -270,7 +270,7 @@
                 </div>
                 <div class="col-12 col-sm-6" id="payrollMonthContainer">
                     <label class="form-label fw-semibold text-heading">{{ __('Payroll Month') }}</label>
-                    <input type="month" id="create_payroll_month" name="payroll_month" class="form-control" value="{{ date('Y-m') }}">
+                    <input type="month" id="create_payroll_month" name="payroll_month" class="form-control" value="{{ \Modules\HR\Models\HrWorkPolicy::resolvePayrollMonthForDate(now()) }}">
                     <div class="invalid-feedback" id="err-payroll_month"></div>
                 </div>
             </div>
@@ -613,6 +613,17 @@ document.addEventListener('DOMContentLoaded', function() {
     $('#create_calculation_type').on('change', updateCalculationModeUI);
 
     // Payment Method UI Toggle
+    @if (\Modules\HR\Models\HrWorkPolicy::isCutoffEnabled())
+    // Transactions dated after the cutoff day belong to the next month payroll
+    $('#create_award_date').on('change', function () {
+        const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(this.value);
+        if (!parts) return;
+        const shift = Number(parts[3]) > {{ \Modules\HR\Models\HrWorkPolicy::getCutoffDay() }} ? 1 : 0;
+        const target = new Date(Date.UTC(Number(parts[1]), Number(parts[2]) - 1 + shift, 1));
+        $('#create_payroll_month').val(target.toISOString().slice(0, 7));
+    });
+    @endif
+
     $('#create_payment_method').on('change', function () {
         if ($(this).val() === 'next_payroll') {
             $('#payrollMonthContainer').removeClass('d-none');

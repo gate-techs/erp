@@ -62,6 +62,8 @@ class PayrollService
             $period    = HrWorkPolicy::getPayrollPeriod($month);
             $startDate = $period['start'];
             $endDate   = $period['end'];
+            // The cutoff only shifts transactions; the salary itself always covers the calendar month
+            $salaryStartDate = Carbon::createFromFormat('!Y-m', $month)->toDateString();
 
             // 3. Create Draft Master Payroll
             $defaultTitle = $title ?: ($isHeadOffice
@@ -161,7 +163,7 @@ class PayrollService
                 $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount + $otherEarnings, 2);
 
                 // D. Pre-hire proration + Absence & E. Lateness Deductions
-                $preHireDays = $this->calculatePreHireDeductionDays($emp, $startDate, $endDate, $monthDays);
+                $preHireDays = $this->calculatePreHireDeductionDays($emp, $salaryStartDate, $endDate, $monthDays);
                 $attendanceStartDate = $emp->hire_date
                     ? Carbon::parse($emp->hire_date)->max(Carbon::parse($startDate))->toDateString()
                     : $startDate;
@@ -257,6 +259,8 @@ class PayrollService
             $period    = HrWorkPolicy::getPayrollPeriod($month);
             $startDate = $period['start'];
             $endDate   = $period['end'];
+            // The cutoff only shifts transactions; the salary itself always covers the calendar month
+            $salaryStartDate = Carbon::createFromFormat('!Y-m', $month)->toDateString();
 
             $empQuery = Employee::with(['allowances.allowanceType', 'bank', 'workSchedule.days'])
                 ->where('status', EmployeeStatus::ACTIVE->value)
@@ -330,7 +334,7 @@ class PayrollService
 
                 $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount + $otherEarnings, 2);
 
-                $preHireDays = $this->calculatePreHireDeductionDays($emp, $startDate, $endDate, $monthDays);
+                $preHireDays = $this->calculatePreHireDeductionDays($emp, $salaryStartDate, $endDate, $monthDays);
                 $attendanceStartDate = $emp->hire_date
                     ? Carbon::parse($emp->hire_date)->max(Carbon::parse($startDate))->toDateString()
                     : $startDate;
@@ -526,7 +530,8 @@ class PayrollService
     }
 
     /**
-     * Calculate working days before an employee's hire date within a payroll period.
+     * Calculate working days before an employee's hire date within a salary month.
+     * $startDate is the first day of the calendar month, not the cutoff period start.
      * Excludes the employee's scheduled weekly off days (default Fri & Sat) and active official holidays
      * so weekends/holidays are never double-deducted from the payroll month-days basis (e.g. 26).
      */
