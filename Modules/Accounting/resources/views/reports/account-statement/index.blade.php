@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Detailed Account Statement') . ' - ' . config('variables.templateName'))
 
@@ -215,8 +215,8 @@
                         <i class="bx bx-calendar-check me-1 text-primary"></i>
                         <span>{{ __('Initial balance before') }} {{ $filters['from_date'] }}</span>
                     </td>
-                    <td class="text-end text-muted">â€”</td>
-                    <td class="text-end text-muted">â€”</td>
+                    <td class="text-end text-muted">—</td>
+                    <td class="text-end text-muted">—</td>
                     <td class="text-end text-dark py-2">
                         {{ number_format($summary['initial_balance'], 3) }}
                     </td>
@@ -237,12 +237,12 @@
                                 <small class="text-muted d-block">({{ $line['partner_name'] }})</small>
                             @endif
                         </td>
-                        <td class="text-muted small">{{ $line['reference'] ?: 'â€”' }}</td>
+                        <td class="text-muted small">{{ $line['reference'] ?: '—' }}</td>
                         <td class="text-end">
-                            {{ $line['debit'] > 0 ? number_format($line['debit'], 3) : 'â€”' }}
+                            {{ $line['debit'] > 0 ? number_format($line['debit'], 3) : '—' }}
                         </td>
                         <td class="text-end">
-                            {{ $line['credit'] > 0 ? number_format($line['credit'], 3) : 'â€”' }}
+                            {{ $line['credit'] > 0 ? number_format($line['credit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-semibold">
                             {{ number_format($line['running_balance'], 3) }}

@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Deferred Revenue Balances') . ' - ' . config('variables.templateName'))
 
@@ -133,7 +133,7 @@
                         <td class="text-end">{{ number_format($row['recognised_amount'], 3) }}</td>
                         <td class="text-end fw-semibold">{{ number_format($row['balance'], 3) }}</td>
                         <td class="text-end">{{ number_format($row['next_amount'], 3) }}</td>
-                        <td>{{ $row['last_recognized_at'] ?: 'â€”' }}</td>
+                        <td>{{ $row['last_recognized_at'] ?: '—' }}</td>
                         <td>
                             <span class="badge bg-label-{{ $row['is_active'] ? 'success' : 'secondary' }}">{{ $row['is_active'] ? __('Active') : __('Inactive') }}</span>
                         </td>

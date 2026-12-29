@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Fixed Asset Register') . ' - ' . config('variables.templateName'))
 

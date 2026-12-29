@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Cost Center Performance Report') . ' - ' . config('variables.templateName'))
 
@@ -82,7 +82,7 @@
 
         <div class="d-flex flex-wrap align-items-center gap-2">
             @include('accounting::reports._fiscal-year-filter')
-            <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="Ø§Ù„ÙØªØ±Ø§Øª Ø§Ù„Ø²Ù…Ù†ÙŠØ©">
+            <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="الفترات الزمنية">
                 <button type="button" class="btn btn-outline-secondary" data-range="all">{{ __('All') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="today">{{ __('Today') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="month">{{ __('This Month') }}</button>
@@ -198,7 +198,7 @@
                     @endphp
                     <tr>
                         <td class="text-muted">
-                            {{ $cc ? $cc->code : 'â€”' }}
+                            {{ $cc ? $cc->code : '—' }}
                         </td>
                         <td class="text-nowrap" style="min-width: 380px;">
                             @if($cc)
@@ -211,10 +211,10 @@
                             @endif
                         </td>
                         <td class="text-end">
-                            {{ $r['revenues'] > 0 ? number_format($r['revenues'], 3) : 'â€”' }}
+                            {{ $r['revenues'] > 0 ? number_format($r['revenues'], 3) : '—' }}
                         </td>
                         <td class="text-end">
-                            {{ $r['expenses'] > 0 ? number_format($r['expenses'], 3) : 'â€”' }}
+                            {{ $r['expenses'] > 0 ? number_format($r['expenses'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-semibold">
                             {{ number_format($r['net_profit'], 3) }}

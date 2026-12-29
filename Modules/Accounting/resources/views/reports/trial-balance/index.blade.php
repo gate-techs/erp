@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Trial Balance') . ' - ' . config('variables.templateName'))
 
@@ -240,22 +240,22 @@
                             @endif
                         </td>
                         <td class="text-end border-start text-secondary">
-                            {{ $row['initial_debit'] > 0 ? number_format($row['initial_debit'], 3) : 'â€”' }}
+                            {{ $row['initial_debit'] > 0 ? number_format($row['initial_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end border-end text-secondary">
-                            {{ $row['initial_credit'] > 0 ? number_format($row['initial_credit'], 3) : 'â€”' }}
+                            {{ $row['initial_credit'] > 0 ? number_format($row['initial_credit'], 3) : '—' }}
                         </td>
                         <td class="text-end text-dark">
-                            {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 3) : 'â€”' }}
+                            {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end border-end text-dark">
-                            {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 3) : 'â€”' }}
+                            {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-bold text-dark">
-                            {{ $row['ending_debit'] > 0 ? number_format($row['ending_debit'], 3) : 'â€”' }}
+                            {{ $row['ending_debit'] > 0 ? number_format($row['ending_debit'], 3) : '—' }}
                         </td>
                         <td class="text-end fw-bold text-dark">
-                            {{ $row['ending_credit'] > 0 ? number_format($row['ending_credit'], 3) : 'â€”' }}
+                            {{ $row['ending_credit'] > 0 ? number_format($row['ending_credit'], 3) : '—' }}
                         </td>
                     </tr>
                 @empty
@@ -274,9 +274,9 @@
                             <div class="d-flex align-items-center justify-content-between px-2">
                                 <span>{{ __('Grand Total') }}</span>
                                 @if($summary['is_balanced'])
-                                    <span class="text-success font-11">âœ” {{ __('Balanced') }}</span>
+                                    <span class="text-success font-11">✔ {{ __('Balanced') }}</span>
                                 @else
-                                    <span class="text-danger font-11">âš  {{ __('Difference:') }} {{ number_format(abs($summary['ending_debit'] - $summary['ending_credit']), 3) }}</span>
+                                    <span class="text-danger font-11">⚠ {{ __('Difference:') }} {{ number_format(abs($summary['ending_debit'] - $summary['ending_credit']), 3) }}</span>
                                 @endif
                             </div>
                         </td>

@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Purchases and Supplier Payables') . ' - ' . config('variables.templateName'))
 
@@ -134,10 +134,10 @@
                 @forelse($rows as $row)
                     <tr class="{{ $row['is_overdue'] ? 'table-danger' : '' }}">
                         <td class="fw-semibold font-monospace small">{{ $row['invoice_number'] }}</td>
-                        <td class="font-monospace small">{{ $row['supplier_invoice_number'] ?: 'â€”' }}</td>
+                        <td class="font-monospace small">{{ $row['supplier_invoice_number'] ?: '—' }}</td>
                         <td>{{ $row['supplier'] }}</td>
                         <td>{{ $row['invoice_date'] }}</td>
-                        <td>{{ $row['due_date'] ?: 'â€”' }}</td>
+                        <td>{{ $row['due_date'] ?: '—' }}</td>
                         <td>{{ $row['payment_type'] === 'cash' ? __('Cash') : __('Credit') }}</td>
                         <td class="text-end">{{ number_format($row['subtotal'], 3) }}</td>
                         <td class="text-end">{{ number_format($row['discount'], 3) }}</td>
@@ -149,7 +149,7 @@
                                 {{ $row['payment_status'] === 'paid' ? __('Paid') : ($row['payment_status'] === 'partial' ? __('Partially Paid') : __('Unpaid')) }}
                             </span>
                         </td>
-                        <td class="font-monospace small">{{ $row['entry_number'] ?: 'â€”' }}</td>
+                        <td class="font-monospace small">{{ $row['entry_number'] ?: '—' }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="13" class="text-center text-muted py-4">{{ __('No purchase invoices match these filters.') }}</td></tr>
@@ -187,7 +187,7 @@
             <tbody>
                 @forelse($suppliers as $row)
                     <tr>
-                        <td class="font-monospace small">{{ $row['code'] ?: 'â€”' }}</td>
+                        <td class="font-monospace small">{{ $row['code'] ?: '—' }}</td>
                         <td>{{ $row['supplier'] }}</td>
                         <td class="text-center">{{ $row['invoices_count'] }}</td>
                         <td class="text-end">{{ number_format($row['total'], 3) }}</td>

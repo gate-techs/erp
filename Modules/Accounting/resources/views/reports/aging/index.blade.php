@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Aging of Receivables and Payables') . ' - ' . config('variables.templateName'))
 
@@ -111,7 +111,7 @@
                     <tr>
                         <td class="font-monospace small">{{ $row['party_code'] }}</td>
                         <td>{{ $row['party'] }}</td>
-                        @foreach(array_keys($labels) as $key)<td class="text-end">{{ $row[$key] > 0 ? number_format($row[$key], 3) : 'â€”' }}</td>@endforeach
+                        @foreach(array_keys($labels) as $key)<td class="text-end">{{ $row[$key] > 0 ? number_format($row[$key], 3) : '—' }}</td>@endforeach
                         <td class="text-end fw-semibold">{{ number_format($row['remaining'], 3) }}</td>
                     </tr>
                 @empty
@@ -148,7 +148,7 @@
                         <td class="font-monospace small">{{ $row['party_code'] }}</td>
                         <td>{{ $row['party'] }}</td>
                         <td class="text-center">{{ $row['invoices'] }}</td>
-                        @foreach(array_keys($labels) as $key)<td class="text-end">{{ $row[$key] > 0 ? number_format($row[$key], 3) : 'â€”' }}</td>@endforeach
+                        @foreach(array_keys($labels) as $key)<td class="text-end">{{ $row[$key] > 0 ? number_format($row[$key], 3) : '—' }}</td>@endforeach
                         <td class="text-end fw-semibold">{{ number_format($row['remaining'], 3) }}</td>
                     </tr>
                 @empty

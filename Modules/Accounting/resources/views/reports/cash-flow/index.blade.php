@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Cash Flow Statement') . ' - ' . config('variables.templateName'))
 
@@ -82,7 +82,7 @@
 
         <div class="d-flex flex-wrap align-items-center gap-2">
             @include('accounting::reports._fiscal-year-filter')
-            <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="Ø§Ù„ÙØªØ±Ø§Øª Ø§Ù„Ø²Ù…Ù†ÙŠØ©">
+            <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="الفترات الزمنية">
                 <button type="button" class="btn btn-outline-secondary" data-range="all">{{ __('All') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="today">{{ __('Today') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="month">{{ __('This Month') }}</button>
@@ -174,7 +174,7 @@
                     <td class="text-end">
                         {{ number_format($operating['net_income'], 3) }}
                     </td>
-                    <td class="text-end text-muted pe-3">â€”</td>
+                    <td class="text-end text-muted pe-3">—</td>
                 </tr>
                 <tr>
                     <td class="ps-4">
@@ -184,7 +184,7 @@
                     <td class="text-end">
                         {{ number_format($operating['change_ar'], 3) }}
                     </td>
-                    <td class="text-end text-muted pe-3">â€”</td>
+                    <td class="text-end text-muted pe-3">—</td>
                 </tr>
                 <tr>
                     <td class="ps-4">
@@ -194,13 +194,13 @@
                     <td class="text-end">
                         {{ number_format($operating['change_ap'], 3) }}
                     </td>
-                    <td class="text-end text-muted pe-3">â€”</td>
+                    <td class="text-end text-muted pe-3">—</td>
                 </tr>
                 <tr class="table-light fw-semibold">
                     <td class="ps-4 text-heading">
                         <span>{{ __('Net Cash Flow from (Used in) Operating Activities') }}</span>
                     </td>
-                    <td class="text-end text-muted">â€”</td>
+                    <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 fw-bold">
                         {{ number_format($operating['subtotal'], 3) }}
                     </td>
@@ -220,13 +220,13 @@
                     <td class="text-end">
                         {{ number_format($investing['fixed_assets_change'], 3) }}
                     </td>
-                    <td class="text-end text-muted pe-3">â€”</td>
+                    <td class="text-end text-muted pe-3">—</td>
                 </tr>
                 <tr class="table-light fw-semibold">
                     <td class="ps-4 text-heading">
                         <span>{{ __('Net Cash Flow from (Used in) Investing Activities') }}</span>
                     </td>
-                    <td class="text-end text-muted">â€”</td>
+                    <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 fw-bold">
                         {{ number_format($investing['subtotal'], 3) }}
                     </td>
@@ -246,13 +246,13 @@
                     <td class="text-end">
                         {{ number_format($financing['equity_loans_change'], 3) }}
                     </td>
-                    <td class="text-end text-muted pe-3">â€”</td>
+                    <td class="text-end text-muted pe-3">—</td>
                 </tr>
                 <tr class="table-light fw-semibold">
                     <td class="ps-4 text-heading">
                         <span>{{ __('Net Cash Flow from (Used in) Financing Activities') }}</span>
                     </td>
-                    <td class="text-end text-muted">â€”</td>
+                    <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 fw-bold">
                         {{ number_format($financing['subtotal'], 3) }}
                     </td>
@@ -264,7 +264,7 @@
                         <i class="bx bx-trending-up me-1 text-primary"></i>
                         <span>{{ __('Net Change in Cash and Cash Equivalents during the Period') }}</span>
                     </td>
-                    <td class="text-end text-muted">â€”</td>
+                    <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 py-2">
                         {{ number_format($summary['net_cash_change'], 3) }}
                     </td>
@@ -273,7 +273,7 @@
                     <td class="ps-4 fw-semibold text-heading">
                         <span>{{ __('Cash and Cash Equivalents at Beginning of Period') }} ({{ $filters['from_date'] }})</span>
                     </td>
-                    <td class="text-end text-muted">â€”</td>
+                    <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3">
                         {{ number_format($summary['beginning_cash'], 3) }}
                     </td>
@@ -282,7 +282,7 @@
                     <td class="ps-4 text-dark py-2">
                         <span>{{ __('Cash and Cash Equivalents at End of Period') }} ({{ $filters['to_date'] }})</span>
                     </td>
-                    <td class="text-end text-muted">â€”</td>
+                    <td class="text-end text-muted">—</td>
                     <td class="text-end pe-3 py-2">
                         {{ number_format($summary['ending_cash'], 3) }}
                     </td>

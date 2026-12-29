@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Item Card and Stock Movement') . ' - ' . config('variables.templateName'))
 

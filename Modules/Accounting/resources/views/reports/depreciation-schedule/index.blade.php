@@ -1,4 +1,4 @@
-﻿@extends('layouts/contentNavbarLayout')
+@extends('layouts/contentNavbarLayout')
 
 @section('title', __('Depreciation Schedule') . ' - ' . config('variables.templateName'))
 
@@ -134,7 +134,7 @@
                                 {{ __(ucfirst($row['status'])) }}
                             </span>
                         </td>
-                        <td class="font-monospace small">{{ $row['entry_number'] ?: 'â€”' }}</td>
+                        <td class="font-monospace small">{{ $row['entry_number'] ?: '—' }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="10" class="text-center text-muted py-4">{{ __('No depreciation installments in this period.') }}</td></tr>
