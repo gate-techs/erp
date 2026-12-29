@@ -171,6 +171,12 @@
                         <span>{{ __('Approval Workflows') }}</span>
                     </button>
                 </li>
+                <li class="nav-item text-nowrap" role="presentation">
+                    <button class="nav-link d-flex align-items-center gap-2" id="payroll-tab" data-bs-toggle="pill" data-bs-target="#tab-payroll" type="button" role="tab" aria-controls="tab-payroll" aria-selected="false">
+                        <i class="bx bx-calendar-check font-18"></i>
+                        <span>{{ __('Payroll & Cutoff') }}</span>
+                    </button>
+                </li>
             </ul>
 
             <!-- Tabs Content -->
@@ -1033,6 +1039,67 @@
                                 </div>
                             </div>
 
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======================================================= -->
+                <!-- 9. TAB: PAYROLL & CUTOFF POLICIES -->
+                <!-- ======================================================= -->
+                <div class="tab-pane fade" id="tab-payroll" role="tabpanel" aria-labelledby="payroll-tab">
+                    <div class="card shadow-sm border-0 mb-3">
+                        <div class="card-body p-4">
+                            <div class="section-title d-flex align-items-center gap-2">
+                                <i class="bx bx-calendar-check text-primary font-20"></i>
+                                <span>{{ __('Payroll Cycle & Monthly Cutoff Date') }}</span>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label fw-semibold text-heading d-flex align-items-center justify-content-between mb-1">
+                                        <span>{{ __('Enable Monthly Cutoff Date') }}</span>
+                                        <i class="bx bx-info-circle info-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ __('When enabled, attendance, leaves, penalties, rewards, loan installments, and new hires after the cutoff day shift to the next month payroll.') }}"></i>
+                                    </label>
+                                    <div class="form-check form-switch mt-2">
+                                        <input type="hidden" name="policies[payroll_cutoff_enabled]" value="0">
+                                        <input class="form-check-input" type="checkbox" role="switch" id="payroll_cutoff_enabled" name="policies[payroll_cutoff_enabled]" value="1" {{ !empty($policies['payroll']['payroll_cutoff_enabled']) ? 'checked' : '' }}>
+                                        <label class="form-check-label fw-medium" for="payroll_cutoff_enabled">{{ __('Active') }}</label>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label fw-semibold text-heading d-flex align-items-center justify-content-between mb-1">
+                                        <span>{{ __('Monthly Cutoff Day') }}</span>
+                                        <i class="bx bx-info-circle info-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ __('Day of the month where payroll transactions close (e.g. 25 means cycle runs from 26th of previous month to 25th of current month).') }}"></i>
+                                    </label>
+                                    <div class="position-relative">
+                                        <input type="number" step="1" min="1" max="28" class="form-control input-with-unit" name="policies[payroll_cutoff_day]" value="{{ $policies['payroll']['payroll_cutoff_day'] ?? 25 }}" required>
+                                        <span class="unit-badge">{{ __('Day') }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 col-md-4">
+                                    <label class="form-label fw-semibold text-heading d-flex align-items-center justify-content-between mb-1">
+                                        <span>{{ __('Payroll Month Basis (Days)') }}</span>
+                                        <i class="bx bx-info-circle info-tooltip" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ __('Standard number of days used to calculate daily rate and monthly salary (default: 26 days).') }}"></i>
+                                    </label>
+                                    <div class="position-relative">
+                                        <input type="number" step="1" min="1" max="31" class="form-control input-with-unit" name="policies[payroll_month_days]" value="{{ $policies['payroll']['payroll_month_days'] ?? 26 }}" required>
+                                        <span class="unit-badge">{{ __('Days') }}</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-info mb-0 d-flex align-items-start gap-2">
+                                <i class="bx bx-info-circle font-20 mt-1"></i>
+                                <div class="small">
+                                    <strong>{{ __('How Cutoff Works:') }}</strong>
+                                    <ul class="mb-0 mt-1 ps-3">
+                                        <li>{{ __('Any attendance, leave, sick leave, permission, penalty, reward, or loan installment after the cutoff day (e.g. 25th) is automatically shifted to the next month payroll.') }}</li>
+                                        <li>{{ __('Employees hired after the cutoff day (e.g. 26 Dec) are excluded from the current month payroll and receive their extra days (e.g. 4 days for 30-day months, 5 days for 31-day months) added to the next month payroll.') }}</li>
+                                    </ul>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

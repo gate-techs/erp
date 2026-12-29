@@ -58,9 +58,10 @@ class PayrollService
         }
 
         return DB::transaction(function () use ($month, $branchId, $title, $notes, $userId, $isHeadOffice) {
-            // 2. Determine date range
-            $startDate = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->toDateString();
-            $endDate   = Carbon::createFromFormat('Y-m', $month)->endOfMonth()->toDateString();
+            // 2. Determine date range (respecting monthly cutoff policy if enabled)
+            $period    = HrWorkPolicy::getPayrollPeriod($month);
+            $startDate = $period['start'];
+            $endDate   = $period['end'];
 
             // 3. Create Draft Master Payroll
             $defaultTitle = $title ?: ($isHeadOffice
@@ -143,12 +144,21 @@ class PayrollService
                 $rewardsAmount = (float) Reward::where('employee_id', $emp->id)
                     ->where('status', RewardStatus::APPROVED->value)
                     ->where('payment_method', RewardPaymentMethod::NEXT_PAYROLL->value)
-                    ->where(function ($q) use ($month) {
-                        $q->where('payroll_month', $month)->orWhereNull('payroll_month');
+                    ->where(function ($q) use ($month, $endDate) {
+                        $q->where('payroll_month', $month)
+                            ->orWhere(function ($sub) use ($endDate) {
+                                $sub->whereNull('payroll_month')->whereDate('award_date', '<=', $endDate);
+                            });
                     })
                     ->sum('amount');
 
-                $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount, 2);
+                $extraHireDays = $this->calculatePostCutoffHireExtraDays($emp, $month, $period);
+                $otherEarnings = $extraHireDays > 0 ? round($extraHireDays * $dailyRate, 2) : 0.00;
+                $itemNotes = $extraHireDays > 0
+                    ? __('Includes :days extra day(s) from post-cutoff hire date (:date)', ['days' => $extraHireDays, 'date' => Carbon::parse($emp->hire_date)->toDateString()])
+                    : null;
+
+                $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount + $otherEarnings, 2);
 
                 // D. Pre-hire proration + Absence & E. Lateness Deductions
                 $preHireDays = $this->calculatePreHireDeductionDays($emp, $startDate, $endDate, $monthDays);
@@ -196,7 +206,7 @@ class PayrollService
                     'overtime_hours'      => $overtimeHours,
                     'overtime_amount'     => $overtimeAmount,
                     'rewards_amount'      => $rewardsAmount,
-                    'other_earnings'      => 0.00,
+                    'other_earnings'      => $otherEarnings,
                     'gross_salary'        => $grossSalary,
                     'absence_days'        => $absenceDays,
                     'absence_deduction'   => $absenceDeduction,
@@ -212,6 +222,7 @@ class PayrollService
                     'account_number'      => $emp->account_number,
                     'iban'                => $emp->iban,
                     'payment_status'      => PayrollPaymentStatus::PENDING->value,
+                    'notes'               => $itemNotes,
                     'created_at'          => now(),
                     'updated_at'          => now(),
                 ];
@@ -242,9 +253,10 @@ class PayrollService
             // Remove old items
             $payroll->items()->delete();
 
-            $month = $payroll->payroll_month;
-            $startDate = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->toDateString();
-            $endDate   = Carbon::createFromFormat('Y-m', $month)->endOfMonth()->toDateString();
+            $month     = $payroll->payroll_month;
+            $period    = HrWorkPolicy::getPayrollPeriod($month);
+            $startDate = $period['start'];
+            $endDate   = $period['end'];
 
             $empQuery = Employee::with(['allowances.allowanceType', 'bank', 'workSchedule.days'])
                 ->where('status', EmployeeStatus::ACTIVE->value)
@@ -302,12 +314,21 @@ class PayrollService
                 $rewardsAmount = (float) Reward::where('employee_id', $emp->id)
                     ->where('status', RewardStatus::APPROVED->value)
                     ->where('payment_method', RewardPaymentMethod::NEXT_PAYROLL->value)
-                    ->where(function ($q) use ($month) {
-                        $q->where('payroll_month', $month)->orWhereNull('payroll_month');
+                    ->where(function ($q) use ($month, $endDate) {
+                        $q->where('payroll_month', $month)
+                            ->orWhere(function ($sub) use ($endDate) {
+                                $sub->whereNull('payroll_month')->whereDate('award_date', '<=', $endDate);
+                            });
                     })
                     ->sum('amount');
 
-                $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount, 2);
+                $extraHireDays = $this->calculatePostCutoffHireExtraDays($emp, $month, $period);
+                $otherEarnings = $extraHireDays > 0 ? round($extraHireDays * $dailyRate, 2) : 0.00;
+                $itemNotes = $extraHireDays > 0
+                    ? __('Includes :days extra day(s) from post-cutoff hire date (:date)', ['days' => $extraHireDays, 'date' => Carbon::parse($emp->hire_date)->toDateString()])
+                    : null;
+
+                $grossSalary = round($basicSalary + $allowancesAmount + $overtimeAmount + $rewardsAmount + $otherEarnings, 2);
 
                 $preHireDays = $this->calculatePreHireDeductionDays($emp, $startDate, $endDate, $monthDays);
                 $attendanceStartDate = $emp->hire_date
@@ -351,7 +372,7 @@ class PayrollService
                     'overtime_hours'      => $overtimeHours,
                     'overtime_amount'     => $overtimeAmount,
                     'rewards_amount'      => $rewardsAmount,
-                    'other_earnings'      => 0.00,
+                    'other_earnings'      => $otherEarnings,
                     'gross_salary'        => $grossSalary,
                     'absence_days'        => $absenceDays,
                     'absence_deduction'   => $absenceDeduction,
@@ -367,6 +388,7 @@ class PayrollService
                     'account_number'      => $emp->account_number,
                     'iban'                => $emp->iban,
                     'payment_status'      => PayrollPaymentStatus::PENDING->value,
+                    'notes'               => $itemNotes,
                     'created_at'          => now(),
                     'updated_at'          => now(),
                 ];
@@ -575,6 +597,28 @@ class PayrollService
     }
 
     /**
+     * Calculate extra calendar days owed when an employee was hired in the previous
+     * calendar month after the cutoff day (e.g. hired Dec 26 -> 4 days in a 30-day
+     * month, 5 days in a 31-day month) so they are paid in the current month's payroll.
+     */
+    protected function calculatePostCutoffHireExtraDays(Employee $emp, string $month, array $period): int
+    {
+        if (empty($emp->hire_date) || empty($period['cutoff_enabled'])) {
+            return 0;
+        }
+
+        $cutoffDay = (int) $period['cutoff_day'];
+        $hireDate  = Carbon::parse($emp->hire_date)->startOfDay();
+        $prevMonth = Carbon::createFromFormat('!Y-m', $month)->startOfMonth()->subMonthNoOverflow();
+
+        if ($hireDate->format('Y-m') !== $prevMonth->format('Y-m') || $hireDate->day <= $cutoffDay) {
+            return 0;
+        }
+
+        return max(0, $prevMonth->daysInMonth - $hireDate->day);
+    }
+
+    /**
      * Calculate due loan installments deduction for an employee in a date range.
      * Includes both APPROVED and DISBURSED loans with PENDING or POSTPONED installments.
      */
@@ -611,8 +655,9 @@ class PayrollService
                 continue;
             }
 
-            $startDate = Carbon::createFromFormat('Y-m', $payroll->payroll_month)->startOfMonth()->toDateString();
-            $endDate   = Carbon::createFromFormat('Y-m', $payroll->payroll_month)->endOfMonth()->toDateString();
+            $period    = HrWorkPolicy::getPayrollPeriod($payroll->payroll_month);
+            $startDate = $period['start'];
+            $endDate   = $period['end'];
 
             $loansDeduction = $this->calculateEmployeeLoansDeduction($employeeId, $startDate, $endDate);
             if (round((float) $item->loans_deduction, 2) === $loansDeduction) {
@@ -817,9 +862,10 @@ class PayrollService
         }
 
         return DB::transaction(function () use ($payroll, $userId) {
-            $month = $payroll->payroll_month;
-            $startDate = Carbon::createFromFormat('Y-m', $month)->startOfMonth()->toDateString();
-            $endDate   = Carbon::createFromFormat('Y-m', $month)->endOfMonth()->toDateString();
+            $month     = $payroll->payroll_month;
+            $period    = HrWorkPolicy::getPayrollPeriod($month);
+            $startDate = $period['start'];
+            $endDate   = $period['end'];
 
             // 1. Mark payroll as Paid
             $payroll->update([
@@ -871,8 +917,11 @@ class PayrollService
             Reward::whereIn('employee_id', $empIds)
                 ->where('status', RewardStatus::APPROVED->value)
                 ->where('payment_method', RewardPaymentMethod::NEXT_PAYROLL->value)
-                ->where(function ($q) use ($month) {
-                    $q->where('payroll_month', $month)->orWhereNull('payroll_month');
+                ->where(function ($q) use ($month, $endDate) {
+                    $q->where('payroll_month', $month)
+                        ->orWhere(function ($sub) use ($endDate) {
+                            $sub->whereNull('payroll_month')->whereDate('award_date', '<=', $endDate);
+                        });
                 })
                 ->update([
                     'status'  => RewardStatus::PAID->value,

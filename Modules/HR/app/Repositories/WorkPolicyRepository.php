@@ -69,7 +69,9 @@ class WorkPolicyRepository implements WorkPolicyRepositoryInterface
                     HrWorkPolicy::firstOrCreate(
                         ['key' => $key],
                         [
-                            'group'      => str_starts_with($key, 'clearance_') ? 'clearance' : 'general',
+                            'group'      => str_starts_with($key, 'clearance_')
+                                ? 'clearance'
+                                : (str_starts_with($key, 'payroll_') ? 'payroll' : 'general'),
                             'value'      => $valStr,
                             'type'       => is_numeric($valStr) ? 'number' : (in_array($valStr, ['0', '1'], true) ? 'boolean' : 'string'),
                             'label_ar'   => $key,
@@ -188,7 +190,11 @@ class WorkPolicyRepository implements WorkPolicyRepositoryInterface
 
     protected function ensureDefaultPoliciesExist(bool $force = false): void
     {
-        if (!$force && HrWorkPolicy::where('group', 'clearance')->exists()) {
+        if (
+            !$force
+            && HrWorkPolicy::where('group', 'clearance')->exists()
+            && HrWorkPolicy::where('group', 'payroll')->exists()
+        ) {
             return;
         }
 
@@ -690,6 +696,35 @@ class WorkPolicyRepository implements WorkPolicyRepositoryInterface
                 'label_ar'   => 'إلزامية تعبئة استبيان مقابلة نهاية الخدمة (Exit Interview) لإتمام الإخلاء',
                 'label_en'   => 'Require Exit Interview Survey Prior to Final Sign-off',
                 'sort_order' => 8,
+            ],
+
+            // 7. سياسات الرواتب وتاريخ الإقفال (Payroll & Cutoff Policies)
+            [
+                'group'      => 'payroll',
+                'key'        => 'payroll_cutoff_enabled',
+                'value'      => '0',
+                'type'       => 'boolean',
+                'label_ar'   => 'تفعيل تاريخ الإقفال الشهري للرواتب (Cutoff Date)',
+                'label_en'   => 'Enable Monthly Payroll Cutoff Date',
+                'sort_order' => 1,
+            ],
+            [
+                'group'      => 'payroll',
+                'key'        => 'payroll_cutoff_day',
+                'value'      => '25',
+                'type'       => 'number',
+                'label_ar'   => 'يوم الإقفال الشهري (Cutoff Day)',
+                'label_en'   => 'Monthly Cutoff Day',
+                'sort_order' => 2,
+            ],
+            [
+                'group'      => 'payroll',
+                'key'        => 'payroll_month_days',
+                'value'      => '26',
+                'type'       => 'number',
+                'label_ar'   => 'عدد أيام احتساب الراتب الشهري',
+                'label_en'   => 'Payroll Month Basis (Days)',
+                'sort_order' => 3,
             ],
         ];
 

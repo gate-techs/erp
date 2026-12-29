@@ -2827,5 +2827,18 @@
     "Visa Type not found.": "نوع التأشيرة غير موجود.",
     "Failed to create Visa Type: ": "فشل إضافة نوع التأشيرة: ",
     "Failed to update Visa Type: ": "فشل تحديث نوع التأشيرة: ",
-    "Failed to delete Visa Type: ": "فشل حذف نوع التأشيرة: "
+    "Failed to delete Visa Type: ": "فشل حذف نوع التأشيرة: ",
+    "Payroll & Cutoff": "الرواتب وتاريخ الإقفال",
+    "Payroll Cycle & Monthly Cutoff Date": "دورة الرواتب وتاريخ الإقفال الشهري",
+    "Enable Monthly Cutoff Date": "تفعيل تاريخ الإقفال الشهري",
+    "When enabled, attendance, leaves, penalties, rewards, loan installments, and new hires after the cutoff day shift to the next month payroll.": "عند التفعيل، يتم ترحيل الحضور والإجازات والجزاءات والمكافآت وأقساط السلف والتعيينات الجديدة بعد يوم الإقفال إلى راتب الشهر التالي.",
+    "Monthly Cutoff Day": "يوم الإقفال الشهري",
+    "Day of the month where payroll transactions close (e.g. 25 means cycle runs from 26th of previous month to 25th of current month).": "اليوم الذي تُقفل عنده حركات الرواتب شهرياً (مثلاً: 25 يعني أن الدورة من 26 الشهر السابق إلى 25 الشهر الحالي).",
+    "Day": "يوم",
+    "Payroll Month Basis (Days)": "عدد أيام احتساب الراتب الشهري",
+    "Standard number of days used to calculate daily rate and monthly salary (default: 26 days).": "عدد الأيام القياسي المستخدم لحساب أجر اليوم والراتب الشهري (الافتراضي: 26 يوماً).",
+    "How Cutoff Works:": "آلية عمل تاريخ الإقفال:",
+    "Any attendance, leave, sick leave, permission, penalty, reward, or loan installment after the cutoff day (e.g. 25th) is automatically shifted to the next month payroll.": "يتم ترحيل أي حضور أو إجازة أو إجازة مرضية أو استئذان أو جزاء أو مكافأة أو قسط سلفة بعد يوم الإقفال (مثلاً 25) تلقائياً إلى راتب الشهر التالي.",
+    "Employees hired after the cutoff day (e.g. 26 Dec) are excluded from the current month payroll and receive their extra days (e.g. 4 days for 30-day months, 5 days for 31-day months) added to the next month payroll.": "الموظفون المعينون بعد يوم الإقفال (مثلاً 26 ديسمبر) لا ينزل لهم راتب في الشهر الحالي، وتُضاف أيامهم الإضافية (4 أيام للشهر 30 يوماً، و5 أيام للشهر 31 يوماً) إلى راتب الشهر التالي.",
+    "Includes :days extra day(s) from post-cutoff hire date (:date)": "يتضمن :days يوم/أيام إضافية من تاريخ التعيين بعد الإقفال (:date)"
 }

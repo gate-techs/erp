@@ -119,7 +119,9 @@ class RewardService
             if (($data['payment_method'] ?? '') === RewardPaymentMethod::NEXT_PAYROLL->value) {
                 $payrollMonth = !empty($data['payroll_month'])
                     ? $data['payroll_month']
-                    : now()->addMonth()->format('Y-m');
+                    : (\Modules\HR\Models\HrWorkPolicy::isCutoffEnabled()
+                        ? \Modules\HR\Models\HrWorkPolicy::resolvePayrollMonthForDate($data['award_date'] ?? now())
+                        : now()->addMonth()->format('Y-m'));
             }
 
             return $this->rewardRepo->create([

@@ -170,8 +170,9 @@ class Penalty extends Model
      */
     public function scopeForPayroll(Builder $query, string $month): Builder
     {
-        $start    = Carbon::createFromFormat('!Y-m', $month)->startOfMonth()->toDateString();
-        $end      = Carbon::createFromFormat('!Y-m', $month)->endOfMonth()->toDateString();
+        $period   = HrWorkPolicy::getPayrollPeriod($month);
+        $start    = $period['start'];
+        $end      = $period['end'];
         $statuses = [PenaltyStatus::APPROVED->value, PenaltyStatus::DEDUCTED->value];
 
         return $query->where(function (Builder $q) use ($month, $start, $end, $statuses) {
