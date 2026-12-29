@@ -5,8 +5,8 @@
         title="{{ __('Notifications') }}" aria-label="{{ __('Notifications') }}">
         <i class="icon-base bx bx-bell fs-4"></i>
         <span id="navNotificationsCount"
-            class="badge rounded-pill bg-danger position-absolute top-0 start-100 translate-middle d-none"
-            style="font-size: 10px;"></span>
+            class="badge rounded-pill bg-danger position-absolute d-none"
+            style="font-size: 10px; top: -6px; inset-inline-end: -6px;"></span>
     </a>
     <div class="dropdown-menu dropdown-menu-end shadow-lg p-0" style="width: 340px; max-width: 92vw;">
         <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
@@ -67,7 +67,8 @@
             }
 
             data.items.forEach(function (item) {
-                const row = el('a', 'd-block px-3 py-2 border-bottom text-body' + (item.is_read ? '' : ' bg-label-primary'));
+                const row = el('a', 'd-block px-3 py-2 border-bottom text-body');
+                if (!item.is_read) row.style.backgroundColor = 'rgba(var(--bs-primary-rgb), 0.05)';
                 row.href = safeUrl(item.action_url) || 'javascript:void(0);';
                 row.appendChild(el('div', 'fw-semibold small', item.title));
                 row.appendChild(el('div', 'small text-muted text-wrap', item.message));

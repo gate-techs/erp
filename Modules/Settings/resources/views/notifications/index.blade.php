@@ -13,7 +13,7 @@
         @forelse($notifications as $notification)
             @php($data = is_array($notification->data) ? $notification->data : [])
             @php($locale = app()->getLocale())
-            <div class="list-group-item px-4 py-3 {{ $notification->read_at ? '' : 'bg-light' }}">
+            <div class="list-group-item px-4 py-3" @if(!$notification->read_at) style="background-color: rgba(var(--bs-primary-rgb), 0.05);" @endif>
                 <div class="d-flex gap-3 align-items-start">
                     <span class="avatar avatar-sm bg-label-primary rounded d-inline-flex align-items-center justify-content-center flex-shrink-0">
                         <i class="icon-base bx {{ $data['icon'] ?? 'bx-bell' }} font-18 lh-1"></i>
