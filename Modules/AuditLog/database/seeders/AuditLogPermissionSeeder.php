@@ -23,7 +23,9 @@ class AuditLogPermissionSeeder extends Seeder
         }
 
         // Assign to Super Admin and Admin roles
-        $adminRoles = Role::whereIn('name', ['Super Admin', 'super-admin', 'Admin', 'admin'])->get();
+        $adminRoles = Role::whereIn('name', ['Super Admin', 'super-admin', 'super_admin', 'Admin', 'admin'])
+            ->where('guard_name', 'web') // legacy `api` roles share these names
+            ->get();
         foreach ($adminRoles as $role) {
             $role->givePermissionTo(array_keys($permissions));
         }
