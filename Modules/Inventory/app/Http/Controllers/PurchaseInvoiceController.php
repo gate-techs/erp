@@ -41,7 +41,7 @@ class PurchaseInvoiceController extends Controller
 
     public function data(Request $request): JsonResponse
     {
-        $query = $this->service->getDataTableQuery($request->only(['entity_id', 'supplier_id', 'payment_type', 'payment_status']))
+        $query = $this->service->getDataTableQuery($request->only(['entity_id', 'supplier_id', 'payment_type', 'payment_status', 'status']))
             ->with(['supplier', 'warehouse.translations']);
 
         return DataTables::eloquent($query)
@@ -72,11 +72,17 @@ class PurchaseInvoiceController extends Controller
             ->editColumn('total_amount', fn (PurchaseInvoice $inv) => '<span class="fw-bold">' . number_format((float) $inv->total_amount, 3) . '</span>')
             ->editColumn('paid_amount', fn (PurchaseInvoice $inv) => '<span class="text-success">' . number_format((float) $inv->paid_amount, 3) . '</span>')
             ->addColumn('remaining_amount', function (PurchaseInvoice $inv) {
+                if ($inv->isDraft()) {
+                    return '—';
+                }
                 $rem = $inv->remaining_amount;
                 $cls = $rem > 0 ? 'text-danger fw-bold' : 'text-muted';
                 return '<span class="' . $cls . '">' . number_format($rem, 3) . '</span>';
             })
             ->addColumn('payment_status_badge', function (PurchaseInvoice $inv) {
+                if ($inv->isDraft()) {
+                    return '<span class="badge bg-label-dark">' . e(__('Draft')) . '</span>';
+                }
                 $map = [
                     'paid' => ['bg-label-success', __('Paid')],
                     'partial' => ['bg-label-warning', __('Partially Paid')],
@@ -87,7 +93,10 @@ class PurchaseInvoiceController extends Controller
             })
             ->addColumn('actions', function (PurchaseInvoice $inv) {
                 $showUrl = route('inventory.purchases.show', $inv->id);
-                return '<a href="' . e($showUrl) . '" class="btn btn-sm btn-outline-primary"><i class="icon-base bx bx-show me-1"></i>' . e(__('Details')) . '</a>';
+                return '<a href="' . e($showUrl) . '" class="btn btn-sm btn-outline-primary"><i class="icon-base bx bx-show me-1"></i>' . e(__('Details')) . '</a>'
+                    . ($inv->isDraft() && auth()->user()->can('inventory.purchases.create')
+                        ? ' <a href="' . e(route('inventory.purchases.edit', $inv->id)) . '" class="btn btn-sm btn-icon btn-outline-secondary" title="' . e(__('Edit')) . '" aria-label="' . e(__('Edit')) . '"><i class="icon-base bx bx-edit-alt"></i></a>'
+                        : '');
             })
             ->rawColumns(['invoice_info', 'payment_type_badge', 'total_amount', 'paid_amount', 'remaining_amount', 'payment_status_badge', 'actions'])
             ->make(true);
@@ -95,21 +104,31 @@ class PurchaseInvoiceController extends Controller
 
     public function create(Request $request): View
     {
+        return $this->form((int) $request->get('entity_id'));
+    }
+
+    /** The form of a new invoice, or of a draft. */
+    private function form(int $entityId, ?PurchaseInvoice $invoice = null): View
+    {
         $entities = Entity::with('translations')->orderBy('id')->get();
-        $selectedEntityId = (int) ($request->get('entity_id') ?: $entities->first()?->id);
-        $selectedEntity = $entities->firstWhere('id', $selectedEntityId) ?? $entities->first();
+        $selectedEntity = $entities->firstWhere('id', $entityId) ?? $entities->first();
 
         $suppliers = collect();
         $warehouses = collect();
-        $items = Item::with(['translations', 'unit.translations'])->where('status', 'active')->orderBy('code')->get();
+        // A draft keeps an item or a supplier that was stopped after it was saved
+        $items = Item::with(['translations', 'unit.translations'])
+            ->where(fn ($q) => $q->where('status', 'active')->orWhereIn('id', $invoice?->items->pluck('item_id')->filter() ?? []))
+            ->orderBy('code')->get();
         $expenseAccounts = collect();
         $cashAccounts = collect();
         $costCenters = collect();
         $postingAccounts = collect();
-        $accountDefaults = ['items' => [], 'categories' => [], 'itemCategory' => [], 'warehouses' => [], 'debit' => ['credit' => null, 'cash' => null], 'credit' => ['credit' => null, 'cash' => null]];
+        $accountDefaults = ['assets' => [], 'items' => [], 'categories' => [], 'itemCategory' => [], 'warehouses' => [], 'debit' => ['credit' => null, 'cash' => null], 'credit' => ['credit' => null, 'cash' => null]];
 
         if ($selectedEntity) {
-            $suppliers = Supplier::where('entity_id', $selectedEntity->id)->active()->orderBy('name')->get();
+            $suppliers = Supplier::where('entity_id', $selectedEntity->id)
+                ->where(fn ($q) => $q->active()->orWhere('id', $invoice?->supplier_id))
+                ->orderBy('name')->get();
             $warehouses = Warehouse::with('translations')
                 ->where(fn ($q) => $q->where('entity_id', $selectedEntity->id)->orWhereNull('entity_id'))
                 ->orderBy('id')
@@ -136,7 +155,7 @@ class PurchaseInvoiceController extends Controller
 
             // Every posting account can be picked on a line; defaults come from item → category → warehouse → posting rule.
             $postingAccounts = $accounts;
-            $accountDefaults = array_merge($accountDefaults, $this->service->defaultLineAccounts());
+            $accountDefaults = array_merge($accountDefaults, $this->service->defaultLineAccounts($selectedEntity->id));
             $rules = app(\Modules\Accounting\Services\PostingRuleService::class);
             foreach (['credit' => \Modules\Accounting\Services\PostingRuleService::RULE_PURCHASE_CREDIT, 'cash' => \Modules\Accounting\Services\PostingRuleService::RULE_PURCHASE_CASH] as $type => $key) {
                 $rule = $rules->getRule($selectedEntity->id, $key);
@@ -145,9 +164,10 @@ class PurchaseInvoiceController extends Controller
             }
         }
 
-        $suggestedNumber = $selectedEntity ? $this->service->generateNextNumber($selectedEntity->id) : 'PUR-' . now()->format('Y') . '-0001';
+        $suggestedNumber = $invoice?->invoice_number ?? ($selectedEntity ? $this->service->generateNextNumber($selectedEntity->id) : 'PUR-' . now()->format('Y') . '-0001');
 
         return view('inventory::purchases.create', compact(
+            'invoice',
             'entities',
             'selectedEntity',
             'suppliers',
@@ -164,10 +184,81 @@ class PurchaseInvoiceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $entityId = (int) $request->input('entity_id');
+        $entityId = (int) $request->validate(['entity_id' => ['required', 'integer', 'exists:entities,id']])['entity_id'];
+        $validated = $this->validated($request, $entityId);
 
-        $validated = $request->validate([
-            'entity_id' => ['required', 'integer', 'exists:entities,id'],
+        try {
+            $invoice = $this->service->saveDraft(null, ['entity_id' => $entityId] + $validated, $validated['items'], auth()->id());
+
+            return redirect()
+                ->route('inventory.purchases.show', $invoice->id)
+                ->with('success', __('The invoice was saved as a draft. Post it when it is ready.'));
+        } catch (ValidationException $e) {
+            return redirect()
+                ->route('inventory.purchases.create', ['entity_id' => $entityId])
+                ->withErrors($e->errors())
+                ->withInput();
+        }
+    }
+
+    public function edit(PurchaseInvoice $purchase): View|RedirectResponse
+    {
+        if (!$purchase->isDraft()) {
+            return redirect()
+                ->route('inventory.purchases.show', $purchase->id)
+                ->withErrors(['status' => __('This invoice is already posted, so it cannot be changed.')]);
+        }
+
+        return $this->form($purchase->entity_id, $purchase->load('items'));
+    }
+
+    public function update(Request $request, PurchaseInvoice $purchase): RedirectResponse
+    {
+        $validated = $this->validated($request, $purchase->entity_id, $purchase);
+
+        try {
+            $this->service->saveDraft($purchase, $validated, $validated['items'], auth()->id());
+
+            return redirect()
+                ->route('inventory.purchases.show', $purchase->id)
+                ->with('success', __('The invoice was saved as a draft. Post it when it is ready.'));
+        } catch (ValidationException $e) {
+            return redirect()
+                ->route('inventory.purchases.edit', $purchase->id)
+                ->withErrors($e->errors())
+                ->withInput();
+        }
+    }
+
+    public function post(PurchaseInvoice $purchase): RedirectResponse
+    {
+        $redirect = redirect()->route('inventory.purchases.show', $purchase->id);
+
+        try {
+            $this->service->post($purchase, auth()->id());
+
+            return $redirect->with('success', __('The invoice was posted.'));
+        } catch (ValidationException $e) {
+            return $redirect->withErrors($e->errors());
+        }
+    }
+
+    public function destroy(PurchaseInvoice $purchase): RedirectResponse
+    {
+        try {
+            $this->service->deleteDraft($purchase);
+
+            return redirect()
+                ->route('inventory.purchases.index', ['entity_id' => $purchase->entity_id])
+                ->with('success', __('The draft invoice was deleted.'));
+        } catch (ValidationException $e) {
+            return redirect()->route('inventory.purchases.show', $purchase->id)->withErrors($e->errors());
+        }
+    }
+
+    private function validated(Request $request, int $entityId, ?PurchaseInvoice $invoice = null): array
+    {
+        return $request->validate([
             'supplier_id' => [
                 'nullable',
                 'required_if:payment_type,credit',
@@ -184,7 +275,7 @@ class PurchaseInvoiceController extends Controller
                 'nullable',
                 'string',
                 'max:60',
-                Rule::unique('inventory_purchase_invoices', 'invoice_number')->where(fn ($q) => $q->where('entity_id', $entityId)),
+                Rule::unique('inventory_purchase_invoices', 'invoice_number')->where(fn ($q) => $q->where('entity_id', $entityId))->ignore($invoice?->id),
             ],
             'supplier_invoice_number' => ['nullable', 'string', 'max:100'],
             'invoice_date' => ['required', 'date'],
@@ -214,19 +305,6 @@ class PurchaseInvoiceController extends Controller
             'items.*.quantity' => ['required', 'numeric', 'min:0.001'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0'],
         ]);
-
-        try {
-            $invoice = $this->service->createInvoice($validated, $validated['items'], auth()->id());
-
-            return redirect()
-                ->route('inventory.purchases.show', $invoice->id)
-                ->with('success', __('Purchase invoice saved, inventory stock updated, and journal entry generated successfully.'));
-        } catch (ValidationException $e) {
-            return redirect()
-                ->route('inventory.purchases.create', ['entity_id' => $entityId])
-                ->withErrors($e->errors())
-                ->withInput();
-        }
     }
 
     public function show(PurchaseInvoice $purchase): View

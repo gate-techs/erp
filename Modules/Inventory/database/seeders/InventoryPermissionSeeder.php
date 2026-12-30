@@ -75,6 +75,34 @@ class InventoryPermissionSeeder extends Seeder
                 'inventory.purchases.create' => 'إنشاء فاتورة مشتريات',
                 'inventory.purchases.pay'    => 'تسجيل دفعة سداد لمورد',
             ],
+
+            // 7. فواتير المبيعات
+            'inventory_sales' => [
+                'inventory.sales.view'   => 'عرض فواتير المبيعات',
+                'inventory.sales.create' => 'إنشاء وتعديل مسودات فواتير المبيعات',
+                'inventory.sales.post'   => 'مراجعة وترحيل فواتير المبيعات',
+                'inventory.sales.cancel' => 'إلغاء فاتورة مبيعات مرحّلة',
+            ],
+
+            // 8. صرف وتحويل المخزون
+            'inventory_movements' => [
+                'inventory.movements.view'   => 'عرض حركات المخزون',
+                'inventory.movements.create' => 'إنشاء وتعديل مسودات الصرف والتحويل',
+                'inventory.movements.post'   => 'ترحيل الصرف والتحويل',
+            ],
+
+            // 9. الجرد
+            'inventory_counts' => [
+                'inventory.counts.view'   => 'عرض الجرد',
+                'inventory.counts.create' => 'إنشاء وتعديل مسودات الجرد',
+                'inventory.counts.post'   => 'ترحيل الجرد وتسوياته',
+            ],
+
+            // 10. إعدادات المخزون
+            'inventory_stock_settings' => [
+                'inventory.stock-settings.view' => 'عرض إعدادات المخزون',
+                'inventory.stock-settings.edit' => 'تعديل إعدادات المخزون وأسباب الصرف',
+            ],
         ];
 
         $allPermissionNames = [];

@@ -18,6 +18,20 @@ interface FiscalYearRepositoryInterface
     public function findById(int $id, array $with = ['translations', 'entity.translations', 'creator', 'closer']): ?FiscalYear;
 
     //===============================
+    /** Open years, of one entity or of all. */
+    public function openYears(?int $entityId = null): Collection;
+
+    //===============================
+    /** The year a date falls in. Without an entity: the one that starts last. */
+    public function yearOfDate(string $date, ?int $entityId = null): ?FiscalYear;
+
+    //===============================
+    public function firstStartDate(?int $entityId = null): ?string;
+
+    //===============================
+    public function lastEndDate(?int $entityId = null): ?string;
+
+    //===============================
     public function create(array $data): FiscalYear;
 
     //===============================

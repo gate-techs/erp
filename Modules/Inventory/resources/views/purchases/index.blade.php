@@ -62,6 +62,14 @@
                 </select>
             </div>
             <div class="col-12 col-sm-6 col-lg-3">
+                <label class="form-label fw-semibold text-heading small mb-1" for="filter_status">{{ __('Invoice Status') }}</label>
+                <select id="filter_status" class="form-select select2" data-control="select2" data-allow-clear="true" data-placeholder="{{ __('All') }}">
+                    <option value="">{{ __('All') }}</option>
+                    <option value="draft">{{ __('Draft') }}</option>
+                    <option value="posted">{{ __('Posted') }}</option>
+                </select>
+            </div>
+            <div class="col-12 col-sm-6 col-lg-3">
                 <label class="form-label fw-semibold text-heading small mb-1">{{ __('Supplier') }}</label>
                 <select id="filter_supplier_id" class="form-select select2" data-control="select2" data-allow-clear="true" data-placeholder="{{ __('All Suppliers') }}">
                     <option value="">{{ __('All Suppliers') }}</option>
@@ -137,6 +145,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 d.supplier_id = $('#filter_supplier_id').val();
                 d.payment_type = $('#filter_payment_type').val();
                 d.payment_status = $('#filter_payment_status').val();
+                d.status = $('#filter_status').val();
             }
         },
         columns: [
@@ -153,7 +162,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ]
     });
 
-    $('#filter_entity_id, #filter_supplier_id, #filter_payment_type, #filter_payment_status').on('change', function () {
+    $('#filter_entity_id, #filter_supplier_id, #filter_payment_type, #filter_payment_status, #filter_status').on('change', function () {
         table.ajax.reload();
     });
 
@@ -161,6 +170,7 @@ document.addEventListener('DOMContentLoaded', function () {
         $('#filter_supplier_id').val('').trigger('change');
         $('#filter_payment_type').val('').trigger('change');
         $('#filter_payment_status').val('').trigger('change');
+        $('#filter_status').val('').trigger('change');
         table.search('').draw();
     });
 });

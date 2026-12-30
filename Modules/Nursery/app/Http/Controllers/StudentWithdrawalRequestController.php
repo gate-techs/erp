@@ -73,6 +73,9 @@ class StudentWithdrawalRequestController extends Controller
                 if ($item->status_key === 'completed') {
                     return '<span class="badge bg-label-success fw-semibold px-3 py-2">' . __('Completed') . '</span>';
                 }
+                if ($item->status_key === 'rejected') {
+                    return '<span class="badge bg-label-danger fw-semibold px-3 py-2">' . __('Rejected') . '</span>';
+                }
                 return '<span class="badge bg-label-warning fw-semibold px-3 py-2">' . __('Pending') . '</span>';
             })
             ->addColumn('created_by_name', fn (StudentWithdrawalRequest $item) => e($item->creator?->name ?? $item->parent?->name ?? '-'))
@@ -358,7 +361,11 @@ class StudentWithdrawalRequestController extends Controller
                     $row->parent?->name ?? '-',
                     trim(($row->country_code ?? '') . ' ' . ($row->mobile ?? '')),
                     $row->date ? $row->date->format('Y-m-d') : '-',
-                    $row->status_key === 'completed' ? __('Completed') : __('Pending'),
+                    match ($row->status_key) {
+                        'completed' => __('Completed'),
+                        'rejected' => __('Rejected'),
+                        default => __('Pending'),
+                    },
                     $row->reason_for_cancellation ?? '',
                     $row->parental_financial_obligations ?? '',
                     $row->management_report ?? '',
@@ -437,9 +444,12 @@ class StudentWithdrawalRequestController extends Controller
 
         if ($request->filled('status')) {
             if ($request->status === 'completed') {
-                $query->whereNotNull('manager_signature')->where('manager_signature', '!=', '');
+                $query->where('finance_status', '!=', StudentWithdrawalRequest::FINANCE_REJECTED)
+                    ->where(fn ($q) => $q->where('finance_status', StudentWithdrawalRequest::FINANCE_APPROVED)->orWhere('manager_signature', '!=', ''));
+            } elseif ($request->status === 'rejected') {
+                $query->where('finance_status', StudentWithdrawalRequest::FINANCE_REJECTED);
             } elseif ($request->status === 'pending') {
-                $query->where(function ($q) {
+                $query->where('finance_status', StudentWithdrawalRequest::FINANCE_PENDING)->where(function ($q) {
                     $q->whereNull('manager_signature')->orWhere('manager_signature', '');
                 });
             }

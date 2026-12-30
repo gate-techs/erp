@@ -10,10 +10,10 @@ use Modules\Accounting\Enums\JournalEntryStatus;
 use Modules\Accounting\Models\Account;
 use Modules\Accounting\Models\CashAccount;
 use Modules\Inventory\Models\Item;
-use Modules\Inventory\Models\ItemStock;
 use Modules\Inventory\Models\PurchaseInvoice;
 use Modules\Inventory\Models\Supplier;
 use Modules\Inventory\Models\Warehouse;
+use Modules\Inventory\Services\StockCardService;
 use Modules\Settings\Models\PrintTemplate;
 use Modules\Settings\Models\Setting;
 
@@ -27,6 +27,10 @@ use Modules\Settings\Models\Setting;
  */
 class ManagementReportsService
 {
+    public function __construct(
+        protected StockCardService $stockCard
+    ) {}
+
     /** Accounts receivable codes start with this prefix in the standard chart. */
     public const RECEIVABLE_PREFIX = '1104';
 
@@ -66,6 +70,7 @@ class ManagementReportsService
     protected function payablesAging(?int $entityId, Carbon $asOf): array
     {
         $invoices = PurchaseInvoice::query()
+            ->posted()
             ->with('supplier')
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
             ->whereDate('invoice_date', '<=', $asOf->toDateString())
@@ -304,62 +309,52 @@ class ManagementReportsService
         $toDate = $filters['to_date'] ?? now()->toDateString();
 
         $items = Item::query()
-            ->with(['translations', 'category.translations'])
+            ->with(['translations', 'category.translations', 'unit.translations'])
             ->when($itemId, fn ($q) => $q->where('id', $itemId))
             ->orderBy('code')
             ->get();
 
+        $scope = ['entity_id' => $entityId, 'cost_center_id' => null, 'item_id' => $itemId, 'warehouse_id' => $warehouseId, 'to_date' => $toDate];
+        $movements = $this->stockCard->movements($scope);
+        $recordedStock = $this->stockCard->recordedStock($scope);
         $rows = [];
         $movementRows = [];
         $totals = ['opening_qty' => 0.0, 'in_qty' => 0.0, 'out_qty' => 0.0, 'closing_qty' => 0.0, 'in_amount' => 0.0, 'difference' => 0.0];
 
         foreach ($items as $item) {
-            $base = DB::table('inventory_purchase_invoice_items as pii')
-                ->join('inventory_purchase_invoices as pi', 'pi.id', '=', 'pii.purchase_invoice_id')
-                ->whereNull('pi.deleted_at')
-                ->where('pii.item_id', $item->id)
-                ->when($entityId, fn ($q) => $q->where('pi.entity_id', $entityId))
-                ->when($warehouseId, fn ($q) => $q->where('pii.warehouse_id', $warehouseId));
+            $openingQty = $inQty = $outQty = $inAmount = $running = 0.0;
 
-            $openingQty = (float) (clone $base)->whereDate('pi.invoice_date', '<', $fromDate)->sum('pii.quantity');
+            foreach ($movements[$item->id] ?? [] as $movement) {
+                $quantity = $movement['quantity'];
+                $running += $quantity;
 
-            $periodQuery = (clone $base)->whereBetween('pi.invoice_date', [$fromDate, $toDate]);
-            $inQty = (float) (clone $periodQuery)->sum('pii.quantity');
-            $inAmount = (float) (clone $periodQuery)->sum('pii.line_total');
+                if ($movement['date'] < $fromDate) {
+                    $openingQty += $quantity;
+                    continue;
+                }
 
-            $movements = (clone $periodQuery)
-                ->join('inventory_suppliers as s', 's.id', '=', 'pi.supplier_id')
-                ->leftJoin('warehouses as w', 'w.id', '=', 'pii.warehouse_id')
-                ->orderBy('pi.invoice_date')
-                ->orderBy('pii.id')
-                ->selectRaw('pi.invoice_date, pi.invoice_number, s.name as supplier, pii.quantity, pii.unit_price, pii.line_total, w.id as warehouse_id')
-                ->get();
-
-            $running = $openingQty;
-            foreach ($movements as $movement) {
-                $running += (float) $movement->quantity;
+                $inQty += max($quantity, 0);
+                $outQty += max(-$quantity, 0);
+                $inAmount += $quantity > 0 ? $movement['amount'] : 0;
                 $movementRows[] = [
                     'item_code' => $item->code,
                     'item_name' => $item->name,
-                    'date' => Carbon::parse($movement->invoice_date)->format('Y-m-d'),
-                    'document' => $movement->invoice_number,
-                    'party' => $movement->supplier,
-                    'in_qty' => round((float) $movement->quantity, 4),
-                    'out_qty' => 0.0,
-                    'unit_price' => round((float) $movement->unit_price, 3),
-                    'amount' => round((float) $movement->line_total, 3),
+                    'date' => $movement['date'],
+                    'document' => $movement['document'],
+                    'url' => $movement['url'],
+                    'party' => $movement['party'],
+                    'in_qty' => round(max($quantity, 0), 4),
+                    'out_qty' => round(max(-$quantity, 0), 4),
+                    'unit_price' => $quantity ? round(abs($movement['amount'] / $quantity), 3) : 0.0,
+                    'amount' => round(abs($movement['amount']), 3),
                     'balance_qty' => round($running, 4),
                 ];
             }
 
-            // the system has no issue/sales documents yet, so the only outflow is zero
-            $outQty = 0.0;
             $closingQty = $openingQty + $inQty - $outQty;
 
-            $recorded = (float) ItemStock::query()
-                ->where('item_id', $item->id)
-                ->when($warehouseId, fn ($q) => $q->where('warehouse_id', $warehouseId))
-                ->sum('quantity');
+            // A fixed asset goes to the asset register, not to the stock.
+            $recorded = $item->is_fixed_asset ? null : ($recordedStock[$item->id] ?? 0.0);
 
             $rows[] = [
                 'item' => $item,
@@ -372,8 +367,8 @@ class ManagementReportsService
                 'closing_qty' => round($closingQty, 4),
                 'in_amount' => round($inAmount, 3),
                 'average_price' => $inQty > 0 ? round($inAmount / $inQty, 4) : 0.0,
-                'recorded_qty' => round($recorded, 4),
-                'difference' => round($recorded - $closingQty, 4),
+                'recorded_qty' => $recorded === null ? null : round($recorded, 4),
+                'difference' => $recorded === null ? null : round($recorded - $closingQty, 4),
             ];
 
             $totals['opening_qty'] += $openingQty;
@@ -381,7 +376,7 @@ class ManagementReportsService
             $totals['out_qty'] += $outQty;
             $totals['closing_qty'] += $closingQty;
             $totals['in_amount'] += $inAmount;
-            $totals['difference'] += $recorded - $closingQty;
+            $totals['difference'] += $recorded === null ? 0 : $recorded - $closingQty;
         }
 
         return [
@@ -545,6 +540,7 @@ class ManagementReportsService
     protected function overdueSnapshot(?int $entityId, Carbon $asOf): array
     {
         $invoices = PurchaseInvoice::query()
+            ->posted()
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
             ->whereDate('invoice_date', '<=', $asOf->toDateString())
             ->get();

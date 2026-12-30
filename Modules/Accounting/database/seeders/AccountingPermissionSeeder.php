@@ -124,6 +124,22 @@ class AccountingPermissionSeeder extends Seeder
                 'accounting.journal-entries.reverse' => 'عكس قيد اليومية المرحّل (Reverse Entry)',
             ],
 
+            // سندات القبض
+            'accounting_receipt_vouchers' => [
+                'accounting.receipt-vouchers.view'    => 'عرض وطباعة سندات القبض',
+                'accounting.receipt-vouchers.create'  => 'إضافة سند قبض وتعديل المسودة وحذفها',
+                'accounting.receipt-vouchers.post'    => 'اعتماد وترحيل سند قبض',
+                'accounting.receipt-vouchers.reverse' => 'إلغاء سند قبض مرحّل (قيد عكسي)',
+            ],
+
+            // سندات الصرف
+            'accounting_payment_vouchers' => [
+                'accounting.payment-vouchers.view'    => 'عرض وطباعة سندات الصرف',
+                'accounting.payment-vouchers.create'  => 'إضافة سند صرف وتعديل المسودة وحذفها',
+                'accounting.payment-vouchers.post'    => 'اعتماد وترحيل سند صرف',
+                'accounting.payment-vouchers.reverse' => 'إلغاء سند صرف مرحّل (قيد عكسي)',
+            ],
+
             // 10. الأرصدة الافتتاحية
             'accounting_opening_balances' => [
                 'accounting.opening-balances.view'   => 'عرض شاشة الأرصدة الافتتاحية',
@@ -173,6 +189,11 @@ class AccountingPermissionSeeder extends Seeder
                 'accounting.reports.item-card'                   => 'تقرير كارت الصنف وحركة المخزون',
                 'accounting.reports.manager-dashboard'           => 'لوحة المدير التنفيذية',
                 'accounting.reports.cost-center'                 => 'تقرير أداء وربحية مراكز التكلفة',
+                'accounting.reports.registration-forms'          => 'تقرير استمارات التسجيل',
+                'accounting.reports.registration-performance'    => 'تقرير الأداء العام للتسجيل',
+                'accounting.reports.registration-performance.targets' => 'تعديل مستهدف التسجيل',
+                'accounting.reports.students-withdrawn'          => 'تقرير الطلاب المنسحبين',
+                'accounting.reports.students-withdrawn.review'   => 'اعتماد أو رفض طلبات الانسحاب ماليًا',
                 'accounting.reports.export'                      => 'تصدير التقارير المالية Excel',
                 'accounting.reports.print'                       => 'طباعة التقارير المالية PDF',
             ],
@@ -223,7 +244,7 @@ class AccountingPermissionSeeder extends Seeder
             'name' => 'محاسب',
             'guard_name' => $guardName,
         ]);
-        $accountantRole->syncPermissions($allPermissionNames);
+        $accountantRole->givePermissionTo($allPermissionNames);
 
         // Clear permission cache
         app(PermissionRegistrar::class)->forgetCachedPermissions();

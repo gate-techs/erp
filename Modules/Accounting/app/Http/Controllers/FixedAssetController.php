@@ -360,6 +360,21 @@ class FixedAssetController extends Controller
             ->with('success', __('Fixed asset updated successfully.'));
     }
 
+    public function activate(FixedAsset $fixedAsset): RedirectResponse
+    {
+        try {
+            $this->service->activateAsset($fixedAsset, auth()->id());
+
+            return redirect()
+                ->route('accounting.fixed-assets.show', $fixedAsset->id)
+                ->with('success', __('The asset is active and its depreciation schedule is ready.'));
+        } catch (ValidationException $e) {
+            return redirect()
+                ->route('accounting.fixed-assets.show', $fixedAsset->id)
+                ->withErrors($e->errors());
+        }
+    }
+
     public function togglePause(FixedAsset $fixedAsset): RedirectResponse
     {
         try {

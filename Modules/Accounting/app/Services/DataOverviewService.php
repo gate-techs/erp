@@ -16,7 +16,7 @@ class DataOverviewService
         $rows = [];
 
         if ($this->has('accounting_fixed_assets')) {
-            $q = $this->q('accounting_fixed_assets');
+            $q = $this->q('accounting_fixed_assets')->where('status', '!=', 'draft');
             $rows[] = $this->row('الأصول', (clone $q)->count(), (clone $q)->where('status', 'active')->count(),
                 (clone $q)->sum('purchase_cost'),
                 (clone $q)->sum(DB::raw('purchase_cost - accumulated_depreciation')), 'صافي القيمة الدفترية');
@@ -29,12 +29,13 @@ class DataOverviewService
         }
 
         if ($this->has('inventory_purchase_invoices')) {
-            $q = $this->q('inventory_purchase_invoices');
+            $q = $this->q('inventory_purchase_invoices')->where('status', 'posted');
             $rows[] = $this->row('فواتير المشتريات', (clone $q)->count(), (clone $q)->whereNotNull('journal_entry_id')->count(),
                 (clone $q)->sum('total_amount'), (clone $q)->sum(DB::raw('total_amount - paid_amount')), 'غير مسدد');
 
             $items = DB::table('inventory_purchase_invoice_items as i')
-                ->join('inventory_purchase_invoices as p', 'p.id', '=', 'i.purchase_invoice_id');
+                ->join('inventory_purchase_invoices as p', 'p.id', '=', 'i.purchase_invoice_id')
+                ->where('p.status', 'posted');
             if (Schema::hasColumn('inventory_purchase_invoices', 'deleted_at')) {
                 $items->whereNull('p.deleted_at');
             }

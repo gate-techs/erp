@@ -54,11 +54,17 @@ class PostingRuleController extends Controller
             $pending = app(StudentBillingPostingService::class)->pendingCounts($selectedEntity->id);
         }
 
+        $incompleteRuleIds = collect($ruleGroups)
+            ->flatMap(fn (array $group) => $group['rules'])
+            ->filter(fn ($rule) => $this->service->isIncomplete($rule))
+            ->pluck('id');
+
         return view('accounting::posting-rules.index', compact(
             'entities',
             'selectedEntity',
             'ruleGroups',
             'suggestions',
+            'incompleteRuleIds',
             'accounts',
             'journals',
             'pending'

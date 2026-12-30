@@ -3,6 +3,8 @@
 namespace Modules\Inventory\Providers;
 
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
+use Modules\Accounting\Events\JournalEntryReversed;
+use Modules\Inventory\Listeners\UndoSalesInvoice;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -11,7 +13,9 @@ class EventServiceProvider extends ServiceProvider
      *
      * @var array<string, array<int, string>>
      */
-    protected $listen = [];
+    protected $listen = [
+        JournalEntryReversed::class => [UndoSalesInvoice::class . '@reversed'],
+    ];
 
     /**
      * Indicates if events should be discovered.

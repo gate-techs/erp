@@ -40,6 +40,7 @@ class NewReportsService
 
         $assets = FixedAsset::query()
             ->with(['assetAccount.translations', 'accumulatedDepreciationAccount.translations', 'costCenter.translations', 'journal.translations'])
+            ->where('status', '!=', FixedAssetStatus::DRAFT->value)
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->orderBy('asset_code')
@@ -191,6 +192,7 @@ class NewReportsService
 
         $invoices = PurchaseInvoice::query()
             ->with(['supplier', 'journalEntry', 'warehouse.translations', 'costCenter.translations'])
+            ->posted()
             ->whereBetween('invoice_date', [$fromDate, $toDate])
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
             ->when($supplierId, fn ($q) => $q->where('supplier_id', $supplierId))
@@ -225,6 +227,7 @@ class NewReportsService
         // per supplier totals (all invoices of the period, regardless of the row filters)
         $supplierQuery = PurchaseInvoice::query()
             ->selectRaw('supplier_id, COUNT(*) as invoices_count, COALESCE(SUM(total_amount),0) as total, COALESCE(SUM(paid_amount),0) as paid')
+            ->posted()
             ->whereBetween('invoice_date', [$fromDate, $toDate])
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
             ->when($supplierId, fn ($q) => $q->where('supplier_id', $supplierId))

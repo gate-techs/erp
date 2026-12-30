@@ -80,7 +80,7 @@
 </div>
 
 <div class="alert alert-info small">
-    {{ __('There are no issue or sales documents in the system yet, so the "out" column is zero and any difference between the computed closing balance and the recorded stock is shown in its own column.') }}
+    {{ __('An item has a difference until its warehouse has an opening count: the purchases of the old system are here, but what was used of them is not.') }}
 </div>
 
 <div class="card mb-4">
@@ -112,8 +112,8 @@
                         <td class="text-end fw-semibold">{{ number_format($row['closing_qty'], 3) }}</td>
                         <td class="text-end">{{ number_format($row['in_amount'], 3) }}</td>
                         <td class="text-end">{{ number_format($row['average_price'], 3) }}</td>
-                        <td class="text-end">{{ number_format($row['recorded_qty'], 3) }}</td>
-                        <td class="text-end {{ abs($row['difference']) > 0.0001 ? 'text-danger fw-semibold' : '' }}">{{ number_format($row['difference'], 3) }}</td>
+                        <td class="text-end">{{ $row['recorded_qty'] === null ? '—' : number_format($row['recorded_qty'], 3) }}</td>
+                        <td class="text-end {{ abs((float) $row['difference']) > 0.0001 ? 'text-danger fw-semibold' : '' }}">{{ $row['difference'] === null ? '—' : number_format($row['difference'], 3) }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="10" class="text-center text-muted py-4">{{ __('No items match these filters.') }}</td></tr>
@@ -145,7 +145,7 @@
                     <th>{{ __('Item Code') }}</th>
                     <th>{{ __('Date') }}</th>
                     <th>{{ __('Document') }}</th>
-                    <th>{{ __('Supplier') }}</th>
+                    <th>{{ __('Details') }}</th>
                     <th class="text-end">{{ __('In') }}</th>
                     <th class="text-end">{{ __('Out') }}</th>
                     <th class="text-end">{{ __('Unit Price') }}</th>

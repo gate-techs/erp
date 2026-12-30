@@ -56,6 +56,9 @@ class StudentBillingPostingService
     /** fee_payments.payment_method of rows imported from the old system (already posted there). */
     public const IMPORTED_METHOD = 'Imported';
 
+    /** fee_payments.payment_method of what a receipt voucher paid (the voucher is its entry). */
+    public const VOUCHER_METHOD = 'Voucher';
+
     public function feePaymentReference(int $feePaymentId): string
     {
         return 'FEEPAY-' . $feePaymentId;
@@ -117,6 +120,11 @@ class StudentBillingPostingService
         if (strcasecmp((string) ($row->payment_method ?? ''), self::IMPORTED_METHOD) === 0) {
             return $this->result(self::TYPE_FEES, $feePaymentId, $reference, self::STATE_SKIPPED, 0.0, null, $row->student_id ?? null,
                 __('حركة سداد مستوردة من النظام القديم وقيدها موجود بالفعل، ولن تُرحّل.'));
+        }
+
+        if (strcasecmp((string) ($row->payment_method ?? ''), self::VOUCHER_METHOD) === 0) {
+            return $this->result(self::TYPE_FEES, $feePaymentId, $reference, self::STATE_SKIPPED, 0.0, null, $row->student_id ?? null,
+                __('حركة سداد مسجلة بسند قبض وقيدها موجود بالفعل، ولن تُرحّل.'));
         }
 
         if (!$this->isPaidRow($row)) {
@@ -640,7 +648,7 @@ class StudentBillingPostingService
                 ->where('fp.is_cancelled', 0)
                 ->where('fp.is_refunded', 0)
                 ->where('fp.amount', '>', 0)
-                ->where(fn ($q) => $q->whereNull('fp.payment_method')->orWhere('fp.payment_method', '!=', self::IMPORTED_METHOD))
+                ->where(fn ($q) => $q->whereNull('fp.payment_method')->orWhereNotIn('fp.payment_method', [self::IMPORTED_METHOD, self::VOUCHER_METHOD]))
                 ->orderBy('fp.payment_date')
                 ->orderBy('fp.id');
 

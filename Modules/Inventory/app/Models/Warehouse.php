@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Nursery\Models\NurseryBranch;
+use Modules\Accounting\Models\CostCenter;
 use Modules\Accounting\Models\Entity;
 
 class Warehouse extends Model implements TranslatableContract
@@ -27,6 +28,7 @@ class Warehouse extends Model implements TranslatableContract
     protected $fillable = [
         'entity_id',
         'branch_id',
+        'cost_center_id',
         'code',
         'type',
         'status',
@@ -36,6 +38,7 @@ class Warehouse extends Model implements TranslatableContract
     protected $casts = [
         'entity_id' => 'integer',
         'branch_id' => 'integer',
+        'cost_center_id' => 'integer',
         'created_by' => 'integer',
     ];
 
@@ -55,6 +58,13 @@ class Warehouse extends Model implements TranslatableContract
     public function entity(): BelongsTo
     {
         return $this->belongsTo(Entity::class, 'entity_id');
+    }
+
+    //------------------------------------------
+    /** Whose stock it holds: the entries of the stock documents carry it. */
+    public function costCenter(): BelongsTo
+    {
+        return $this->belongsTo(CostCenter::class, 'cost_center_id');
     }
 
     //------------------------------------------

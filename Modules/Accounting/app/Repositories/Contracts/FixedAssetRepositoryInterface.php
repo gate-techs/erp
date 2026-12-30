@@ -15,6 +15,9 @@ interface FixedAssetRepositoryInterface
 
     public function findWithDetails(int $id): ?FixedAsset;
 
+    /** The asset, locked until the transaction ends. */
+    public function lock(int $id): FixedAsset;
+
     public function create(array $data): FixedAsset;
 
     public function update(FixedAsset $asset, array $data): FixedAsset;

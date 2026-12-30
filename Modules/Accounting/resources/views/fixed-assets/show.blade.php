@@ -39,6 +39,22 @@
             </a>
         @endcan
 
+        @if($fixedAsset->isDraft())
+            @can('accounting.fixed-assets.delete')
+                <form method="POST" action="{{ route('accounting.fixed-assets.destroy', $fixedAsset->id) }}" class="m-0" onsubmit="return confirm(@js(__('Delete this draft asset?')))">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="icon-base bx bx-trash me-1"></i> {{ __('Delete') }}</button>
+                </form>
+            @endcan
+            @can('accounting.fixed-assets.edit')
+                <form method="POST" action="{{ route('accounting.fixed-assets.activate', $fixedAsset->id) }}" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn btn-success btn-sm"><i class="icon-base bx bx-check-double me-1"></i> {{ __('Activate Asset') }}</button>
+                </form>
+            @endcan
+        @endif
+
         @if(in_array($fixedAsset->status->value, ['active', 'paused'], true))
             @can('accounting.fixed-assets.edit')
                 <form method="POST" action="{{ route('accounting.fixed-assets.toggle-pause', $fixedAsset->id) }}" class="m-0">
@@ -51,7 +67,7 @@
             @endcan
         @endif
 
-        @if($fixedAsset->status->value !== 'disposed')
+        @if(!in_array($fixedAsset->status->value, ['disposed', 'draft'], true))
             @can('accounting.fixed-assets.dispose')
                 <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#disposeAssetModal">
                     <i class="icon-base bx bx-x-circle me-1"></i>
@@ -82,6 +98,13 @@
             </ul>
         </div>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+@endif
+
+@if($fixedAsset->isDraft())
+    <div class="alert alert-warning d-flex align-items-center mb-4" role="alert">
+        <i class="icon-base bx bx-info-circle me-2 font-20"></i>
+        <div>{{ __('This asset is a draft. Review its useful life and accounts, then activate it to start its depreciation.') }}</div>
     </div>
 @endif
 
@@ -140,6 +163,26 @@
                 <small class="text-muted d-block">{{ __('Depreciation Expense Account') }}</small>
                 <div class="fw-semibold">{{ $accName($fixedAsset->depreciationExpenseAccount) }}</div>
             </div>
+            <div class="col-md-3">
+                <small class="text-muted d-block">{{ __('Asset Category') }}</small>
+                <div class="fw-semibold">{{ $fixedAsset->category?->name ?? '—' }}</div>
+            </div>
+            @if((float) $fixedAsset->quantity !== 1.0)
+                <div class="col-md-3">
+                    <small class="text-muted d-block">{{ __('Quantity') }}</small>
+                    <div class="fw-semibold">{{ (float) $fixedAsset->quantity }}</div>
+                </div>
+            @endif
+            @if($purchaseInvoice = $fixedAsset->purchaseInvoiceItem?->purchaseInvoice)
+                <div class="col-md-3">
+                    <small class="text-muted d-block">{{ __('Purchase Invoice') }}</small>
+                    @can('inventory.purchases.view')
+                        <a href="{{ route('inventory.purchases.show', $purchaseInvoice->id) }}" class="fw-semibold">{{ $purchaseInvoice->invoice_number }}</a>
+                    @else
+                        <div class="fw-semibold">{{ $purchaseInvoice->invoice_number }}</div>
+                    @endcan
+                </div>
+            @endif
             <div class="col-md-3">
                 <small class="text-muted d-block">{{ __('Purchase Date') }}</small>
                 <div class="fw-semibold">{{ $fixedAsset->purchase_date?->format('Y-m-d') }}</div>
@@ -237,7 +280,7 @@
 </div>
 
 <!-- Dispose / Sell Asset Modal -->
-@if($fixedAsset->status->value !== 'disposed')
+@if(!in_array($fixedAsset->status->value, ['disposed', 'draft'], true))
     @can('accounting.fixed-assets.dispose')
         <div class="modal fade" id="disposeAssetModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">

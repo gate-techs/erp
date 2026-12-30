@@ -202,7 +202,7 @@ class ManagementReportsController extends Controller
             [__('Item Code'), 'item_code', 'text'],
             [__('Date'), 'date'],
             [__('Document'), 'document'],
-            [__('Supplier'), 'party'],
+            [__('Details'), 'party'],
             [__('In'), 'in_qty'],
             [__('Out'), 'out_qty'],
             [__('Unit Price'), 'unit_price'],

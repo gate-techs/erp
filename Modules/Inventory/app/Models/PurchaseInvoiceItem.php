@@ -4,7 +4,9 @@ namespace Modules\Inventory\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\Accounting\Models\Account;
+use Modules\Accounting\Models\FixedAsset;
 
 class PurchaseInvoiceItem extends Model
 {
@@ -44,6 +46,12 @@ class PurchaseInvoiceItem extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class, 'warehouse_id');
+    }
+
+    /** The assets this line created when the invoice was posted. */
+    public function fixedAssets(): HasMany
+    {
+        return $this->hasMany(FixedAsset::class, 'purchase_invoice_item_id');
     }
 
     public function expenseAccount(): BelongsTo

@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,16 +18,22 @@ class PurchaseInvoice extends Model
 
     protected $table = 'inventory_purchase_invoices';
 
+    /** Saved only: no entry, no stock and no assets yet, and it can still be changed or deleted. */
+    public const STATUS_DRAFT = 'draft';
+    public const STATUS_POSTED = 'posted';
+
     protected $fillable = [
         'entity_id',
         'supplier_id',
         'warehouse_id',
         'cost_center_id',
         'invoice_number',
+        'status',
         'supplier_invoice_number',
         'invoice_date',
         'due_date',
         'payment_type',
+        'credit_account_id',
         'subtotal',
         'discount_amount',
         'total_amount',
@@ -45,6 +52,7 @@ class PurchaseInvoice extends Model
         'warehouse_id' => 'integer',
         'cost_center_id' => 'integer',
         'invoice_date' => 'date',
+        'credit_account_id' => 'integer',
         'due_date' => 'date',
         'subtotal' => 'decimal:4',
         'discount_amount' => 'decimal:4',
@@ -94,6 +102,16 @@ class PurchaseInvoice extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(PurchasePayment::class, 'purchase_invoice_id')->latest('payment_date')->latest('id');
+    }
+
+    public function scopePosted(Builder $query): Builder
+    {
+        return $query->where($this->qualifyColumn('status'), self::STATUS_POSTED);
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->status === self::STATUS_DRAFT;
     }
 
     public function getRemainingAmountAttribute(): float

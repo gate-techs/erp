@@ -12,6 +12,7 @@ enum JournalEntryType: string
     case CLOSING = 'closing';
     case REVERSAL = 'reversal';
     case OPENING = 'opening';
+    case STOCK = 'stock';
 
     //--------------------------------------------------
     public function label(): string
@@ -25,6 +26,7 @@ enum JournalEntryType: string
             self::CLOSING => __('Year-end Closing'),
             self::REVERSAL => __('Reversal Entry'),
             self::OPENING => __('Opening Entry'),
+            self::STOCK => __('Stock Entry'),
         };
     }
 

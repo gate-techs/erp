@@ -51,7 +51,7 @@ class RecurringEntryController extends Controller
 
             $rules = collect($this->postingRules->getRulesGroupedForEntity($selectedEntity->id))
                 ->flatMap(fn ($group) => $group['rules'])
-                ->filter(fn ($rule) => !$this->postingRules->isIncomplete($rule));
+                ->filter(fn ($rule) => $rule->debit_account_id && $rule->credit_account_id && $rule->journal_id);
 
             if ($request->filled('edit')) {
                 $editing = RecurringEntry::where('entity_id', $selectedEntity->id)->find((int) $request->get('edit'));

@@ -69,6 +69,7 @@
                     <option value="">{{ __('All Statuses') }}</option>
                     <option value="pending">{{ __('Pending') }}</option>
                     <option value="completed">{{ __('Completed') }}</option>
+                    <option value="rejected">{{ __('Rejected') }}</option>
                 </select>
             </div>
 

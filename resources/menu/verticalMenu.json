@@ -19,7 +19,10 @@
                 "accounting.payment-matchings",
                 "accounting.prepaid-expenses",
                 "accounting.payrolls.index",
-                "accounting.accounts.index"
+                "accounting.accounts.index",
+                "accounting.receipt-vouchers",
+                "accounting.payment-vouchers",
+                "inventory.sales"
             ],
             "submenu": [
                 {
@@ -28,6 +31,27 @@
                     "slug": "accounting.journal-entries.index",
                     "url": "/accounting/journal-entries",
                     "permission": "accounting.journal-entries.view"
+                },
+                {
+                    "name": "Receipt Vouchers",
+                    "icon": "menu-icon icon-base bx bx-import",
+                    "slug": "accounting.receipt-vouchers",
+                    "url": "/accounting/receipt-vouchers",
+                    "permission": "accounting.receipt-vouchers.view"
+                },
+                {
+                    "name": "Payment Vouchers",
+                    "icon": "menu-icon icon-base bx bx-export",
+                    "slug": "accounting.payment-vouchers",
+                    "url": "/accounting/payment-vouchers",
+                    "permission": "accounting.payment-vouchers.view"
+                },
+                {
+                    "name": "Sales Invoices",
+                    "icon": "menu-icon icon-base bx bx-receipt",
+                    "slug": "inventory.sales",
+                    "url": "/sales-invoices",
+                    "permission": "inventory.sales.view"
                 },
                 {
                     "name": "Dashboard",
@@ -93,7 +117,10 @@
                 "accounting.reports.students-trial-balance",
                 "accounting.reports.students-by-payment-method",
                 "accounting.reports.aging",
-                "accounting.reports.journal-book"
+                "accounting.reports.journal-book",
+                "accounting.reports.registration-forms",
+                "accounting.reports.registration-performance",
+                "accounting.reports.students-withdrawn"
             ],
             "submenu": [
                 {
@@ -255,6 +282,36 @@
                         "accounting.reports.view",
                         "accounting.reports.journal-book"
                     ]
+                },
+                {
+                    "name": "Registration Forms",
+                    "icon": "menu-icon icon-base bx bx-detail",
+                    "slug": "accounting.reports.registration-forms",
+                    "url": "/accounting/reports/registration-forms",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.registration-forms"
+                    ]
+                },
+                {
+                    "name": "Registration Performance",
+                    "icon": "menu-icon icon-base bx bx-line-chart",
+                    "slug": "accounting.reports.registration-performance",
+                    "url": "/accounting/reports/registration-performance",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.registration-performance"
+                    ]
+                },
+                {
+                    "name": "Withdrawn Students",
+                    "icon": "menu-icon icon-base bx bx-user-minus",
+                    "slug": "accounting.reports.students-withdrawn",
+                    "url": "/accounting/reports/students-withdrawn",
+                    "permission": [
+                        "accounting.reports.view",
+                        "accounting.reports.students-withdrawn"
+                    ]
                 }
             ]
         },
@@ -264,7 +321,8 @@
             "slug": [
                 "accounting.fixed-assets",
                 "accounting.reports.fixed-asset-register",
-                "accounting.reports.depreciation-schedule"
+                "accounting.reports.depreciation-schedule",
+                "accounting.fixed-assets.categories"
             ],
             "submenu": [
                 {
@@ -272,6 +330,13 @@
                     "icon": "menu-icon icon-base bx bx-buildings",
                     "slug": "accounting.fixed-assets",
                     "url": "/accounting/fixed-assets",
+                    "permission": "accounting.fixed-assets.view"
+                },
+                {
+                    "name": "Asset Categories",
+                    "icon": "menu-icon icon-base bx bx-category",
+                    "slug": "accounting.fixed-assets.categories",
+                    "url": "/accounting/fixed-assets/categories",
                     "permission": "accounting.fixed-assets.view"
                 },
                 {
@@ -657,7 +722,10 @@
                 "inventory.items.index",
                 "inventory.units.index",
                 "inventory.index",
-                "accounting.reports.item-card"
+                "accounting.reports.item-card",
+                "inventory.movements",
+                "inventory.counts",
+                "inventory.stock-settings"
             ],
             "submenu": [
                 {
@@ -694,6 +762,27 @@
                     "slug": "inventory.index",
                     "url": "/warehouses",
                     "permission": "inventory.warehouses.view"
+                },
+                {
+                    "name": "Issue and Transfer",
+                    "icon": "menu-icon icon-base bx bx-transfer",
+                    "slug": "inventory.movements",
+                    "url": "/stock-movements",
+                    "permission": "inventory.movements.view"
+                },
+                {
+                    "name": "Stock Counts",
+                    "icon": "menu-icon icon-base bx bx-list-check",
+                    "slug": "inventory.counts",
+                    "url": "/stock-counts",
+                    "permission": "inventory.counts.view"
+                },
+                {
+                    "name": "Inventory Settings",
+                    "icon": "menu-icon icon-base bx bx-cog",
+                    "slug": "inventory.stock-settings",
+                    "url": "/stock-settings",
+                    "permission": "inventory.stock-settings.view"
                 },
                 {
                     "name": "كارت الصنف وحركة المخزون",

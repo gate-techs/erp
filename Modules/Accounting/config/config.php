@@ -43,4 +43,40 @@ return [
         'investing_prefixes' => ['12'],
         'financing_prefixes' => ['3', '22', '23'],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Receipt and payment vouchers
+    |--------------------------------------------------------------------------
+    | journals: codes of the journals they are kept in. An entity without them uses its general journal.
+    | money_prefixes: codes of the accounts that hold money (custody, cards, platforms, banks, cash box).
+    | refund_accounts: codes of the accounts a refund to a student is charged to.
+    */
+    'vouchers' => [
+        'journals' => ['receipt' => 'RCV', 'payment' => 'DSB'],
+        'money_prefixes' => ['1101', '111111', '111112', '111114', '111115', '111116', '111117'],
+        'refund_accounts' => ['4111111002', '4111121002'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Registration forms report (by account code)
+    |--------------------------------------------------------------------------
+    | The accounts an entry of a registration form uses. A form paid before its
+    | academic year starts is kept in the advance accounts until its fees are posted.
+    */
+    'registration_forms' => [
+        'accounts' => [
+            'receivable' => ['1113111001'],
+            'registration' => ['4111121001'],
+            'tuition' => ['4111111001'],
+            'registration_discount' => ['5211361001'],
+            'tuition_discount' => ['5211361002'],
+            'registration_advance' => ['2114121001'],
+            'tuition_advance' => ['2114131001'],
+            'refunds' => ['4111111002', '4111121002'],
+            // Fees settled between the accounts of the students, without a receipt
+            'settlement' => ['900007'],
+        ],
+    ],
 ];

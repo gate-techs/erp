@@ -80,6 +80,16 @@
             <div class="col-12 col-sm-6"><label class="form-label fw-semibold">{{ __('Cost Price') }}</label><input type="number" name="cost_price" id="item_cost_price" class="form-control" min="0" step="0.0001" value="0" dir="ltr"></div>
             <div class="col-12 col-sm-6"><label class="form-label fw-semibold">{{ __('Selling Price') }}</label><input type="number" name="selling_price" id="item_selling_price" class="form-control" min="0" step="0.0001" value="0" dir="ltr"></div>
         </div>
+        <div class="border rounded p-3 mb-3">
+            <div class="form-check mb-2"><input type="hidden" name="is_fixed_asset" value="0"><input class="form-check-input" type="checkbox" name="is_fixed_asset" id="item_is_fixed_asset" value="1"><label class="form-check-label" for="item_is_fixed_asset">{{ __('Is Fixed Asset') }}</label></div>
+            <div id="itemAssetFields" class="d-none">
+            <div class="form-check mb-2"><input type="hidden" name="auto_create_asset" value="0"><input class="form-check-input" type="checkbox" name="auto_create_asset" id="item_auto_create_asset" value="1"><label class="form-check-label" for="item_auto_create_asset">{{ __('Auto Create Assets on Purchase') }}</label></div>
+            <div class="form-check mb-2"><input type="hidden" name="is_grouped_asset" value="0"><input class="form-check-input" type="checkbox" name="is_grouped_asset" id="item_is_grouped_asset" value="1"><label class="form-check-label" for="item_is_grouped_asset">{{ __('Create Grouped Asset') }}</label></div>
+            <small class="text-muted d-block mb-2">{{ __('A grouped asset is one asset for the whole quantity of the invoice line. Otherwise each unit becomes an asset.') }}</small>
+            <label class="form-label fw-semibold" for="item_asset_category_id">{{ __('Asset Category') }} <span class="text-danger">*</span></label>
+            <select name="asset_category_id" id="item_asset_category_id" class="form-select"><option value="">{{ __('Select Asset Category') }}</option>@foreach($assetCategories as $assetCategory)<option value="{{ $assetCategory->id }}">{{ $assetCategory->name }}</option>@endforeach</select>
+            </div>
+        </div>
         <div class="mb-4"><label class="form-label fw-semibold d-block">{{ __('Status') }}</label><div class="d-flex gap-3"><label class="form-check text-success fw-semibold"><input class="form-check-input" type="radio" name="status" value="active" checked>{{ __('Active') }}</label><label class="form-check text-danger fw-semibold"><input class="form-check-input" type="radio" name="status" value="inactive">{{ __('Inactive') }}</label></div></div>
         <div class="d-flex gap-2 justify-content-end"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">{{ __('Cancel') }}</button><button type="submit" class="btn btn-primary"><i class="icon-base bx bx-save me-1"></i>{{ __('Save') }}</button></div>
     </form></div>
@@ -109,8 +119,20 @@ document.addEventListener('DOMContentLoaded', function () {
         $('#itemFormTitle').text(@json(__('Add New Item')));
         $('input[name="status"][value="active"]').prop('checked', true);
         $('#item_cost_price, #item_selling_price').val(0);
+        syncAssetFields();
         resetImagePreview(null);
     }
+
+    // The asset options show only for a fixed asset
+    function syncAssetFields() {
+        const isAsset = $('#item_is_fixed_asset').prop('checked');
+        $('#itemAssetFields').toggleClass('d-none', !isAsset);
+        $('#item_asset_category_id').prop('required', isAsset);
+    }
+    $('#item_is_fixed_asset').on('change', function () {
+        if (this.checked) $('#item_auto_create_asset').prop('checked', true);
+        syncAssetFields();
+    });
 
     function resetImagePreview(src) {
         if (src) {
@@ -165,6 +187,9 @@ document.addEventListener('DOMContentLoaded', function () {
             $('#item_name_ar').val(ar.name || ''); $('#item_name_en').val(en.name || '');
             $('#item_description_ar').val(ar.description || ''); $('#item_description_en').val(en.description || '');
             $('#item_cost_price').val(item.cost_price); $('#item_selling_price').val(item.selling_price);
+            ['is_fixed_asset', 'auto_create_asset', 'is_grouped_asset'].forEach(field => $('#item_' + field).prop('checked', !!item[field]));
+            $('#item_asset_category_id').val(item.asset_category_id || '');
+            syncAssetFields();
             $(`input[name="status"][value="${item.status}"]`).prop('checked', true);
             if (item.image_path) { resetImagePreview('/storage/' + item.image_path); } else { resetImagePreview(null); }
             offcanvas.show();

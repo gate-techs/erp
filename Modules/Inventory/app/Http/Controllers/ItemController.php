@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Modules\Accounting\Services\AssetCategoryService;
 use Modules\Inventory\Http\Requests\StoreItemRequest;
 use Modules\Inventory\Http\Requests\UpdateItemRequest;
 use Modules\Inventory\Models\Item;
@@ -20,7 +21,8 @@ use Yajra\DataTables\Facades\DataTables;
 class ItemController extends Controller
 {
     public function __construct(
-        protected ItemService $service
+        protected ItemService $service,
+        protected AssetCategoryService $assetCategories
     ) {}
 
     //------------------------------------------
@@ -30,6 +32,7 @@ class ItemController extends Controller
 
         return view('inventory::items.index', [
             'categories' => ItemCategory::with('translations')->where('status', 'active')->latest('id')->get(),
+            'assetCategories' => $this->assetCategories->all(),
             'units'      => Unit::with('translations')->where('status', 'active')->latest('id')->get(),
             'warehouses' => Warehouse::with('translations')->where('status', 'active')->latest('id')->get(),
         ]);

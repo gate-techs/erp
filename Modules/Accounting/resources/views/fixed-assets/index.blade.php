@@ -25,6 +25,10 @@
     </div>
 
     <div class="d-flex align-items-center gap-2">
+        <a href="{{ route('accounting.fixed-assets.categories.index') }}" class="btn btn-outline-secondary">
+            <i class="icon-base bx bx-category me-1"></i>
+            <span>{{ __('Asset Categories') }}</span>
+        </a>
         @can('accounting.fixed-assets.create')
             <a href="{{ route('accounting.fixed-assets.create', ['entity_id' => $selectedEntity?->id]) }}"
                class="btn btn-primary d-flex align-items-center gap-2 shadow-sm">

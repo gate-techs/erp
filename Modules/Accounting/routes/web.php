@@ -129,12 +129,26 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
             ->name('create')->middleware('permission:accounting.fixed-assets.create');
         Route::post('/', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'store'])
             ->name('store')->middleware('permission:accounting.fixed-assets.create');
+        Route::get('/categories', [\Modules\Accounting\Http\Controllers\AssetCategoryController::class, 'index'])
+            ->name('categories.index')->middleware('permission:accounting.fixed-assets.view');
+        Route::get('/categories/create', [\Modules\Accounting\Http\Controllers\AssetCategoryController::class, 'create'])
+            ->name('categories.create')->middleware('permission:accounting.fixed-assets.create');
+        Route::post('/categories', [\Modules\Accounting\Http\Controllers\AssetCategoryController::class, 'store'])
+            ->name('categories.store')->middleware('permission:accounting.fixed-assets.create');
+        Route::get('/categories/{category}/edit', [\Modules\Accounting\Http\Controllers\AssetCategoryController::class, 'edit'])
+            ->whereNumber('category')->name('categories.edit')->middleware('permission:accounting.fixed-assets.edit');
+        Route::put('/categories/{category}', [\Modules\Accounting\Http\Controllers\AssetCategoryController::class, 'update'])
+            ->whereNumber('category')->name('categories.update')->middleware('permission:accounting.fixed-assets.edit');
+        Route::delete('/categories/{category}', [\Modules\Accounting\Http\Controllers\AssetCategoryController::class, 'destroy'])
+            ->whereNumber('category')->name('categories.destroy')->middleware('permission:accounting.fixed-assets.delete');
         Route::get('/{fixedAsset}', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'show'])
             ->whereNumber('fixedAsset')->name('show')->middleware('permission:accounting.fixed-assets.view');
         Route::get('/{fixedAsset}/edit', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'edit'])
             ->whereNumber('fixedAsset')->name('edit')->middleware('permission:accounting.fixed-assets.edit');
         Route::put('/{fixedAsset}', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'update'])
             ->whereNumber('fixedAsset')->name('update')->middleware('permission:accounting.fixed-assets.edit');
+        Route::post('/{fixedAsset}/activate', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'activate'])
+            ->whereNumber('fixedAsset')->name('activate')->middleware('permission:accounting.fixed-assets.edit');
         Route::post('/{fixedAsset}/toggle-pause', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'togglePause'])
             ->whereNumber('fixedAsset')->name('toggle-pause')->middleware('permission:accounting.fixed-assets.edit');
         Route::post('/{fixedAsset}/dispose', [\Modules\Accounting\Http\Controllers\FixedAssetController::class, 'dispose'])
@@ -201,6 +215,29 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
     });
     Route::delete('cash-accounts/{cash_account}', [\Modules\Accounting\Http\Controllers\CashAccountController::class, 'destroy'])->name('cash-accounts.destroy')->middleware('permission:accounting.cash-accounts.delete');
     Route::post('cash-accounts/{id}/toggle-status', [\Modules\Accounting\Http\Controllers\CashAccountController::class, 'toggleStatus'])->name('cash-accounts.toggle-status')->middleware('permission:accounting.cash-accounts.toggle-status');
+
+    // Receipt and payment vouchers (سندات القبض والصرف)
+    foreach (['receipt' => \Modules\Accounting\Http\Controllers\ReceiptVoucherController::class, 'payment' => \Modules\Accounting\Http\Controllers\PaymentVoucherController::class] as $voucher => $controller) {
+        Route::controller($controller)->prefix("{$voucher}-vouchers")->as("{$voucher}-vouchers.")->group(function () use ($voucher) {
+            $can = fn (string $action) => "permission:accounting.{$voucher}-vouchers.{$action}";
+
+            Route::get('/', 'index')->name('index')->middleware([$can('view'), \Modules\Accounting\Http\Middleware\DefaultToOpenFiscalYear::class]);
+            Route::get('create', 'create')->name('create')->middleware($can('create'));
+            Route::get('party', 'party')->name('party')->middleware($can('create'));
+            Route::get('students', 'students')->name('students')->middleware($can('create'));
+            if ($voucher === 'receipt') {
+                Route::get('sales-invoices', 'salesInvoices')->name('sales-invoices')->middleware($can('create'));
+            }
+            Route::post('/', 'store')->name('store')->middleware($can('create'));
+            Route::get('{id}', 'show')->whereNumber('id')->name('show')->middleware($can('view'));
+            Route::get('{id}/print', 'print')->whereNumber('id')->name('print')->middleware($can('view'));
+            Route::get('{id}/edit', 'edit')->whereNumber('id')->name('edit')->middleware($can('create'));
+            Route::put('{id}', 'update')->whereNumber('id')->name('update')->middleware($can('create'));
+            Route::delete('{id}', 'destroy')->whereNumber('id')->name('destroy')->middleware($can('create'));
+            Route::post('{id}/post', 'post')->whereNumber('id')->name('post')->middleware($can('post'));
+            Route::post('{id}/reverse', 'reverse')->whereNumber('id')->name('reverse')->middleware($can('reverse'));
+        });
+    }
 
     // Journal Entries (القيود اليومية)
     Route::middleware('permission:accounting.journal-entries.view')->group(function () {
@@ -389,6 +426,29 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
             Route::get($prefix . '/export', [\Modules\Accounting\Http\Controllers\StudentReportsController::class, $export])
                 ->name($prefix . '.export')->middleware('permission:accounting.reports.export');
         }
+
+        // Withdrawn students, and the approval of the withdrawal requests by finance
+        Route::controller(\Modules\Accounting\Http\Controllers\WithdrawnStudentsController::class)
+            ->prefix('students-withdrawn')->middleware('permission:accounting.reports.students-withdrawn')->group(function () {
+                Route::get('/', 'index')->name('students-withdrawn');
+                Route::get('print', 'print')->name('students-withdrawn.print')->middleware('permission:accounting.reports.print');
+                Route::get('export', 'export')->name('students-withdrawn.export')->middleware('permission:accounting.reports.export');
+                Route::post('{id}/approve', 'approve')->whereNumber('id')->name('students-withdrawn.approve')->middleware('permission:accounting.reports.students-withdrawn.review');
+                Route::post('{id}/reject', 'reject')->whereNumber('id')->name('students-withdrawn.reject')->middleware('permission:accounting.reports.students-withdrawn.review');
+            });
+
+        // Registration forms: fees, discounts, paid and remaining of each form
+        Route::controller(\Modules\Accounting\Http\Controllers\RegistrationFormsReportController::class)->group(function () {
+            Route::get('registration-forms', 'index')->name('registration-forms')->middleware('permission:accounting.reports.registration-forms');
+            Route::get('registration-forms/print', 'print')->name('registration-forms.print')->middleware(['permission:accounting.reports.registration-forms', 'permission:accounting.reports.print']);
+            Route::get('registration-forms/export', 'export')->name('registration-forms.export')->middleware(['permission:accounting.reports.registration-forms', 'permission:accounting.reports.export']);
+        });
+
+        // Registration performance: students of each branch against its target
+        Route::controller(\Modules\Accounting\Http\Controllers\RegistrationPerformanceController::class)->group(function () {
+            Route::get('registration-performance', 'index')->name('registration-performance')->middleware('permission:accounting.reports.registration-performance');
+            Route::put('registration-performance', 'saveTargets')->name('registration-performance.targets')->middleware('permission:accounting.reports.registration-performance.targets');
+        });
 
         // Management reports: aging, item card, manager dashboard (no tax anywhere)
         // تقارير إدارية: أعمار الديون، كارت الصنف وحركة المخزون، لوحة المدير

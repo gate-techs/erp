@@ -166,6 +166,58 @@ class FixedAssetService
         });
     }
 
+    /**
+     * Assets of one purchase invoice line. The entry of the invoice already recorded their cost, so they
+     * get no entry of their own, and they stay drafts without depreciation until activateAsset().
+     *
+     * @param array $data the fields the assets share, with the total cost in purchase_cost
+     */
+    public function createPurchasedDrafts(array $data, int $count): void
+    {
+        $total = round((float) $data['purchase_cost'], 4);
+        $unitCost = round($total / $count, 3);
+
+        for ($i = 1; $i <= $count; $i++) {
+            $this->repository->create([
+                ...$data,
+                'asset_code' => $this->generateNextCode((int) $data['entity_id']),
+                'acquisition_type' => 'purchase',
+                // The last asset takes the rounding difference, so together they equal the invoice line
+                'purchase_cost' => $i === $count ? round($total - $unitCost * ($count - 1), 4) : $unitCost,
+                'execution_mode' => RecognitionExecutionMode::DRAFT->value,
+                'status' => FixedAssetStatus::DRAFT->value,
+            ]);
+        }
+    }
+
+    /** The accountant reviewed the draft: from now on it depreciates. */
+    public function activateAsset(FixedAsset $asset, ?int $userId = null): FixedAsset
+    {
+        return DB::transaction(function () use ($asset, $userId) {
+            $asset = $this->repository->lock($asset->id);
+
+            if (!$asset->isDraft()) {
+                throw ValidationException::withMessages([
+                    'status' => [__('Only a draft asset can be activated.')],
+                ]);
+            }
+
+            if ((float) $asset->salvage_value > 0 && (float) $asset->salvage_value >= (float) $asset->purchase_cost) {
+                throw ValidationException::withMessages([
+                    'salvage_value' => [__('Salvage value must be less than purchase cost.')],
+                ]);
+            }
+
+            $asset = $this->repository->update($asset, [
+                'status' => $asset->depreciable_amount > 0 ? FixedAssetStatus::ACTIVE->value : FixedAssetStatus::FULLY_DEPRECIATED->value,
+                'updated_by' => $userId ?? auth()->id(),
+            ]);
+            $this->buildSchedule($asset);
+
+            return $asset;
+        });
+    }
+
     public function buildSchedule(FixedAsset $asset): void
     {
         $months = max(1, (int) $asset->useful_life_months);
@@ -228,7 +280,8 @@ class FixedAssetService
 
             $rebuildSchedule = false;
             if (!$hasPostedDep && $asset->status->value !== 'disposed') {
-                $newCost = isset($data['purchase_cost']) ? round((float) $data['purchase_cost'], 4) : (float) $asset->purchase_cost;
+                // The cost of an asset from a purchase invoice is the one its entry recorded
+                $newCost = isset($data['purchase_cost']) && !$asset->purchase_invoice_item_id ? round((float) $data['purchase_cost'], 4) : (float) $asset->purchase_cost;
                 $newSalvage = isset($data['salvage_value']) ? round((float) $data['salvage_value'], 4) : (float) $asset->salvage_value;
                 $newOpening = isset($data['opening_accumulated_depreciation']) ? round((float) $data['opening_accumulated_depreciation'], 4) : (float) $asset->opening_accumulated_depreciation;
                 $newLife = isset($data['useful_life_months']) ? (int) $data['useful_life_months'] : (int) $asset->useful_life_months;
@@ -254,7 +307,8 @@ class FixedAssetService
                     'useful_life_months' => $newLife,
                 ]);
 
-                $rebuildSchedule = $financialChanged;
+                // A draft gets its schedule when it is activated
+                $rebuildSchedule = $financialChanged && !$asset->isDraft();
             }
 
             $asset->update($payload);
@@ -289,7 +343,8 @@ class FixedAssetService
 
     public function deleteAsset(FixedAsset $asset): bool
     {
-        if ($this->repository->hasLinkedJournalEntries($asset)) {
+        // The entry of a draft belongs to its purchase invoice
+        if (!$asset->isDraft() && $this->repository->hasLinkedJournalEntries($asset)) {
             throw ValidationException::withMessages([
                 'delete' => [__('Cannot delete an asset that already has linked journal entries. Dispose it instead.')],
             ]);
@@ -401,6 +456,12 @@ class FixedAssetService
         if ($asset->status === FixedAssetStatus::DISPOSED) {
             throw ValidationException::withMessages([
                 'status' => [__('This asset has already been disposed.')],
+            ]);
+        }
+
+        if ($asset->isDraft()) {
+            throw ValidationException::withMessages([
+                'status' => [__('Activate the asset before disposing of it.')],
             ]);
         }
 

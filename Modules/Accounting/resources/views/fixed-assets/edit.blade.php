@@ -98,8 +98,8 @@
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">{{ __('Execution Mode') }} <span class="text-danger">*</span></label>
                     <select name="execution_mode" class="form-select" required>
-                        <option value="draft" @selected(old('execution_mode', $fixedAsset->execution_mode) === 'draft')>{{ __('Draft Entry (Manual Review)') }}</option>
-                        <option value="auto_post" @selected(old('execution_mode', $fixedAsset->execution_mode) === 'auto_post')>{{ __('Auto-Post Monthly') }}</option>
+                        <option value="draft" @selected(old('execution_mode', $fixedAsset->execution_mode->value) === 'draft')>{{ __('Draft Entry (Manual Review)') }}</option>
+                        <option value="auto_post" @selected(old('execution_mode', $fixedAsset->execution_mode->value) === 'auto_post')>{{ __('Auto-Post Monthly') }}</option>
                     </select>
                 </div>
 
@@ -132,7 +132,10 @@
 
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">{{ __('Purchase Cost') }}</label>
-                    <input type="number" step="0.001" min="0" name="purchase_cost" class="form-control" value="{{ old('purchase_cost', (float) $fixedAsset->purchase_cost) }}" {{ $financialLocked ? 'disabled' : 'required' }}>
+                    <input type="number" step="0.001" min="0" name="purchase_cost" class="form-control" value="{{ old('purchase_cost', (float) $fixedAsset->purchase_cost) }}" {{ $financialLocked ? 'disabled' : 'required' }} @readonly($fixedAsset->purchase_invoice_item_id)>
+                    @if($fixedAsset->purchase_invoice_item_id)
+                        <small class="text-muted">{{ __('The cost comes from the purchase invoice.') }}</small>
+                    @endif
                 </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">{{ __('Salvage Value') }}</label>

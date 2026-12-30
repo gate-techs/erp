@@ -56,8 +56,8 @@
                     <td class="num">{{ number_format($row['closing_qty'], 3) }}</td>
                     <td class="num">{{ number_format($row['in_amount'], 3) }}</td>
                     <td class="num">{{ number_format($row['average_price'], 3) }}</td>
-                    <td class="num">{{ number_format($row['recorded_qty'], 3) }}</td>
-                    <td class="num">{{ number_format($row['difference'], 3) }}</td>
+                    <td class="num">{{ $row['recorded_qty'] === null ? '—' : number_format($row['recorded_qty'], 3) }}</td>
+                    <td class="num">{{ $row['difference'] === null ? '—' : number_format($row['difference'], 3) }}</td>
                 </tr>
             @empty
                 <tr><td colspan="10" style="text-align:center;padding:8px;">{{ __('No items match these filters.') }}</td></tr>
@@ -77,7 +77,7 @@
             </tr>
         </tfoot>
     </table>
-    <p class="ic-note">{{ __('There are no issue or sales documents in the system yet, so the "out" column is zero and any difference between the computed closing balance and the recorded stock is shown in its own column.') }}</p>
+    <p class="ic-note">{{ __('An item has a difference until its warehouse has an opening count: the purchases of the old system are here, but what was used of them is not.') }}</p>
 
     <div class="ic-sec">{{ __('Movements') }} ({{ $filters['from_date'] }} - {{ $filters['to_date'] }})</div>
     <table class="ic-table">
@@ -86,7 +86,7 @@
                 <th style="width:64px;">{{ __('Item Code') }}</th>
                 <th style="width:56px;">{{ __('Date') }}</th>
                 <th style="width:80px;">{{ __('Document') }}</th>
-                <th>{{ __('Supplier') }}</th>
+                <th>{{ __('Details') }}</th>
                 <th style="width:44px;">{{ __('In') }}</th>
                 <th style="width:40px;">{{ __('Out') }}</th>
                 <th style="width:70px;">{{ __('Unit Price') }}</th>

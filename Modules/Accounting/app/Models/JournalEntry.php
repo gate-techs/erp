@@ -171,6 +171,11 @@ class JournalEntry extends Model
         return $this->isDraft() && $this->is_balanced && (float) $this->total_debit > 0 && $this->lines()->count() >= 2;
     }
 
+    public function isReversed(): bool
+    {
+        return $this->reversalEntry->isNotEmpty();
+    }
+
     public function canBeCancelled(): bool
     {
         return $this->isDraft();

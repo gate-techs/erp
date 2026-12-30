@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Modules\Accounting\Enums\FixedAssetStatus;
 use Modules\Accounting\Enums\RecognitionExecutionMode;
 use Modules\Accounting\Traits\AccountingAuditable;
+use Modules\Inventory\Models\PurchaseInvoiceItem;
 
 class FixedAsset extends Model
 {
@@ -22,7 +23,9 @@ class FixedAsset extends Model
         'entity_id',
         'asset_code',
         'name',
+        'asset_category_id',
         'serial_number',
+        'quantity',
         'cost_center_id',
         'asset_account_id',
         'accumulated_depreciation_account_id',
@@ -31,6 +34,7 @@ class FixedAsset extends Model
         'acquisition_type',
         'payment_account_id',
         'acquisition_journal_entry_id',
+        'purchase_invoice_item_id',
         'purchase_date',
         'depreciation_start_date',
         'purchase_cost',
@@ -51,6 +55,8 @@ class FixedAsset extends Model
 
     protected $casts = [
         'entity_id' => 'integer',
+        'asset_category_id' => 'integer',
+        'quantity' => 'decimal:3',
         'cost_center_id' => 'integer',
         'asset_account_id' => 'integer',
         'accumulated_depreciation_account_id' => 'integer',
@@ -58,6 +64,7 @@ class FixedAsset extends Model
         'journal_id' => 'integer',
         'payment_account_id' => 'integer',
         'acquisition_journal_entry_id' => 'integer',
+        'purchase_invoice_item_id' => 'integer',
         'purchase_date' => 'date',
         'depreciation_start_date' => 'date',
         'purchase_cost' => 'decimal:4',
@@ -81,6 +88,17 @@ class FixedAsset extends Model
     public function entity(): BelongsTo
     {
         return $this->belongsTo(Entity::class, 'entity_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(AssetCategory::class, 'asset_category_id');
+    }
+
+    /** The invoice line that created this asset. */
+    public function purchaseInvoiceItem(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseInvoiceItem::class, 'purchase_invoice_item_id');
     }
 
     public function costCenter(): BelongsTo
@@ -140,6 +158,11 @@ class FixedAsset extends Model
     public function scopeForEntity($query, int $entityId)
     {
         return $query->where('entity_id', $entityId);
+    }
+
+    public function isDraft(): bool
+    {
+        return $this->status === FixedAssetStatus::DRAFT;
     }
 
     public function getNetBookValueAttribute(): float

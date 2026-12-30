@@ -69,6 +69,22 @@ class InventoryServiceProvider extends ModuleServiceProvider
             \Modules\Inventory\Repositories\Contracts\PurchaseInvoiceRepositoryInterface::class,
             \Modules\Inventory\Repositories\PurchaseInvoiceRepository::class
         );
+        $this->app->bind(
+            \Modules\Inventory\Repositories\Contracts\StockRepositoryInterface::class,
+            \Modules\Inventory\Repositories\StockRepository::class
+        );
+        $this->app->bind(
+            \Modules\Inventory\Repositories\Contracts\StockDocumentRepositoryInterface::class,
+            \Modules\Inventory\Repositories\StockDocumentRepository::class
+        );
+        $this->app->bind(
+            \Modules\Inventory\Repositories\Contracts\InventorySettingRepositoryInterface::class,
+            \Modules\Inventory\Repositories\InventorySettingRepository::class
+        );
+        $this->app->bind(
+            \Modules\Inventory\Repositories\Contracts\SalesInvoiceRepositoryInterface::class,
+            \Modules\Inventory\Repositories\SalesInvoiceRepository::class
+        );
     }
 
     //------------------------------------------

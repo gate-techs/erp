@@ -41,21 +41,59 @@ class PostingRuleService
     public const RULE_PRODUCT_ORDER_COGS = 'product_order_cogs';
 
     //--------------------------------------------------
+    // Sales invoice rules
+    //--------------------------------------------------
+    public const RULE_SALES_INVOICE = 'sales_invoice';
+    public const RULE_SALES_INVOICE_COST = 'sales_invoice_cost';
+
+    //--------------------------------------------------
+    // Stock rules
+    //--------------------------------------------------
+    public const RULE_STOCK_ISSUE = 'stock_issue';
+    public const RULE_STOCK_TRANSFER = 'stock_transfer';
+    public const RULE_STOCK_SHORTAGE = 'stock_shortage';
+    public const RULE_STOCK_SURPLUS = 'stock_surplus';
+    public const RULE_STOCK_OPENING = 'stock_opening';
+
+    //--------------------------------------------------
     // Year-end closing
     //--------------------------------------------------
     public const RULE_FISCAL_YEAR_CLOSING = 'fiscal_year_closing';
 
     public const MODULE_PURCHASES = 'purchases';
+    public const MODULE_SALES = 'sales';
+    public const MODULE_INVENTORY = 'inventory';
     public const MODULE_STUDENTS = 'students';
     public const MODULE_STORE = 'store';
     public const MODULE_CLOSING = 'closing';
 
     public const MODULE_LABELS = [
         self::MODULE_PURCHASES => 'المشتريات والموردون',
+        self::MODULE_SALES => 'المبيعات',
+        self::MODULE_INVENTORY => 'حركة المخزون والجرد',
         self::MODULE_STUDENTS => 'الطلاب والتحصيل',
         self::MODULE_STORE => 'المتجر',
         self::MODULE_CLOSING => 'الإقفال والسنة المالية',
     ];
+
+    /**
+     * Sides a stock rule cannot do without. The inventory side comes from the warehouse, so there
+     * it is optional; every other rule needs both sides.
+     */
+    protected const REQUIRED_SIDES = [
+        self::RULE_SALES_INVOICE_COST => ['debit'],
+        self::RULE_STOCK_ISSUE => ['debit'],
+        self::RULE_STOCK_TRANSFER => [],
+        self::RULE_STOCK_SHORTAGE => ['debit'],
+        self::RULE_STOCK_SURPLUS => ['credit'],
+        self::RULE_STOCK_OPENING => ['credit'],
+    ];
+
+    /** Journal proposed for the stock rules, by its code. */
+    protected const SUGGESTED_STOCK_JOURNAL = 'STK';
+
+    /** Journal proposed for the sales invoices, by its code. */
+    protected const SUGGESTED_SALES_JOURNAL = 'INV';
 
     /**
      * Chart codes proposed as a starting point for the new rules.
@@ -75,6 +113,13 @@ class PostingRuleService
         self::RULE_PACKAGE_SUBSCRIPTION => ['debit' => '11040101', 'credit' => '410301'],
         self::RULE_PRODUCT_ORDER_SALE => ['debit' => '11040101', 'credit' => '41020201'],
         self::RULE_PRODUCT_ORDER_COGS => ['debit' => null, 'credit' => '11080101'],
+        self::RULE_SALES_INVOICE => ['debit' => '1113111001', 'credit' => '4112111001'],
+        self::RULE_SALES_INVOICE_COST => ['debit' => '4112121001', 'credit' => null],
+        self::RULE_STOCK_ISSUE => ['debit' => '5211151005', 'credit' => null],
+        self::RULE_STOCK_TRANSFER => ['debit' => null, 'credit' => null],
+        self::RULE_STOCK_SHORTAGE => ['debit' => '1114151001', 'credit' => null],
+        self::RULE_STOCK_SURPLUS => ['debit' => null, 'credit' => '1114151001'],
+        self::RULE_STOCK_OPENING => ['debit' => null, 'credit' => '1114151001'],
     ];
 
     public function __construct(
@@ -143,8 +188,10 @@ class PostingRuleService
      * Return the rule that must drive a posting, or refuse with a message the
      * accountant can act on. This is the single gate every automatic posting
      * goes through, so no account code is ever hardcoded at the call site.
+     *
+     * @param string[] $sides the sides the operation takes from the rule
      */
-    public function requireRule(int $entityId, string $ruleKey): PostingRule
+    public function requireRule(int $entityId, string $ruleKey, array $sides = ['debit', 'credit']): PostingRule
     {
         $rule = $this->getRule($entityId, $ruleKey);
         $title = $rule?->title_ar ?: (self::ruleTitles()[$ruleKey] ?? $ruleKey);
@@ -158,10 +205,10 @@ class PostingRuleService
         }
 
         $missing = [];
-        if (!$rule->debit_account_id) {
+        if (in_array('debit', $sides, true) && !$rule->debit_account_id) {
             $missing[] = __('الحساب المدين');
         }
-        if (!$rule->credit_account_id) {
+        if (in_array('credit', $sides, true) && !$rule->credit_account_id) {
             $missing[] = __('الحساب الدائن');
         }
         if (!$rule->journal_id) {
@@ -211,7 +258,9 @@ class PostingRuleService
 
     public function isIncomplete(PostingRule $rule): bool
     {
-        return !$rule->debit_account_id || !$rule->credit_account_id || !$rule->journal_id;
+        $sides = self::REQUIRED_SIDES[$rule->rule_key] ?? ['debit', 'credit'];
+
+        return !$rule->journal_id || array_filter($sides, fn (string $side) => !$rule->{"{$side}_account_id"}) !== [];
     }
 
     /**
@@ -245,18 +294,55 @@ class PostingRuleService
                 JournalType::SALE->value,
                 JournalType::GENERAL->value,
             ])
+            ->orderBy('id')
             ->first();
+
+        $stockJournalId = Journal::where('entity_id', $entityId)
+            ->where('is_active', true)
+            ->where('type', JournalType::GENERAL->value)
+            ->orderByRaw('CASE WHEN code = ? THEN 0 ELSE 1 END', [self::SUGGESTED_STOCK_JOURNAL])
+            ->orderBy('id')
+            ->value('id');
+
+        $salesJournalId = Journal::where('entity_id', $entityId)
+            ->where('is_active', true)
+            ->where('type', JournalType::SALE->value)
+            ->orderByRaw('CASE WHEN code = ? THEN 0 ELSE 1 END', [self::SUGGESTED_SALES_JOURNAL])
+            ->value('id') ?? $journal?->id;
 
         $suggestions = [];
         foreach (self::SUGGESTED_CODES as $ruleKey => $map) {
             $suggestions[$ruleKey] = [
                 'debit' => $map['debit'] ? ($accounts[$map['debit']] ?? null) : null,
                 'credit' => $map['credit'] ? ($accounts[$map['credit']] ?? null) : null,
-                'journal' => $journal?->id,
+                'journal' => match (true) {
+                    in_array($ruleKey, [self::RULE_SALES_INVOICE, self::RULE_SALES_INVOICE_COST], true) => $salesJournalId,
+                    isset(self::REQUIRED_SIDES[$ruleKey]) => $stockJournalId,
+                    default => $journal?->id,
+                },
             ];
         }
 
         return $suggestions;
+    }
+
+    /**
+     * Gives rules the suggested accounts and journal where they have none. What the accountant chose stays.
+     *
+     * @param string[] $ruleKeys
+     */
+    public function fillEmptySides(int $entityId, array $ruleKeys): void
+    {
+        $suggestions = $this->suggestedRouting($entityId);
+
+        foreach ($ruleKeys as $ruleKey) {
+            $rule = $this->getRule($entityId, $ruleKey);
+            $this->repository->updateRule($rule, [
+                'debit_account_id' => $rule->debit_account_id ?? $suggestions[$ruleKey]['debit'],
+                'credit_account_id' => $rule->credit_account_id ?? $suggestions[$ruleKey]['credit'],
+                'journal_id' => $rule->journal_id ?? $suggestions[$ruleKey]['journal'],
+            ]);
+        }
     }
 
     public function bulkUpdate(int $entityId, array $rulesPayload, ?int $userId = null): void
@@ -320,6 +406,13 @@ class PostingRuleService
             self::RULE_PACKAGE_SUBSCRIPTION => 'اشتراك باقة',
             self::RULE_PRODUCT_ORDER_SALE => 'طلب شراء منتج - إيراد',
             self::RULE_PRODUCT_ORDER_COGS => 'طلب شراء منتج - تكلفة المبيعات',
+            self::RULE_SALES_INVOICE => 'فاتورة مبيعات',
+            self::RULE_SALES_INVOICE_COST => 'تكلفة المبيعات',
+            self::RULE_STOCK_ISSUE => 'صرف مخزون',
+            self::RULE_STOCK_TRANSFER => 'تحويل بين المخازن',
+            self::RULE_STOCK_SHORTAGE => 'عجز الجرد',
+            self::RULE_STOCK_SURPLUS => 'زيادة الجرد',
+            self::RULE_STOCK_OPENING => 'جرد افتتاحي',
             self::RULE_FISCAL_YEAR_CLOSING => 'إقفال السنة المالية',
         ];
     }
@@ -566,6 +659,109 @@ class PostingRuleService
                 'auto_post' => true,
                 'is_active' => true,
                 'sort_order' => 11,
+            ],
+
+            //--------------------------------------------------
+            // Stock: the inventory account is the one of the warehouse. The rest starts empty,
+            // and posting is refused with a clear message until the accountant decides.
+            //--------------------------------------------------
+            [
+                'rule_key' => self::RULE_SALES_INVOICE,
+                'module' => self::MODULE_SALES,
+                'title_ar' => 'فاتورة مبيعات',
+                'title_en' => 'Sales Invoice',
+                'description_ar' => 'مدين حساب العملاء ودائن إيراد المبيعات. الدائن هنا يُستخدم لو السطر وتصنيف الصنف ليس لهم حساب إيراد.',
+                'description_en' => 'Debits the customers and credits the sales income. The credit account here is used when the line and the item category have none.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 18,
+            ],
+            [
+                'rule_key' => self::RULE_SALES_INVOICE_COST,
+                'module' => self::MODULE_SALES,
+                'title_ar' => 'تكلفة المبيعات',
+                'title_en' => 'Cost of Sales',
+                'description_ar' => 'مدين تكلفة البضاعة المباعة ودائن المخزون، في نفس قيد الفاتورة. المدين هنا يُستخدم لو تصنيف الصنف ليس له حساب تكلفة، والدائن لو المخزن ليس له حساب.',
+                'description_en' => 'Debits the cost of what was sold and credits the inventory, in the entry of the invoice. The debit account here is used when the item category has none; the credit account when the warehouse has none.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 19,
+            ],
+            [
+                'rule_key' => self::RULE_STOCK_ISSUE,
+                'module' => self::MODULE_INVENTORY,
+                'title_ar' => 'صرف مخزون',
+                'title_en' => 'Stock Issue',
+                'description_ar' => 'مدين مصروف الصرف ودائن المخزون. المدين هنا يُستخدم لو السطر وسبب الصرف وتصنيف الصنف ليس لهم حساب، والدائن لو المخزن ليس له حساب.',
+                'description_en' => 'Debits the expense and credits the inventory. The debit account here is used when the line, the issue reason and the item category have none; the credit account when the warehouse has none.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 20,
+            ],
+            [
+                'rule_key' => self::RULE_STOCK_TRANSFER,
+                'module' => self::MODULE_INVENTORY,
+                'title_ar' => 'تحويل بين المخازن',
+                'title_en' => 'Stock Transfer',
+                'description_ar' => 'مدين المخزن المستلم ودائن المخزن المرسل. الحسابات هنا تُستخدم فقط للمخزن الذي ليس له حساب.',
+                'description_en' => 'Debits the receiving warehouse and credits the sending one. The accounts here are used only for a warehouse that has none.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 21,
+            ],
+            [
+                'rule_key' => self::RULE_STOCK_SHORTAGE,
+                'module' => self::MODULE_INVENTORY,
+                'title_ar' => 'عجز الجرد',
+                'title_en' => 'Stock Count Shortage',
+                'description_ar' => 'مدين حساب عجز الجرد ودائن المخزون. الدائن هنا يُستخدم فقط للمخزن الذي ليس له حساب.',
+                'description_en' => 'Debits the shortage account and credits the inventory. The credit account here is used only for a warehouse that has none.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 22,
+            ],
+            [
+                'rule_key' => self::RULE_STOCK_SURPLUS,
+                'module' => self::MODULE_INVENTORY,
+                'title_ar' => 'زيادة الجرد',
+                'title_en' => 'Stock Count Surplus',
+                'description_ar' => 'مدين المخزون ودائن حساب زيادة الجرد. المدين هنا يُستخدم فقط للمخزن الذي ليس له حساب.',
+                'description_en' => 'Debits the inventory and credits the surplus account. The debit account here is used only for a warehouse that has none.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 23,
+            ],
+            [
+                'rule_key' => self::RULE_STOCK_OPENING,
+                'module' => self::MODULE_INVENTORY,
+                'title_ar' => 'جرد افتتاحي',
+                'title_en' => 'Opening Stock Count',
+                'description_ar' => 'مدين المخزون ودائن الحساب المقابل للرصيد الافتتاحي. تُستخدم فقط لو اخترت عمل قيد للجرد الافتتاحي.',
+                'description_en' => 'Debits the inventory and credits the counterpart of the opening stock. Used only when the opening count makes an entry.',
+                'debit_account_id' => null,
+                'credit_account_id' => null,
+                'journal_id' => null,
+                'auto_post' => true,
+                'is_active' => true,
+                'sort_order' => 24,
             ],
         ];
 

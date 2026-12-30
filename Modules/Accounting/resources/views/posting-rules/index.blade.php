@@ -192,7 +192,7 @@
             <div class="routing-section mb-4" data-module="{{ $module }}">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <h5 class="fw-bold mb-0 d-flex align-items-center gap-2">
-                        <i class="icon-base bx {{ $module === 'purchases' ? 'bx-shopping-bag text-success' : ($module === 'students' ? 'bx-graduation text-primary' : 'bx-store text-warning') }}"></i>
+                        <i class="icon-base bx {{ $module === 'purchases' ? 'bx-shopping-bag text-success' : ($module === 'students' ? 'bx-graduation text-primary' : ($module === 'inventory' ? 'bx-package text-info' : 'bx-store text-warning')) }}"></i>
                         <span>{{ __($group['title']) }}</span>
                         <span class="badge bg-label-secondary">{{ __(':count rules', ['count' => $group['rules']->count()]) }}</span>
                         @if($group['incomplete'] > 0)
@@ -207,7 +207,7 @@
                         $suggestedDebit = $suggestion['debit'] ? $accountById->get($suggestion['debit']) : null;
                         $suggestedCredit = $suggestion['credit'] ? $accountById->get($suggestion['credit']) : null;
                         $suggestedJournal = $suggestion['journal'] ? $journalById->get($suggestion['journal']) : null;
-                        $isIncomplete = !$rule->debit_account_id || !$rule->credit_account_id || !$rule->journal_id;
+                        $isIncomplete = $incompleteRuleIds->contains($rule->id);
                     @endphp
 
                     <div class="card shadow-sm border-0 mb-3 routing-rule"

@@ -61,6 +61,40 @@ class FiscalYearRepository implements FiscalYearRepositoryInterface
     }
 
     //===============================
+    public function openYears(?int $entityId = null): Collection
+    {
+        return FiscalYear::query()
+            ->open()
+            ->when($entityId, fn ($query) => $query->where('entity_id', $entityId))
+            ->orderBy('entity_id')
+            ->orderByDesc('start_date')
+            ->get();
+    }
+
+    //===============================
+    public function yearOfDate(string $date, ?int $entityId = null): ?FiscalYear
+    {
+        return FiscalYear::query()
+            ->when($entityId, fn ($query) => $query->where('entity_id', $entityId))
+            ->whereDate('start_date', '<=', $date)
+            ->whereDate('end_date', '>=', $date)
+            ->orderByDesc('start_date')
+            ->first();
+    }
+
+    //===============================
+    public function firstStartDate(?int $entityId = null): ?string
+    {
+        return FiscalYear::query()->when($entityId, fn ($query) => $query->where('entity_id', $entityId))->min('start_date');
+    }
+
+    //===============================
+    public function lastEndDate(?int $entityId = null): ?string
+    {
+        return FiscalYear::query()->when($entityId, fn ($query) => $query->where('entity_id', $entityId))->max('end_date');
+    }
+
+    //===============================
     public function create(array $data): FiscalYear
     {
         return FiscalYear::create($data);

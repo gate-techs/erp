@@ -13,6 +13,9 @@
         'unpaid' => ['bg-label-danger', __('Unpaid')],
     ];
     [$stClass, $stLabel] = $statusMap[$purchase->payment_status] ?? ['bg-label-secondary', $purchase->payment_status];
+    if ($purchase->isDraft()) {
+        [$stClass, $stLabel] = ['bg-label-dark', __('Draft')];
+    }
 @endphp
 
 <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
@@ -36,7 +39,22 @@
             <i class="icon-base bx bx-arrow-back me-1"></i> {{ __('Back') }}
         </a>
 
-        @if($purchase->remaining_amount > 0)
+        @if($purchase->isDraft())
+            @can('inventory.purchases.create')
+                <form method="POST" action="{{ route('inventory.purchases.destroy', $purchase->id) }}" class="m-0" onsubmit="return confirm(@js(__('Delete this draft invoice?')))">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger btn-sm"><i class="icon-base bx bx-trash me-1"></i> {{ __('Delete') }}</button>
+                </form>
+                <a href="{{ route('inventory.purchases.edit', $purchase->id) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="icon-base bx bx-edit-alt me-1"></i> {{ __('Edit') }}
+                </a>
+                <form method="POST" action="{{ route('inventory.purchases.post', $purchase->id) }}" class="m-0" onsubmit="return confirm(@js(__('Post this invoice? It cannot be changed or deleted after that.')))">
+                    @csrf
+                    <button type="submit" class="btn btn-success btn-sm"><i class="icon-base bx bx-check-double me-1"></i> {{ __('Post Invoice') }}</button>
+                </form>
+            @endcan
+        @elseif($purchase->remaining_amount > 0)
             @can('inventory.purchases.pay')
                 <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#registerPaymentModal">
                     <i class="icon-base bx bx-money me-1"></i> {{ __('Register Payment') }}
@@ -59,6 +77,13 @@
         <i class="icon-base bx bx-error-circle me-2 font-20"></i>
         <ul class="mb-0 ps-3">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
+
+@if($purchase->isDraft())
+    <div class="alert alert-warning d-flex align-items-center mb-4" role="alert">
+        <i class="icon-base bx bx-info-circle me-2 font-20"></i>
+        <div>{{ __('This invoice is a draft. Its journal entry, stock and assets are made when you post it.') }}</div>
     </div>
 @endif
 
@@ -165,6 +190,46 @@
     </div>
 </div>
 
+<!-- Assets created by the invoice -->
+@php $createdAssets = $purchase->items->flatMap->fixedAssets; @endphp
+@if($createdAssets->isNotEmpty())
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header border-bottom py-3">
+            <h6 class="card-title mb-0 fw-bold">{{ __('Assets of This Invoice') }} ({{ $createdAssets->count() }})</h6>
+        </div>
+        <div class="table-responsive" style="max-height: 360px;">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>{{ __('Asset Code') }}</th>
+                        <th>{{ __('Asset Name') }}</th>
+                        <th class="text-end">{{ __('Quantity') }}</th>
+                        <th class="text-end">{{ __('Purchase Cost') }} ({{ $currency }})</th>
+                        <th class="text-center">{{ __('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($createdAssets as $asset)
+                        <tr>
+                            <td>
+                                @can('accounting.fixed-assets.view')
+                                    <a href="{{ route('accounting.fixed-assets.show', $asset->id) }}" class="font-monospace">{{ $asset->asset_code }}</a>
+                                @else
+                                    <span class="font-monospace">{{ $asset->asset_code }}</span>
+                                @endcan
+                            </td>
+                            <td>{{ $asset->name }}</td>
+                            <td class="text-end">{{ (float) $asset->quantity }}</td>
+                            <td class="text-end">{{ number_format((float) $asset->purchase_cost, 3) }}</td>
+                            <td class="text-center"><span class="badge {{ $asset->status->badgeClass() }}">{{ $asset->status->label() }}</span></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+@endif
+
 <!-- Payments History -->
 @if($purchase->payments->isNotEmpty())
     <div class="card shadow-sm border-0">
@@ -207,7 +272,7 @@
 @endif
 
 <!-- Register Payment Modal -->
-@if($purchase->remaining_amount > 0)
+@if(!$purchase->isDraft() && $purchase->remaining_amount > 0)
     @can('inventory.purchases.pay')
         <div class="modal fade" id="registerPaymentModal" tabindex="-1" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">

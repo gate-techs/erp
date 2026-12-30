@@ -5,8 +5,11 @@ namespace Modules\Accounting\Services;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Accounting\Enums\JournalEntryStatus;
+use Modules\Accounting\Events\JournalEntryPosted;
+use Modules\Accounting\Events\JournalEntryReversed;
 use Modules\Accounting\Models\Account;
 use Modules\Accounting\Models\Journal;
 use Modules\Accounting\Models\JournalEntry;
@@ -148,7 +151,12 @@ class JournalEntryService
 
         $this->validateLockDates($entry->entity_id, $entry->entry_date->toDateString(), $userId);
 
-        $posted = $this->repository->post($id, $userId);
+        $posted = DB::transaction(function () use ($id, $userId) {
+            $posted = $this->repository->post($id, $userId);
+            event(new JournalEntryPosted($posted, $userId));
+
+            return $posted;
+        });
 
         $this->notifyEntry(__('ترحيل قيد يومية'), $posted);
 
@@ -187,7 +195,12 @@ class JournalEntryService
         $reversalDate = $reversalData['entry_date'] ?? now()->toDateString();
         $this->validateLockDates($entry->entity_id, $reversalDate, $userId);
 
-        $reversal = $this->repository->reverse($id, $reversalData, $userId);
+        $reversal = DB::transaction(function () use ($id, $reversalData, $userId, $entry) {
+            $reversal = $this->repository->reverse($id, $reversalData, $userId);
+            event(new JournalEntryReversed($entry, $userId));
+
+            return $reversal;
+        });
 
         $this->notifyEntry(__('عكس قيد يومية'), $reversal, [
             'القيد الأصلي' => $entry->entry_number,

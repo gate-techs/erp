@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Modules\Accounting\Models\AssetCategory;
 
 class Item extends Model implements TranslatableContract
 {
@@ -28,6 +29,10 @@ class Item extends Model implements TranslatableContract
         'cost_price',
         'selling_price',
         'status',
+        'is_fixed_asset',
+        'auto_create_asset',
+        'is_grouped_asset',
+        'asset_category_id',
         'created_by',
     ];
 
@@ -36,6 +41,10 @@ class Item extends Model implements TranslatableContract
         'unit_id'       => 'integer',
         'cost_price'    => 'decimal:4',
         'selling_price' => 'decimal:4',
+        'is_fixed_asset' => 'boolean',
+        'auto_create_asset' => 'boolean',
+        'is_grouped_asset' => 'boolean',
+        'asset_category_id' => 'integer',
         'created_by'    => 'integer',
     ];
 
@@ -49,6 +58,12 @@ class Item extends Model implements TranslatableContract
     public function category(): BelongsTo
     {
         return $this->belongsTo(ItemCategory::class, 'category_id');
+    }
+
+    //------------------------------------------
+    public function assetCategory(): BelongsTo
+    {
+        return $this->belongsTo(AssetCategory::class, 'asset_category_id');
     }
 
     //------------------------------------------

@@ -35,6 +35,7 @@ class AccountingServiceProvider extends ModuleServiceProvider
      * @var string[]
      */
     protected array $commands = [
+        \Modules\Accounting\Console\WithdrawApprovedStudentsCommand::class,
         \Modules\Accounting\Console\RecognizeDeferredRevenuesCommand::class,
         \Modules\Accounting\Console\DepreciateFixedAssetsCommand::class,
         \Modules\Accounting\Console\PostStudentBillingCommand::class,
@@ -59,6 +60,7 @@ class AccountingServiceProvider extends ModuleServiceProvider
      */
     protected function configureSchedules(Schedule $schedule): void
     {
+        $schedule->command('accounting:withdraw-approved-students')->dailyAt('00:05');
         $schedule->command('accounting:recognize-deferred-revenues')->dailyAt('01:00');
         $schedule->command('accounting:depreciate-fixed-assets')->dailyAt('01:30');
         $schedule->command('accounting:amortize-prepaid-expenses')->dailyAt('01:15')->withoutOverlapping();
@@ -126,6 +128,30 @@ class AccountingServiceProvider extends ModuleServiceProvider
         $this->app->bind(
             \Modules\Accounting\Repositories\Contracts\FixedAssetRepositoryInterface::class,
             \Modules\Accounting\Repositories\FixedAssetRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\AssetCategoryRepositoryInterface::class,
+            \Modules\Accounting\Repositories\AssetCategoryRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\VoucherRepositoryInterface::class,
+            \Modules\Accounting\Repositories\VoucherRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\VoucherFeeRepositoryInterface::class,
+            \Modules\Accounting\Repositories\VoucherFeeRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\RegistrationFormRepositoryInterface::class,
+            \Modules\Accounting\Repositories\RegistrationFormRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\RegistrationPerformanceRepositoryInterface::class,
+            \Modules\Accounting\Repositories\RegistrationPerformanceRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\WithdrawnStudentsRepositoryInterface::class,
+            \Modules\Accounting\Repositories\WithdrawnStudentsRepository::class
         );
         $this->app->bind(
             \Modules\Accounting\Repositories\Contracts\PostingRuleRepositoryInterface::class,

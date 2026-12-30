@@ -4,14 +4,15 @@ namespace Modules\Inventory\Services;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Modules\Accounting\Enums\JournalEntryType;
 use Modules\Accounting\Enums\JournalType;
 use Modules\Accounting\Models\Journal;
+use Modules\Accounting\Services\AssetCategoryService;
+use Modules\Accounting\Services\FixedAssetService;
 use Modules\Accounting\Services\JournalEntryService;
 use Modules\Accounting\Services\PostingRuleService;
-use Modules\Inventory\Models\Item;
-use Modules\Inventory\Models\ItemStock;
 use Modules\Inventory\Models\PurchaseInvoice;
 use Modules\Inventory\Models\PurchasePayment;
 use Modules\Inventory\Models\Supplier;
@@ -19,10 +20,15 @@ use Modules\Inventory\Repositories\Contracts\PurchaseInvoiceRepositoryInterface;
 
 class PurchaseInvoiceService
 {
+    private const MAX_ASSETS_PER_LINE = 500;
+
     public function __construct(
         protected PurchaseInvoiceRepositoryInterface $repository,
         protected PostingRuleService $postingRuleService,
-        protected JournalEntryService $journalEntryService
+        protected JournalEntryService $journalEntryService,
+        protected AssetCategoryService $assetCategories,
+        protected FixedAssetService $fixedAssets,
+        protected StockService $stock
     ) {}
 
     public function getDataTableQuery(array $filters = []): Builder
@@ -53,7 +59,14 @@ class PurchaseInvoiceService
         return $num;
     }
 
+    /** Saves the invoice and posts it in one step. */
     public function createInvoice(array $data, array $items, ?int $userId = null): PurchaseInvoice
+    {
+        return DB::transaction(fn () => $this->post($this->saveDraft(null, $data, $items, $userId), $userId));
+    }
+
+    /** Saves a new draft, or the changes of an existing one. Nothing reaches the books before post(). */
+    public function saveDraft(?PurchaseInvoice $invoice, array $data, array $items, ?int $userId = null): PurchaseInvoice
     {
         if (empty($items)) {
             throw ValidationException::withMessages([
@@ -61,25 +74,26 @@ class PurchaseInvoiceService
             ]);
         }
 
-        return DB::transaction(function () use ($data, $items, $userId) {
-            $entityId = (int) $data['entity_id'];
+        return DB::transaction(function () use ($invoice, $data, $items, $userId) {
+            $invoice = $invoice ? $this->lockDraft($invoice) : null;
+            $entityId = $invoice?->entity_id ?? (int) $data['entity_id'];
             $supplierId = !empty($data['supplier_id']) ? (int) $data['supplier_id'] : null;
-            $supplier = $supplierId ? Supplier::findOrFail($supplierId) : null;
-            $supplierName = $supplier?->name ?? __('Cash Supplier');
-            $partnerType = $supplier ? Supplier::class : null;
             $userId = $userId ?? auth()->id();
             $paymentType = $data['payment_type'] ?? 'credit';
-            if ($paymentType === 'credit' && !$supplier) {
+            if ($paymentType === 'credit' && !$supplierId) {
                 throw ValidationException::withMessages([
                     'supplier_id' => [__('Supplier is required for credit purchase invoices.')],
                 ]);
             }
             $defaultWarehouseId = !empty($data['warehouse_id']) ? (int) $data['warehouse_id'] : null;
+            // Fixed assets go to the asset register, not to a warehouse
+            $fixedAssetItemIds = $this->repository->fixedAssetItemIds(array_column($items, 'item_id'));
 
             $normalizedItems = [];
             $subtotal = 0.0;
 
             foreach ($items as $raw) {
+                $isFixedAsset = in_array((int) ($raw['item_id'] ?? 0), $fixedAssetItemIds, true);
                 $qty = round((float) ($raw['quantity'] ?? 0), 4);
                 $price = round((float) ($raw['unit_price'] ?? 0), 4);
                 if ($qty <= 0 || $price < 0) {
@@ -90,7 +104,7 @@ class PurchaseInvoiceService
 
                 $normalizedItems[] = [
                     'item_id' => !empty($raw['item_id']) ? (int) $raw['item_id'] : null,
-                    'warehouse_id' => !empty($raw['warehouse_id']) ? (int) $raw['warehouse_id'] : $defaultWarehouseId,
+                    'warehouse_id' => $isFixedAsset ? null : (!empty($raw['warehouse_id']) ? (int) $raw['warehouse_id'] : $defaultWarehouseId),
                     'expense_account_id' => !empty($raw['expense_account_id']) ? (int) $raw['expense_account_id'] : null,
                     'description' => $raw['description'] ?? null,
                     'quantity' => $qty,
@@ -100,7 +114,7 @@ class PurchaseInvoiceService
             }
 
             // Lines the user left without an account get the default (item → category → warehouse).
-            $defaults = $this->defaultLineAccounts(array_column($normalizedItems, 'item_id'), array_column($normalizedItems, 'warehouse_id'));
+            $defaults = $this->defaultLineAccounts($entityId, array_column($normalizedItems, 'item_id'), array_column($normalizedItems, 'warehouse_id'));
             foreach ($normalizedItems as &$line) {
                 $line['expense_account_id'] ??= $this->resolveLineAccount($line['item_id'], $line['warehouse_id'], $defaults);
             }
@@ -120,49 +134,69 @@ class PurchaseInvoiceService
             }
 
             $totalAmount = round($subtotal - $discount, 4);
-            $isCash = $paymentType === 'cash';
 
-            $invoice = $this->repository->create([
-                'entity_id' => $entityId,
+            $fields = [
                 'supplier_id' => $supplierId,
                 'warehouse_id' => $defaultWarehouseId,
                 'cost_center_id' => !empty($data['cost_center_id']) ? (int) $data['cost_center_id'] : null,
-                'invoice_number' => !empty($data['invoice_number']) ? $data['invoice_number'] : $this->generateNextNumber($entityId),
+                'invoice_number' => ($data['invoice_number'] ?? null) ?: ($invoice?->invoice_number ?? $this->generateNextNumber($entityId)),
                 'supplier_invoice_number' => $data['supplier_invoice_number'] ?? null,
                 'invoice_date' => $data['invoice_date'],
                 'due_date' => $data['due_date'] ?? null,
                 'payment_type' => $paymentType,
+                // Empty: the posting rule decides
+                'credit_account_id' => ($data['credit_account_id'] ?? null) ?: ($paymentType === 'cash' ? ($data['payment_account_id'] ?? null) : null),
                 'subtotal' => $subtotal,
                 'discount_amount' => $discount,
                 'total_amount' => $totalAmount,
-                'paid_amount' => $isCash ? $totalAmount : 0,
-                'payment_status' => $isCash ? 'paid' : 'unpaid',
                 'notes' => $data['notes'] ?? null,
-                'created_by' => $userId,
                 'updated_by' => $userId,
-            ]);
+            ];
+
+            if ($invoice) {
+                $invoice = $this->repository->update($invoice, $fields);
+                $this->repository->deleteItems($invoice);
+            } else {
+                $invoice = $this->repository->create([
+                    ...$fields,
+                    'entity_id' => $entityId,
+                    'status' => PurchaseInvoice::STATUS_DRAFT,
+                    'paid_amount' => 0,
+                    'payment_status' => 'unpaid',
+                    'created_by' => $userId,
+                ]);
+            }
 
             $this->repository->createItems($invoice, $normalizedItems);
 
-            // 1. Update Inventory Stock quantities for inventory items
-            foreach ($normalizedItems as $line) {
-                if ($line['item_id'] && $line['warehouse_id']) {
-                    $stock = ItemStock::firstOrCreate(
-                        [
-                            'item_id' => $line['item_id'],
-                            'warehouse_id' => $line['warehouse_id'],
-                        ],
-                        ['quantity' => 0]
-                    );
-                    $stock->increment('quantity', $line['quantity']);
+            return $invoice;
+        });
+    }
 
-                    if ($line['unit_price'] > 0) {
-                        Item::where('id', $line['item_id'])->update(['cost_price' => $line['unit_price']]);
-                    }
-                }
-            }
+    public function deleteDraft(PurchaseInvoice $invoice): void
+    {
+        DB::transaction(fn () => $this->repository->delete($this->lockDraft($invoice)));
+    }
 
-            // 2. Generate Accounting Journal Entry using Account Routing Settings
+    /** Posts a draft: its journal entry, the stock of its items and the assets of its fixed asset items. */
+    public function post(PurchaseInvoice $invoice, ?int $userId = null): PurchaseInvoice
+    {
+        return DB::transaction(function () use ($invoice, $userId) {
+            $this->lockDraft($invoice);
+            $invoice = $this->findWithDetails($invoice->id);
+
+            $userId = $userId ?? auth()->id();
+            $entityId = $invoice->entity_id;
+            $supplier = $invoice->supplier;
+            $supplierName = $supplier?->name ?? __('Cash Supplier');
+            $partnerType = $supplier ? Supplier::class : null;
+            $isCash = $invoice->payment_type === 'cash';
+            $subtotal = (float) $invoice->subtotal;
+            $discount = (float) $invoice->discount_amount;
+            $totalAmount = (float) $invoice->total_amount;
+            $lines = $invoice->items;
+
+            // 1. The posting rule: without it nothing is posted
             $ruleKey = $isCash
                 ? PostingRuleService::RULE_PURCHASE_CASH
                 : PostingRuleService::RULE_PURCHASE_CREDIT;
@@ -173,9 +207,9 @@ class PurchaseInvoiceService
                 : null;
 
             if (!$mainRule || !$mainRule->is_active || !$mainRule->debit_account_id || !$mainRule->credit_account_id) {
-                // Never save a purchase invoice that moves stock but leaves the books untouched.
+                // Never post a purchase invoice that moves stock but leaves the books untouched.
                 throw ValidationException::withMessages([
-                    'posting_rule' => __('The purchase posting rule is not configured or inactive. Set the inventory and supplier/cash accounts in Accounting Routing Settings before saving invoices.'),
+                    'posting_rule' => __('The purchase posting rule is not configured or inactive. Set the inventory and supplier/cash accounts in Accounting Routing Settings before posting invoices.'),
                 ]);
             }
 
@@ -185,6 +219,22 @@ class PurchaseInvoiceService
                 ]);
             }
 
+            // 2. The stock of the items, with its cost
+            $stockLines = $lines->filter(fn ($line) => $line->item_id && $line->warehouse_id && !$line->item?->is_fixed_asset);
+            $this->stock->receivePurchase($entityId, $invoice->invoice_date->toDateString(), $stockLines->map(fn ($line) => [
+                'line_id' => $line->id,
+                'item_id' => $line->item_id,
+                'warehouse_id' => $line->warehouse_id,
+                'cost_center_id' => $line->warehouse?->cost_center_id ?? $invoice->cost_center_id,
+                'account_id' => $line->expense_account_id ?: $mainRule->debit_account_id,
+                'quantity' => (float) $line->quantity,
+                'amount' => (float) $line->line_total,
+            ])->values()->all());
+            foreach ($stockLines->where('unit_price', '>', 0) as $line) {
+                $this->repository->updateItemCost($line->item_id, (float) $line->unit_price);
+            }
+
+            // 3. The journal entry
             {
                 $journal = $this->resolveJournal($entityId, $mainRule->journal_id, JournalType::PURCHASE);
 
@@ -196,11 +246,7 @@ class PurchaseInvoiceService
 
                 {
                     // Credit side: the account chosen on the invoice, else the posting rule.
-                    $creditAccountId = !empty($data['credit_account_id'])
-                        ? (int) $data['credit_account_id']
-                        : (($isCash && !empty($data['payment_account_id']))
-                            ? (int) $data['payment_account_id']
-                            : $mainRule->credit_account_id);
+                    $creditAccountId = $invoice->credit_account_id ?: $mainRule->credit_account_id;
 
                     $narration = __('Purchase Invoice :number — :supplier', [
                         'number' => $invoice->invoice_number,
@@ -212,9 +258,9 @@ class PurchaseInvoiceService
 
                     // Group debit amounts by account (inventory default vs direct expense lines)
                     $debitBuckets = [];
-                    foreach ($normalizedItems as $line) {
-                        $debitAccId = $line['expense_account_id'] ?: $mainRule->debit_account_id;
-                        $debitBuckets[$debitAccId] = round(($debitBuckets[$debitAccId] ?? 0) + $line['line_total'], 4);
+                    foreach ($lines as $line) {
+                        $debitAccId = $line->expense_account_id ?: $mainRule->debit_account_id;
+                        $debitBuckets[$debitAccId] = round(($debitBuckets[$debitAccId] ?? 0) + (float) $line->line_total, 4);
                     }
 
                     $entryLines = [];
@@ -291,7 +337,13 @@ class PurchaseInvoiceService
                         'post_immediately' => $mainRule->auto_post,
                     ], $entryLines, $userId);
 
-                    $updateData = ['journal_entry_id' => $mainEntry->id];
+                    $updateData = [
+                        'status' => PurchaseInvoice::STATUS_POSTED,
+                        'journal_entry_id' => $mainEntry->id,
+                        'paid_amount' => $isCash ? $totalAmount : 0,
+                        'payment_status' => $isCash ? 'paid' : 'unpaid',
+                        'updated_by' => $userId,
+                    ];
 
                     // Separate Discount Journal Entry for Credit Purchases
                     if ($useDiscountEntrySeparately) {
@@ -341,7 +393,10 @@ class PurchaseInvoiceService
                         $updateData['discount_journal_entry_id'] = $discEntry->id;
                     }
 
-                    $invoice = $this->repository->update($invoice, $updateData);
+                    $this->repository->update($invoice, $updateData);
+
+                    // 4. Assets of the fixed asset items, as drafts for the accountant to review
+                    $this->createAssets($invoice, $mainEntry->id, (int) $mainRule->debit_account_id, $userId);
                 }
             }
 
@@ -349,8 +404,77 @@ class PurchaseInvoiceService
         });
     }
 
+    private function lockDraft(PurchaseInvoice $invoice): PurchaseInvoice
+    {
+        $invoice = $this->repository->lock($invoice->id);
+
+        if (!$invoice->isDraft()) {
+            throw ValidationException::withMessages([
+                'status' => [__('This invoice is already posted, so it cannot be changed.')],
+            ]);
+        }
+
+        return $invoice;
+    }
+
+    /** One asset for each unit of the line, or one for the whole line when the item is a grouped asset. */
+    private function createAssets(PurchaseInvoice $invoice, int $entryId, int $defaultDebitAccountId, ?int $userId): void
+    {
+        $categoryAccounts = $this->assetCategories->accountsOf($invoice->entity_id);
+
+        foreach ($invoice->items as $line) {
+            $item = $line->item;
+            if (!$item?->is_fixed_asset || !$item->auto_create_asset) {
+                continue;
+            }
+
+            $name = $item->translate('ar')?->name ?? $item->translate('en')?->name ?? $item->code;
+            $accounts = $categoryAccounts->get($item->asset_category_id);
+            $quantity = (float) $line->quantity;
+            $count = $item->is_grouped_asset ? 1 : (int) $quantity;
+
+            $error = match (true) {
+                !$item->asset_category_id => __('The item :item has no asset category.', ['item' => $name]),
+                !$accounts => __('The asset category :category has no accounts in this entity.', ['category' => $item->assetCategory?->name]),
+                !$item->is_grouped_asset && $quantity !== (float) $count => __('The quantity of :item must be a whole number: each unit becomes an asset.', ['item' => $name]),
+                $count > self::MAX_ASSETS_PER_LINE => __('The line of :item would create more than :max assets. Make the item a grouped asset or split the line.', ['item' => $name, 'max' => self::MAX_ASSETS_PER_LINE]),
+                default => null,
+            };
+            if ($error) {
+                throw ValidationException::withMessages(['items' => [$error]]);
+            }
+
+            $this->fixedAssets->createPurchasedDrafts([
+                'entity_id' => $invoice->entity_id,
+                'name' => Str::limit($name, 188),
+                'asset_category_id' => $item->asset_category_id,
+                'quantity' => $item->is_grouped_asset ? $quantity : 1,
+                'cost_center_id' => $invoice->cost_center_id,
+                // The account the entry really debited, so the register always agrees with the ledger
+                'asset_account_id' => $line->expense_account_id ?: $defaultDebitAccountId,
+                'accumulated_depreciation_account_id' => $accounts->accumulated_depreciation_account_id,
+                'depreciation_expense_account_id' => $accounts->depreciation_expense_account_id,
+                'journal_id' => $accounts->journal_id,
+                'acquisition_journal_entry_id' => $entryId,
+                'purchase_invoice_item_id' => $line->id,
+                'purchase_date' => $invoice->invoice_date->toDateString(),
+                'depreciation_start_date' => $invoice->invoice_date->toDateString(),
+                'purchase_cost' => (float) $line->line_total,
+                'useful_life_months' => $accounts->category->useful_life_months,
+                'created_by' => $userId,
+                'updated_by' => $userId,
+            ], $count);
+        }
+    }
+
     public function registerPayment(PurchaseInvoice $invoice, array $data, ?int $userId = null): PurchasePayment
     {
+        if ($invoice->isDraft()) {
+            throw ValidationException::withMessages([
+                'amount' => [__('Post the invoice before you register a payment.')],
+            ]);
+        }
+
         $amount = round((float) $data['amount'], 4);
         $remaining = $invoice->remaining_amount;
 
@@ -433,63 +557,127 @@ class PurchaseInvoiceService
                 }
             }
 
-            $payment = $this->repository->createPayment([
-                'purchase_invoice_id' => $invoice->id,
-                'entity_id' => $invoice->entity_id,
-                'supplier_id' => $invoice->supplier_id,
+            return $this->savePayment($invoice, [
                 'payment_date' => $data['payment_date'],
                 'amount' => $amount,
                 'payment_account_id' => $paymentAccountId,
                 'journal_entry_id' => $journalEntryId,
                 'reference' => $data['reference'] ?? null,
                 'notes' => $data['notes'] ?? null,
-                'created_by' => $userId,
-            ]);
-
-            $newPaid = round((float) $invoice->paid_amount + $amount, 4);
-            $newStatus = ($newPaid >= (float) $invoice->total_amount - 0.0001) ? 'paid' : 'partial';
-
-            $this->repository->update($invoice, [
-                'paid_amount' => $newPaid,
-                'payment_status' => $newStatus,
-                'updated_by' => $userId,
-            ]);
-
-            return $payment;
+            ], $userId);
         });
     }
 
     /**
+     * A payment voucher paid this invoice. Its entry is already posted, so none is made here.
+     *
+     * @param array{payment_date: string, amount: float, payment_account_id: int, journal_entry_id: int, reference: ?string} $payment
+     */
+    public function recordVoucherPayment(int $entityId, int $supplierId, string $number, array $payment, ?int $userId): PurchasePayment
+    {
+        return DB::transaction(function () use ($entityId, $supplierId, $number, $payment, $userId) {
+            $invoice = $this->repository->lockByNumber($entityId, $supplierId, $number);
+
+            if (!$invoice || $payment['amount'] > $invoice->remaining_amount + 0.0001) {
+                throw ValidationException::withMessages([
+                    'lines' => [__('The amount for :document is more than what is left of it.', ['document' => $number])],
+                ]);
+            }
+
+            return $this->savePayment($invoice, $payment, $userId);
+        });
+    }
+
+    /** The entry of these payments was reversed, so the invoices are due again. */
+    public function removePaymentsOfEntry(int $journalEntryId): void
+    {
+        DB::transaction(function () use ($journalEntryId) {
+            foreach ($this->repository->paymentsOfEntry($journalEntryId) as $payment) {
+                $invoice = $this->repository->lock($payment->purchase_invoice_id);
+                $this->repository->deletePayment($payment);
+                $this->setPaid($invoice, (float) $invoice->paid_amount - (float) $payment->amount);
+            }
+        });
+    }
+
+    private function savePayment(PurchaseInvoice $invoice, array $payment, ?int $userId): PurchasePayment
+    {
+        $saved = $this->repository->createPayment([
+            ...$payment,
+            'purchase_invoice_id' => $invoice->id,
+            'entity_id' => $invoice->entity_id,
+            'supplier_id' => $invoice->supplier_id,
+            'created_by' => $userId,
+        ]);
+        $this->setPaid($invoice, (float) $invoice->paid_amount + $payment['amount'], $userId);
+
+        return $saved;
+    }
+
+    private function setPaid(PurchaseInvoice $invoice, float $paid, ?int $userId = null): void
+    {
+        $paid = round(max(0, $paid), 4);
+
+        $this->repository->update($invoice, [
+            'paid_amount' => $paid,
+            'payment_status' => match (true) {
+                $paid >= (float) $invoice->total_amount - 0.0001 => 'paid',
+                $paid > 0 => 'partial',
+                default => 'unpaid',
+            },
+            'updated_by' => $userId ?? auth()->id(),
+        ]);
+    }
+
+    /**
      * Default debit accounts known for the given items and warehouses.
+     * Items and categories are shared by the entities: an account of another entity is not a default here.
      *
      * @param array<int, int|null> $itemIds
      * @param array<int, int|null> $warehouseIds
-     * @return array{items: array<int, int>, categories: array<int, int>, itemCategory: array<int, int>, warehouses: array<int, int>}
+     * @return array{assets: array<int, int>, items: array<int, int>, categories: array<int, int>, itemCategory: array<int, int>, warehouses: array<int, int>}
      */
-    public function defaultLineAccounts(array $itemIds = [], array $warehouseIds = []): array
+    public function defaultLineAccounts(int $entityId, array $itemIds = [], array $warehouseIds = []): array
     {
         $itemIds = array_values(array_filter(array_unique($itemIds)));
         $warehouseIds = array_values(array_filter(array_unique($warehouseIds)));
 
+        $ownAccounts = DB::table('accounts')->where('entity_id', $entityId)->select('id');
         $items = DB::table('items')->when($itemIds, fn ($q) => $q->whereIn('id', $itemIds))->get(['id', 'category_id', 'account_id']);
 
         return [
-            'items'        => $items->whereNotNull('account_id')->pluck('account_id', 'id')->all(),
+            // A fixed asset is debited to the account of its category
+            'assets'       => $this->assetAccountsOfItems($entityId, $itemIds),
+            'items'        => $items->whereIn('account_id', (clone $ownAccounts)->whereIn('id', $items->pluck('account_id')->filter()->unique())->pluck('id'))->pluck('account_id', 'id')->all(),
             'itemCategory' => $items->whereNotNull('category_id')->pluck('category_id', 'id')->all(),
-            'categories'   => DB::table('item_categories')->whereNotNull('account_id')->pluck('account_id', 'id')->all(),
-            'warehouses'   => DB::table('warehouses')->whereNotNull('account_id')
+            'categories'   => DB::table('item_categories')->whereIn('account_id', $ownAccounts)->pluck('account_id', 'id')->all(),
+            'warehouses'   => DB::table('warehouses')->whereIn('account_id', $ownAccounts)
                 ->when($warehouseIds, fn ($q) => $q->whereIn('id', $warehouseIds))->pluck('account_id', 'id')->all(),
         ];
     }
 
+    /** @return array<int, int> item id => the asset account of its category in this entity */
+    private function assetAccountsOfItems(int $entityId, array $itemIds): array
+    {
+        $accounts = $this->assetCategories->accountsOf($entityId);
+
+        return array_filter(array_map(
+            fn (int $categoryId) => $accounts->get($categoryId)?->asset_account_id,
+            $this->repository->assetCategoriesOfItems($itemIds)
+        ));
+    }
+
     /**
-     * Pick the default debit account of one line: item → category → warehouse.
+     * Pick the default debit account of one line: asset category → item → category → warehouse.
      * Returns null when nothing is configured, so the posting rule's account is used.
      *
-     * @param array{items: array<int, int>, categories: array<int, int>, itemCategory: array<int, int>, warehouses: array<int, int>} $defaults
+     * @param array{assets: array<int, int>, items: array<int, int>, categories: array<int, int>, itemCategory: array<int, int>, warehouses: array<int, int>} $defaults
      */
     public function resolveLineAccount(?int $itemId, ?int $warehouseId, array $defaults): ?int
     {
+        if ($itemId && isset($defaults['assets'][$itemId])) {
+            return (int) $defaults['assets'][$itemId];
+        }
         if ($itemId && isset($defaults['items'][$itemId])) {
             return (int) $defaults['items'][$itemId];
         }

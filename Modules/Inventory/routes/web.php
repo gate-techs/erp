@@ -6,6 +6,10 @@ use Modules\Inventory\Http\Controllers\ItemController;
 use Modules\Inventory\Http\Controllers\UnitController;
 use Modules\Inventory\Http\Controllers\WarehouseController;
 use Modules\Inventory\Http\Controllers\InventoryDashboardController;
+use Modules\Inventory\Http\Controllers\InventorySettingController;
+use Modules\Inventory\Http\Controllers\SalesInvoiceController;
+use Modules\Inventory\Http\Controllers\StockCountController;
+use Modules\Inventory\Http\Controllers\StockMovementController;
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Store dashboard
@@ -121,5 +125,70 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->whereNumber('purchase')->name('show')->middleware('permission:inventory.purchases.view');
         Route::post('/{purchase}/pay', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'pay'])
             ->whereNumber('purchase')->name('pay')->middleware('permission:inventory.purchases.pay');
+        Route::get('/{purchase}/edit', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'edit'])
+            ->whereNumber('purchase')->name('edit')->middleware('permission:inventory.purchases.create');
+        Route::put('/{purchase}', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'update'])
+            ->whereNumber('purchase')->name('update')->middleware('permission:inventory.purchases.create');
+        Route::post('/{purchase}/post', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'post'])
+            ->whereNumber('purchase')->name('post')->middleware('permission:inventory.purchases.create');
+        Route::delete('/{purchase}', [\Modules\Inventory\Http\Controllers\PurchaseInvoiceController::class, 'destroy'])
+            ->whereNumber('purchase')->name('destroy')->middleware('permission:inventory.purchases.create');
+    });
+
+    // Sales Invoices (فواتير المبيعات)
+    Route::prefix('sales-invoices')->as('inventory.sales.')->controller(SalesInvoiceController::class)->group(function () {
+        Route::middleware('permission:inventory.sales.view')->group(function () {
+            Route::get('/', 'index')->name('index')->middleware(\Modules\Accounting\Http\Middleware\DefaultToOpenFiscalYear::class);
+            Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+            Route::get('/{id}/print', 'print')->whereNumber('id')->name('print');
+        });
+        Route::middleware('permission:inventory.sales.create')->group(function () {
+            Route::get('/create', 'create')->name('create');
+            Route::get('/items', 'items')->name('items');
+            Route::get('/students', 'students')->name('students');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{id}/edit', 'edit')->whereNumber('id')->name('edit');
+            Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+            Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+        });
+        Route::post('/{id}/post', 'post')->whereNumber('id')->name('post')->middleware('permission:inventory.sales.post');
+        Route::post('/{id}/cancel', 'cancel')->whereNumber('id')->name('cancel')->middleware('permission:inventory.sales.cancel');
+    });
+
+    // 7. Issue and transfer of stock, and 8. stock counts: the same screens with different types
+    foreach (['stock-movements' => ['movements', StockMovementController::class], 'stock-counts' => ['counts', StockCountController::class]] as $path => [$name, $controller]) {
+        Route::prefix($path)->as("inventory.$name.")->controller($controller)->group(function () use ($name) {
+            Route::middleware("permission:inventory.$name.view")->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/data', 'data')->name('data');
+                Route::get('/{document}', 'show')->whereNumber('document')->name('show');
+                Route::get('/{document}/print', 'print')->whereNumber('document')->name('print');
+            });
+            Route::middleware("permission:inventory.$name.create")->group(function () use ($name) {
+                Route::get('/create', 'create')->name('create');
+                Route::get('/items', 'items')->name('items');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{document}/edit', 'edit')->whereNumber('document')->name('edit');
+                Route::put('/{document}', 'update')->whereNumber('document')->name('update');
+                Route::delete('/{document}', 'destroy')->whereNumber('document')->name('destroy');
+
+                if ($name === 'counts') {
+                    Route::post('/sheet/download', 'downloadSheet')->name('sheet.download');
+                    Route::post('/sheet/read', 'readSheet')->name('sheet.read');
+                }
+            });
+            Route::post('/{document}/post', 'post')->whereNumber('document')->name('post')->middleware("permission:inventory.$name.post");
+        });
+    }
+
+    // 9. Inventory settings (إعدادات المخزون)
+    Route::prefix('stock-settings')->as('inventory.stock-settings.')->controller(InventorySettingController::class)->group(function () {
+        Route::get('/', 'edit')->name('edit')->middleware('permission:inventory.stock-settings.view');
+        Route::middleware('permission:inventory.stock-settings.edit')->group(function () {
+            Route::put('/', 'update')->name('update');
+            Route::post('/reasons', 'storeReason')->name('reasons.store');
+            Route::put('/reasons/{reason}', 'updateReason')->whereNumber('reason')->name('reasons.update');
+            Route::delete('/reasons/{reason}', 'destroyReason')->whereNumber('reason')->name('reasons.destroy');
+        });
     });
 });

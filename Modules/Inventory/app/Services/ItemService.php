@@ -131,6 +131,11 @@ class ItemService
     {
         $result = $data;
 
+        // The asset options mean nothing for an item that is not a fixed asset
+        if (array_key_exists('is_fixed_asset', $result) && !$result['is_fixed_asset']) {
+            $result = array_merge($result, ['is_fixed_asset' => false, 'auto_create_asset' => false, 'is_grouped_asset' => false, 'asset_category_id' => null]);
+        }
+
         if (array_key_exists('name_ar', $data) || array_key_exists('description_ar', $data)) {
             $result['ar'] = [
                 'name'        => $data['name_ar'] ?? ($result['ar']['name'] ?? ''),

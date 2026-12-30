@@ -33,7 +33,9 @@ class FixedAssetRepository implements FixedAssetRepositoryInterface
 
     public function getSummaryStats(?int $entityId = null): array
     {
+        // A draft is not in the register before the accountant activates it
         $baseQuery = FixedAsset::query()
+            ->where('status', '!=', FixedAssetStatus::DRAFT->value)
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId));
 
         $totalCount = (clone $baseQuery)->count();
@@ -58,6 +60,8 @@ class FixedAssetRepository implements FixedAssetRepositoryInterface
     {
         return FixedAsset::with([
             'entity.translations',
+            'category',
+            'purchaseInvoiceItem.purchaseInvoice',
             'costCenter.translations',
             'assetAccount.translations',
             'accumulatedDepreciationAccount.translations',
@@ -68,6 +72,11 @@ class FixedAssetRepository implements FixedAssetRepositoryInterface
             'disposalJournalEntry',
             'depreciations.journalEntry',
         ])->find($id);
+    }
+
+    public function lock(int $id): FixedAsset
+    {
+        return FixedAsset::lockForUpdate()->findOrFail($id);
     }
 
     public function create(array $data): FixedAsset

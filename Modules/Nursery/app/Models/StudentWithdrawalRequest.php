@@ -12,6 +12,10 @@ class StudentWithdrawalRequest extends Model
 {
     use SoftDeletes;
 
+    public const FINANCE_PENDING = 'pending';
+    public const FINANCE_APPROVED = 'approved';
+    public const FINANCE_REJECTED = 'rejected';
+
     protected $table = 'student_withdrawal_requests';
 
     protected $fillable = [
@@ -29,6 +33,13 @@ class StudentWithdrawalRequest extends Model
         'manager_signature',
         'parental_financial_obligations',
         'management_report',
+        'finance_status',
+        'withdrawal_date',
+        'finance_note',
+        'rejection_reason',
+        'reviewed_by',
+        'reviewed_at',
+        'applied_at',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -36,6 +47,9 @@ class StudentWithdrawalRequest extends Model
 
     protected $casts = [
         'date' => 'date',
+        'withdrawal_date' => 'date',
+        'reviewed_at' => 'datetime',
+        'applied_at' => 'datetime',
     ];
 
     public function nursery(): BelongsTo
@@ -74,11 +88,15 @@ class StudentWithdrawalRequest extends Model
     }
 
     /**
-     * Computed status: completed when manager_signature is present, otherwise pending.
+     * Computed status: rejected by finance, completed when finance approved or manager_signature is present, otherwise pending.
      */
     public function getStatusKeyAttribute(): string
     {
-        return !empty($this->manager_signature) ? 'completed' : 'pending';
+        if ($this->finance_status === self::FINANCE_REJECTED) {
+            return 'rejected';
+        }
+
+        return $this->finance_status === self::FINANCE_APPROVED || !empty($this->manager_signature) ? 'completed' : 'pending';
     }
 
     /**
