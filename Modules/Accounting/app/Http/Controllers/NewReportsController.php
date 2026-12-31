@@ -20,7 +20,7 @@ class NewReportsController extends Controller
     protected function filters(Request $request): array
     {
         $filters = $request->only([
-            'entity_id', 'from_date', 'to_date', 'status', 'asset_id',
+            'entity_id', 'cost_center_id', 'from_date', 'to_date', 'status',
             'supplier_id', 'payment_type', 'payment_status', 'balance_filter', 'rule_id', 'include_inactive',
         ]);
 
@@ -90,63 +90,7 @@ class NewReportsController extends Controller
     }
 
     //==================================================================
-    // 2. Depreciation schedule
-    //==================================================================
-
-    public function depreciationSchedule(Request $request): View
-    {
-        $data = $this->service->getDepreciationScheduleData($this->filters($request));
-        $data['assetOptions'] = $this->service->assetOptions($data['filters']['entity_id']);
-
-        return view('accounting::reports.depreciation-schedule.index', $this->service->withIndexChrome($data));
-    }
-
-    public function printDepreciationSchedule(Request $request): View
-    {
-        $data = $this->service->getDepreciationScheduleData($this->filters($request));
-        $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
-
-        return view('accounting::reports.depreciation-schedule.print', $this->service->withPrintChrome($data, $templateId));
-    }
-
-    public function exportDepreciationSchedule(Request $request): StreamedResponse
-    {
-        $data = $this->service->getDepreciationScheduleData($this->filters($request));
-
-        $headings = [
-            [__('Period'), 'period_key'],
-            [__('Date'), 'date'],
-            [__('Asset Code'), 'asset_code'],
-            [__('Asset Name'), 'asset_name'],
-            [__('Installment'), 'installment', 'text'],
-            [__('Depreciation Amount'), 'amount'],
-            [__('Accumulated After'), 'accumulated_after'],
-            [__('Net Book Value After'), 'net_book_value_after'],
-            [__('Status'), 'status'],
-            [__('Journal Entry'), 'entry_number'],
-        ];
-
-        $rows = array_map(function ($row) {
-            $row['installment'] = $row['period_number'] . ' / ' . $row['total_periods'];
-            $row['status'] = match ($row['status']) {
-                'posted' => __('Posted'),
-                'pending' => __('Pending'),
-                default => __('Draft'),
-            };
-
-            return $row;
-        }, $data['rows']);
-
-        $totals = [
-            'asset_name' => __('Total'),
-            'amount' => $data['summary']['total_amount'],
-        ];
-
-        return $this->service->xlsx('depreciation_schedule_' . now()->format('Y_m_d_His') . '.xlsx', __('Depreciation Schedule'), $headings, $rows, $totals);
-    }
-
-    //==================================================================
-    // 3. Purchases and supplier payables
+    // 2. Purchases and supplier payables
     //==================================================================
 
     public function purchasesPayables(Request $request): View
@@ -268,16 +212,30 @@ class NewReportsController extends Controller
 
     public function supplierStatement(Request $request, int $supplier): View
     {
-        $filters = array_merge($this->filters($request), [
+        return view('accounting::reports.suppliers-trial-balance.statement', $this->service->withIndexChrome(
+            $this->supplierStatementData($request, $supplier)
+        ));
+    }
+
+    public function printSupplierStatement(Request $request, int $supplier): View
+    {
+        return view('accounting::reports.suppliers-trial-balance.statement-print', $this->service->withPrintChrome(
+            $this->supplierStatementData($request, $supplier),
+            $request->integer('template_id') ?: null
+        ));
+    }
+
+    protected function supplierStatementData(Request $request, int $supplier): array
+    {
+        $data = $this->service->getSuppliersTrialBalanceData([
+            ...$this->filters($request),
             'supplier_id'    => $supplier,
             'balance_filter' => 'all',
             'with_lines'     => true,
         ]);
-        $data = $this->service->withIndexChrome($this->service->getSuppliersTrialBalanceData($filters));
-        $data['row'] = $data['rows'][0] ?? null;
-        abort_if(!$data['row'], 404);
+        abort_if(empty($data['rows'][0]), 404);
 
-        return view('accounting::reports.suppliers-trial-balance.statement', $data);
+        return [...$data, 'row' => $data['rows'][0]];
     }
 
     public function exportSuppliersTrialBalance(Request $request): StreamedResponse
@@ -317,7 +275,7 @@ class NewReportsController extends Controller
     }
 
     //==================================================================
-    // 4. Deferred revenue balances
+    // 3. Deferred revenue balances
     //==================================================================
 
     public function deferredRevenue(Request $request): View

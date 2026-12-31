@@ -6,8 +6,8 @@ use Modules\HR\Models\Employee;
 use Modules\Inventory\Models\Supplier;
 
 /**
- * The party of a ledger line as one text: "student:12", or "customer:=name" for the lines of
- * the old books that hold only a name.
+ * The party of a ledger line as one text. The books know a party by its name, and a student by
+ * the code: "student:=S08508", "supplier:=name". A link can also give the id: "supplier:12".
  */
 class LedgerParty
 {
@@ -49,22 +49,10 @@ class LedgerParty
     }
 
     //--------------------------------------------------
-    /**
-     * @param  string[]  $employeeNames  the employees the old books hold as customers
-     */
-    public static function key(?string $partnerType, ?int $id, ?string $name, array $employeeNames = []): string
+    /** The type comes from "party_type" of the ledger lines (see QueriesLedgerLines). */
+    public static function key(?string $type, ?string $name): string
     {
-        if ($partnerType === null) {
-            return self::NONE;
-        }
-
-        $type = array_search($partnerType, self::PARTNER_TYPES, true) ?: self::CUSTOMER;
-
-        if ($type === self::CUSTOMER && in_array($name, $employeeNames, true)) {
-            $type = self::EMPLOYEE;
-        }
-
-        return $type . ':' . ($id ?? '=' . $name);
+        return $type === null ? self::NONE : "{$type}:={$name}";
     }
 
     //--------------------------------------------------

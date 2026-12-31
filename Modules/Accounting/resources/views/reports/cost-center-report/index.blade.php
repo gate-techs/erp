@@ -21,6 +21,7 @@
 @endsection
 
 @section('content')
+<x-accounting::report-drill />
 <!-- Header Toolbar -->
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
@@ -41,35 +42,7 @@
         </a>
         @endcan
 
-        @can('accounting.reports.print')
-        <div class="btn-group">
-            <a href="{{ route('accounting.reports.cost-center-report.print', array_merge(request()->all(), ['orientation' => 'portrait'])) }}" target="_blank" class="btn btn-primary">
-                <i class="bx bx-printer me-1"></i> {{ __('Print Report') }}
-            </a>
-            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="visually-hidden">{{ __('Template Options') }}</span>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow">
-                <li><h6 class="dropdown-header text-uppercase small">{{ __('Select Print Template:') }}</h6></li>
-                @forelse($printTemplates as $tpl)
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center justify-content-between py-2" target="_blank" 
-                           href="{{ route('accounting.reports.cost-center-report.print', array_merge(request()->all(), ['template_id' => $tpl->id, 'orientation' => 'portrait'])) }}">
-                            <span>
-                                <i class="bx bx-file me-2 text-primary"></i> {{ $tpl->display_name ?? $tpl->name }}
-                                <small class="text-muted d-block ps-4">({{ $tpl->page_size }} - {{ ucfirst($tpl->orientation) }})</small>
-                            </span>
-                            @if($tpl->is_default)
-                                <span class="badge bg-label-primary small">{{ __('Default') }}</span>
-                            @endif
-                        </a>
-                    </li>
-                @empty
-                    <li><span class="dropdown-item text-muted">{{ __('No active templates') }}</span></li>
-                @endforelse
-            </ul>
-        </div>
-        @endcan
+        <x-accounting::report-print-button route="accounting.reports.cost-center-report.print" :templates="$printTemplates" orientation="portrait" />
     </div>
 </div>
 
@@ -81,7 +54,6 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-            @include('accounting::reports._fiscal-year-filter')
             <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="الفترات الزمنية">
                 <button type="button" class="btn btn-outline-secondary" data-range="all">{{ __('All') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="today">{{ __('Today') }}</button>
@@ -99,8 +71,8 @@
     <form method="GET" action="{{ route('accounting.reports.cost-center-report') }}" id="filterForm">
         <div class="card-body pt-3 pb-3">
             <div class="row g-3">
-                <!-- Row 1: Accounting Entity (col-md-4) -->
-                <div class="col-12 col-md-4">
+                <!-- Accounting Entity -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_entity_id">
                         {{ __('Accounting Entity') }}
                     </label>
@@ -114,8 +86,11 @@
                     </select>
                 </div>
 
-                <!-- Row 1: Cost Center (col-md-4) -->
-                <div class="col-12 col-md-4">
+                @include('accounting::reports._fiscal-year-filter')
+
+
+                <!-- Cost Center -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_cost_center_id">
                         {{ __('Cost Center') }}
                     </label>
@@ -129,8 +104,8 @@
                     </select>
                 </div>
 
-                <!-- Row 1: Status Toggle (col-md-4) -->
-                <div class="col-12 col-md-4">
+                <!-- Status Toggle -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-2 d-block">
                         {{ __('Entry Status') }}
                     </label>
@@ -143,24 +118,24 @@
                     </div>
                 </div>
 
-                <!-- Row 2: From Date (col-md-4) -->
-                <div class="col-12 col-sm-6 col-md-4">
+                <!-- From Date -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_from_date">
                         {{ __('From Date') }}
                     </label>
                     <input type="date" name="from_date" id="filter_from_date" class="form-control" value="{{ $filters['from_date'] }}">
                 </div>
 
-                <!-- Row 2: To Date (col-md-4) -->
-                <div class="col-12 col-sm-6 col-md-4">
+                <!-- To Date -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_to_date">
                         {{ __('To Date') }}
                     </label>
                     <input type="date" name="to_date" id="filter_to_date" class="form-control" value="{{ $filters['to_date'] }}">
                 </div>
 
-                <!-- Row 2: Hide Zero Centers Toggle (col-md-4) -->
-                <div class="col-12 col-md-4">
+                <!-- Hide Zero Centers Toggle -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-2 d-block">
                         {{ __('Centers Scope') }}
                     </label>
@@ -172,6 +147,8 @@
                         </label>
                     </div>
                 </div>
+
+                <x-accounting::report-search />
             </div>
         </div>
     </form>
@@ -210,13 +187,13 @@
                                 <span class="fst-italic text-muted">{{ __('Without Cost Center (Unassigned)') }}</span>
                             @endif
                         </td>
-                        <td class="text-end">
+                        <td class="text-end" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['cost_center_id' => $cc?->id ?? 'none', 'account_set' => 'income']) }}">
                             {{ $r['revenues'] > 0 ? number_format($r['revenues'], 3) : '—' }}
                         </td>
-                        <td class="text-end">
+                        <td class="text-end" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['cost_center_id' => $cc?->id ?? 'none', 'account_set' => 'expense']) }}">
                             {{ $r['expenses'] > 0 ? number_format($r['expenses'], 3) : '—' }}
                         </td>
-                        <td class="text-end fw-semibold">
+                        <td class="text-end fw-semibold" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['cost_center_id' => $cc?->id ?? 'none', 'account_set' => 'profit']) }}">
                             {{ number_format($r['net_profit'], 3) }}
                         </td>
                         <td class="text-center">
@@ -263,8 +240,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('filterForm');
 
     // Auto submit on select change
-    form.querySelectorAll('select').forEach(select => {
-        select.addEventListener('change', () => form.submit());
+    // (through jQuery: select2 does not fire native change events)
+    window.jQuery(form).find('select').on('change', function () {
+        form.submit();
     });
 
     // Auto submit on toggle switch change

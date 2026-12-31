@@ -3,6 +3,7 @@
 @section('title', __('Manager Dashboard') . ' - ' . config('variables.templateName'))
 
 @section('content')
+<x-accounting::report-drill />
 @php
     // negative amounts print in parentheses so RTL does not push the minus to the wrong side
     $money = function ($value) {
@@ -27,6 +28,7 @@
                 <i class="bx bx-export me-1"></i> {{ __('Export Excel') }}
             </a>
         @endcan
+        <x-accounting::report-print-button route="accounting.reports.manager-dashboard.print" :templates="$printTemplates" />
     </div>
 </div>
 
@@ -34,22 +36,22 @@
     <div class="card-body">
         <form method="GET" action="{{ route('accounting.reports.manager-dashboard') }}">
             <div class="row g-3 align-items-end">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label small fw-semibold">{{ __('Accounting Entity') }}</label>
-                    <select name="entity_id" class="form-select">
+                    <select name="entity_id" class="select2 form-select">
                         <option value="">{{ __('All Entities') }}</option>
                         @foreach($entities as $entity)
                             <option value="{{ $entity->id }}" @selected((string) request('entity_id') === (string) $entity->id)>{{ $entity->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-6 col-md-3">
+                @include('accounting::reports._cost-center-field', ['columnClass' => 'col-12 col-sm-6 col-md-3'])
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label small fw-semibold">{{ __('As Of Date') }}</label>
                     <input type="date" name="as_of" class="form-control" value="{{ $filters['as_of'] }}">
                 </div>
-                <div class="col-12 col-md-2">
-                    <button type="submit" class="btn btn-primary w-100"><i class="bx bx-search me-1"></i> {{ __('Search') }}</button>
-                </div>
+
+                <x-accounting::report-search submit />
             </div>
         </form>
     </div>
@@ -90,7 +92,7 @@
                     <thead><tr><th>{{ __('Account') }}</th><th>{{ __('Type') }}</th><th>{{ __('Account Code') }}</th><th class="text-end">{{ __('Balance') }}</th></tr></thead>
                     <tbody>
                         @forelse($cash['rows'] as $row)
-                            <tr>
+                            <tr data-drill="{{ $row['account_id'] ? \Modules\Accounting\Support\LedgerLink::statement(['account_id' => $row['account_id']]) : '' }}">
                                 <td>{{ $row['name'] }}</td>
                                 <td>{{ $row['type'] === 'cash' ? __('Cash') : __('Bank') }}</td>
                                 <td class="font-monospace small">{{ $row['account_code'] ?: '—' }}</td>
@@ -116,7 +118,7 @@
                     <thead><tr><th>{{ __('Account Code') }}</th><th>{{ __('Account') }}</th><th class="text-end">{{ __('Amount') }}</th></tr></thead>
                     <tbody>
                         @forelse($top_expenses as $row)
-                            <tr>
+                            <tr data-drill="{{ \Modules\Accounting\Support\LedgerLink::statement(['account_id' => $row['account_id'], 'from_date' => $month['from_date'], 'to_date' => $month['to_date']]) }}">
                                 <td class="font-monospace small">{{ $row['code'] }}</td>
                                 <td>{{ $row['name'] }}</td>
                                 <td class="text-end">{{ number_format($row['amount'], 3) }}</td>
@@ -139,10 +141,10 @@
         <div class="card">
             <div class="card-header"><h5 class="mb-0">{{ __('This year') }}</h5></div>
             <div class="table-responsive">
-                <table class="table table-sm mb-0">
+                <table class="table table-sm mb-0" data-search-skip>
                     <tbody>
-                        <tr><td>{{ __('Revenue this year') }}</td><td class="text-end">{{ number_format($year['revenue'], 3) }}</td></tr>
-                        <tr><td>{{ __('Expenses this year') }}</td><td class="text-end">{{ number_format($year['expenses'], 3) }}</td></tr>
+                        <tr data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'income', 'from_date' => $year['from_date'], 'to_date' => $year['to_date']]) }}"><td>{{ __('Revenue this year') }}</td><td class="text-end">{{ number_format($year['revenue'], 3) }}</td></tr>
+                        <tr data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'expense', 'from_date' => $year['from_date'], 'to_date' => $year['to_date']]) }}"><td>{{ __('Expenses this year') }}</td><td class="text-end">{{ number_format($year['expenses'], 3) }}</td></tr>
                         <tr class="fw-bold"><td>{{ __('Net this year') }}</td><td class="text-end">{{ $money($year['net']) }}</td></tr>
                     </tbody>
                 </table>

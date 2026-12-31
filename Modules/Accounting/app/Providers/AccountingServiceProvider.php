@@ -134,6 +134,30 @@ class AccountingServiceProvider extends ModuleServiceProvider
             \Modules\Accounting\Repositories\AssetCategoryRepository::class
         );
         $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\DepreciationScheduleRepositoryInterface::class,
+            \Modules\Accounting\Repositories\DepreciationScheduleRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\StudentLedgerRepositoryInterface::class,
+            \Modules\Accounting\Repositories\StudentLedgerRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\LedgerReportRepositoryInterface::class,
+            \Modules\Accounting\Repositories\LedgerReportRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\ReportLayoutRepositoryInterface::class,
+            \Modules\Accounting\Repositories\ReportLayoutRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\StatementRepositoryInterface::class,
+            \Modules\Accounting\Repositories\StatementRepository::class
+        );
+        $this->app->bind(
+            \Modules\Accounting\Repositories\Contracts\AgingRepositoryInterface::class,
+            \Modules\Accounting\Repositories\AgingRepository::class
+        );
+        $this->app->bind(
             \Modules\Accounting\Repositories\Contracts\VoucherRepositoryInterface::class,
             \Modules\Accounting\Repositories\VoucherRepository::class
         );
@@ -166,11 +190,13 @@ class AccountingServiceProvider extends ModuleServiceProvider
 
         $this->loadJsonTranslationsFrom(__DIR__ . '/../../lang');
 
-        View::composer(['accounting::journal-entries.index', 'accounting::reports.*'], function ($view) {
+        $fiscalYears = null; // read once, however many views the page renders
+
+        View::composer(['accounting::journal-entries.index', 'accounting::reports.*'], function ($view) use (&$fiscalYears) {
             if (! array_key_exists('fiscalYears', $view->getData())) {
                 $view->with(
                     'fiscalYears',
-                    FiscalYear::with('translations')->orderByDesc('start_date')->get()
+                    $fiscalYears ??= FiscalYear::with('translations')->orderByDesc('start_date')->get()
                 );
             }
         });

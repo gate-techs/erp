@@ -7,302 +7,41 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Modules\Accounting\Enums\AccountType;
 use Modules\Accounting\Enums\JournalEntryStatus;
-use Modules\Accounting\Models\Account;
+use Modules\Accounting\Enums\JournalEntryType;
 use Modules\Accounting\Models\CashAccount;
+use Modules\Accounting\Repositories\Contracts\CostCenterRepositoryInterface;
 use Modules\Inventory\Models\Item;
-use Modules\Inventory\Models\PurchaseInvoice;
 use Modules\Inventory\Models\Supplier;
 use Modules\Inventory\Models\Warehouse;
 use Modules\Inventory\Services\StockCardService;
-use Modules\Settings\Models\PrintTemplate;
-use Modules\Settings\Models\Setting;
 
 /**
  * Management reports added on 2026-12-16 (fourth batch):
- *   1. Aging of receivables and payables (30 / 60 / 90 / over 90)
- *   2. Item card and stock movement (opening, in, out, closing)
- *   3. Manager dashboard (cash, receivables, payables, month expenses)
+ *   1. Item card and stock movement (opening, in, out, closing)
+ *   2. Manager dashboard (cash, receivables, payables, month expenses)
+ *
+ * The aging of receivables and payables is in AgingService.
  *
  * There is no VAT/tax report and no tax is assumed anywhere in these numbers.
  */
 class ManagementReportsService
 {
     public function __construct(
+        protected CostCenterRepositoryInterface $costCenters,
+        protected ReportPrintService $reportPrint,
+        protected FiscalYearService $fiscalYears,
+        protected AgingService $aging,
         protected StockCardService $stockCard
     ) {}
 
-    /** Accounts receivable codes start with this prefix in the standard chart. */
-    public const RECEIVABLE_PREFIX = '1104';
-
-    /** Accounts payable codes start with this prefix in the standard chart. */
-    public const PAYABLE_PREFIX = '2101';
-
     //==================================================================
-    // 1. Aging
-    //==================================================================
-
-    public function getAgingData(array $filters = []): array
-    {
-        $entityId = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
-        $asOf = Carbon::parse($filters['as_of'] ?? now()->toDateString())->startOfDay();
-        $type = $filters['type'] ?? 'all';
-
-        $payables = $type === 'receivables' ? ['rows' => [], 'buckets' => $this->emptyBuckets(), 'total' => 0.0] : $this->payablesAging($entityId, $asOf);
-        $receivables = $type === 'payables' ? ['rows' => [], 'buckets' => $this->emptyBuckets(), 'total' => 0.0] : $this->receivablesAging($entityId, $asOf);
-
-        return [
-            'as_of' => $asOf->toDateString(),
-            'payables' => $payables,
-            'receivables' => $receivables,
-            'reconciliation' => [
-                'receivable_ledger' => $this->ledgerBalance($entityId, self::RECEIVABLE_PREFIX, AccountType::ASSET, $asOf),
-                'payable_ledger' => -1 * $this->ledgerBalance($entityId, self::PAYABLE_PREFIX, AccountType::LIABILITY, $asOf),
-                'payable_documents' => $payables['total'],
-                'receivable_documents' => $receivables['total'],
-            ],
-            'filters' => ['entity_id' => $entityId, 'as_of' => $asOf->toDateString(), 'type' => $type],
-        ];
-    }
-
-    /**
-     * Payables aged by due date, from the purchase invoices themselves.
-     */
-    protected function payablesAging(?int $entityId, Carbon $asOf): array
-    {
-        $invoices = PurchaseInvoice::query()
-            ->posted()
-            ->with('supplier')
-            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-            ->whereDate('invoice_date', '<=', $asOf->toDateString())
-            ->orderBy('invoice_date')
-            ->get()
-            ->filter(fn (PurchaseInvoice $invoice) => round((float) $invoice->total_amount - (float) $invoice->paid_amount, 4) > 0);
-
-        $rows = [];
-        $buckets = $this->emptyBuckets();
-
-        foreach ($invoices as $invoice) {
-            $remaining = round((float) $invoice->total_amount - (float) $invoice->paid_amount, 3);
-            // ageing runs from the due date; an invoice with no due date ages from its invoice date
-            $reference = $invoice->due_date ?: $invoice->invoice_date;
-            $days = $reference ? (int) $reference->diffInDays($asOf, false) : 0;
-            $bucket = $this->bucketKey($days);
-
-            $rows[] = [
-                'document' => $invoice->invoice_number,
-                'reference' => $invoice->supplier_invoice_number,
-                'party' => $invoice->supplier?->name,
-                'party_code' => $invoice->supplier?->code,
-                'date' => $invoice->invoice_date?->format('Y-m-d'),
-                'due_date' => $invoice->due_date?->format('Y-m-d'),
-                'total' => round((float) $invoice->total_amount, 3),
-                'paid' => round((float) $invoice->paid_amount, 3),
-                'remaining' => $remaining,
-                'days' => $days,
-                'days_label' => $days > 0 ? (string) $days : '—',
-                'bucket' => $bucket,
-                'invoice_id' => $invoice->id,
-            ];
-
-            $buckets[$bucket] += $remaining;
-        }
-
-        // one row per supplier with its bucket split
-        $suppliers = [];
-        foreach ($rows as $row) {
-            $key = $row['party_code'] . '|' . $row['party'];
-            $suppliers[$key] ??= [
-                'party' => $row['party'],
-                'party_code' => $row['party_code'],
-                'invoices' => 0,
-                'remaining' => 0.0,
-            ] + $this->emptyBuckets();
-
-            $suppliers[$key]['invoices']++;
-            $suppliers[$key]['remaining'] += $row['remaining'];
-            $suppliers[$key][$row['bucket']] += $row['remaining'];
-        }
-
-        usort($rows, fn ($a, $b) => $b['days'] <=> $a['days']);
-        $supplierRows = array_values($suppliers);
-        usort($supplierRows, fn ($a, $b) => $b['remaining'] <=> $a['remaining']);
-
-        return [
-            'rows' => $rows,
-            'suppliers' => $supplierRows,
-            'buckets' => $buckets,
-            'total' => round(array_sum(array_column($rows, 'remaining')), 3),
-            'overdue' => round(array_sum(array_map(fn ($r) => $r['days'] > 0 ? $r['remaining'] : 0, $rows)), 3),
-        ];
-    }
-
-    /**
-     * Receivables aged from the ledger: each debit is an open item, credits settle
-     * the oldest items first. There are no customer invoices in the system yet, so
-     * the ledger is the only truthful source and the account is the "customer".
-     */
-    protected function receivablesAging(?int $entityId, Carbon $asOf): array
-    {
-        $accounts = $this->accountsByPrefix($entityId, self::RECEIVABLE_PREFIX, AccountType::ASSET);
-
-        if ($accounts->isEmpty()) {
-            return ['rows' => [], 'accounts' => [], 'buckets' => $this->emptyBuckets(), 'total' => 0.0, 'overdue' => 0.0];
-        }
-
-        $lines = DB::table('journal_entry_lines as jel')
-            ->join('journal_entries as je', 'je.id', '=', 'jel.journal_entry_id')
-            ->where('je.status', JournalEntryStatus::POSTED->value)
-            ->whereNull('je.deleted_at')
-            ->whereIn('jel.account_id', $accounts->pluck('id')->all())
-            ->whereDate('je.entry_date', '<=', $asOf->toDateString())
-            ->when($entityId, fn ($q) => $q->where('je.entity_id', $entityId))
-            ->orderBy('je.entry_date')
-            ->orderBy('jel.id')
-            ->selectRaw('jel.account_id, je.entry_date, je.entry_number, jel.debit, jel.credit, jel.description')
-            ->get()
-            ->groupBy('account_id');
-
-        $rows = [];
-        $accountRows = [];
-        $buckets = $this->emptyBuckets();
-
-        foreach ($accounts as $account) {
-            $open = [];
-            foreach ($lines->get($account->id, collect()) as $line) {
-                $debit = (float) $line->debit;
-                $credit = (float) $line->credit;
-
-                if ($debit > 0) {
-                    $open[] = ['date' => Carbon::parse($line->entry_date), 'amount' => $debit, 'entry' => $line->entry_number];
-                }
-
-                while ($credit > 0 && !empty($open)) {
-                    $settle = min($credit, $open[0]['amount']);
-                    $open[0]['amount'] = round($open[0]['amount'] - $settle, 4);
-                    $credit = round($credit - $settle, 4);
-                    if ($open[0]['amount'] <= 0) {
-                        array_shift($open);
-                    }
-                }
-            }
-
-            $accountTotal = 0.0;
-            $accountBuckets = $this->emptyBuckets();
-
-            foreach ($open as $item) {
-                if ($item['amount'] <= 0) {
-                    continue;
-                }
-                $days = (int) $item['date']->diffInDays($asOf, false);
-                $bucket = $this->bucketKey($days);
-
-                $rows[] = [
-                    'document' => $item['entry'],
-                    'party' => $account->name,
-                    'party_code' => $account->code,
-                    'date' => $item['date']->toDateString(),
-                    'remaining' => round($item['amount'], 3),
-                    'days' => $days,
-                    'bucket' => $bucket,
-                ];
-
-                $accountTotal += $item['amount'];
-                $accountBuckets[$bucket] += $item['amount'];
-                $buckets[$bucket] += $item['amount'];
-            }
-
-            if ($accountTotal > 0) {
-                $accountRows[] = array_merge([
-                    'party' => $account->name,
-                    'party_code' => $account->code,
-                    'remaining' => round($accountTotal, 3),
-                ], $accountBuckets);
-            }
-        }
-
-        usort($rows, fn ($a, $b) => $b['days'] <=> $a['days']);
-        usort($accountRows, fn ($a, $b) => $b['remaining'] <=> $a['remaining']);
-
-        return [
-            'rows' => $rows,
-            'accounts' => $accountRows,
-            'buckets' => $buckets,
-            'total' => round(array_sum(array_column($rows, 'remaining')), 3),
-            'overdue' => round(array_sum(array_map(fn ($r) => $r['days'] > 0 ? $r['remaining'] : 0, $rows)), 3),
-        ];
-    }
-
-    protected function emptyBuckets(): array
-    {
-        return ['current' => 0.0, 'd1_30' => 0.0, 'd31_60' => 0.0, 'd61_90' => 0.0, 'over_90' => 0.0];
-    }
-
-    /** Days past the due date -> bucket key. */
-    protected function bucketKey(int $days): string
-    {
-        return match (true) {
-            $days <= 0 => 'current',
-            $days <= 30 => 'd1_30',
-            $days <= 60 => 'd31_60',
-            $days <= 90 => 'd61_90',
-            default => 'over_90',
-        };
-    }
-
-    public static function bucketLabels(): array
-    {
-        return [
-            'current' => __('Not yet due'),
-            'd1_30' => __('1 - 30 days'),
-            'd31_60' => __('31 - 60 days'),
-            'd61_90' => __('61 - 90 days'),
-            'over_90' => __('Over 90 days'),
-        ];
-    }
-
-    /**
-     * Net balance of the posting accounts whose code starts with the prefix.
-     */
-    protected function ledgerBalance(?int $entityId, string $prefix, AccountType $type, Carbon $asOf): float
-    {
-        $accountIds = $this->accountsByPrefix($entityId, $prefix, $type)->pluck('id')->all();
-
-        if (empty($accountIds)) {
-            return 0.0;
-        }
-
-        $totals = DB::table('journal_entry_lines as jel')
-            ->join('journal_entries as je', 'je.id', '=', 'jel.journal_entry_id')
-            ->where('je.status', JournalEntryStatus::POSTED->value)
-            ->whereNull('je.deleted_at')
-            ->whereIn('jel.account_id', $accountIds)
-            ->whereDate('je.entry_date', '<=', $asOf->toDateString())
-            ->when($entityId, fn ($q) => $q->where('je.entity_id', $entityId))
-            ->selectRaw('COALESCE(SUM(jel.debit), 0) as total_debit, COALESCE(SUM(jel.credit), 0) as total_credit')
-            ->first();
-
-        return round((float) ($totals->total_debit ?? 0) - (float) ($totals->total_credit ?? 0), 3);
-    }
-
-    protected function accountsByPrefix(?int $entityId, string $prefix, AccountType $type): Collection
-    {
-        return Account::query()
-            ->with('translations')
-            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-            ->where('account_type', $type->value)
-            ->where('is_group', false)
-            ->where('code', 'like', $prefix . '%')
-            ->orderBy('code')
-            ->get();
-    }
-
-    //==================================================================
-    // 2. Item card / stock movement
+    // 1. Item card / stock movement
     //==================================================================
 
     public function getItemCardData(array $filters = []): array
     {
         $entityId = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
+        $costCenterId = !empty($filters['cost_center_id']) ? (int) $filters['cost_center_id'] : null;
         $itemId = !empty($filters['item_id']) ? (int) $filters['item_id'] : null;
         $warehouseId = !empty($filters['warehouse_id']) ? (int) $filters['warehouse_id'] : null;
         $fromDate = $filters['from_date'] ?? now()->startOfMonth()->toDateString();
@@ -314,9 +53,9 @@ class ManagementReportsService
             ->orderBy('code')
             ->get();
 
-        $scope = ['entity_id' => $entityId, 'cost_center_id' => null, 'item_id' => $itemId, 'warehouse_id' => $warehouseId, 'to_date' => $toDate];
+        $scope = ['entity_id' => $entityId, 'cost_center_id' => $costCenterId, 'item_id' => $itemId, 'warehouse_id' => $warehouseId, 'to_date' => $toDate];
         $movements = $this->stockCard->movements($scope);
-        $recordedStock = $this->stockCard->recordedStock($scope);
+        $recordedStock = $costCenterId ? [] : $this->stockCard->recordedStock($scope);
         $rows = [];
         $movementRows = [];
         $totals = ['opening_qty' => 0.0, 'in_qty' => 0.0, 'out_qty' => 0.0, 'closing_qty' => 0.0, 'in_amount' => 0.0, 'difference' => 0.0];
@@ -353,8 +92,9 @@ class ManagementReportsService
 
             $closingQty = $openingQty + $inQty - $outQty;
 
+            // Stock is recorded per warehouse, not per cost center: nothing to compare with the movements of one.
             // A fixed asset goes to the asset register, not to the stock.
-            $recorded = $item->is_fixed_asset ? null : ($recordedStock[$item->id] ?? 0.0);
+            $recorded = $costCenterId || $item->is_fixed_asset ? null : ($recordedStock[$item->id] ?? 0.0);
 
             $rows[] = [
                 'item' => $item,
@@ -385,6 +125,7 @@ class ManagementReportsService
             'summary' => array_map(fn ($v) => round($v, 3), $totals),
             'filters' => [
                 'entity_id' => $entityId,
+                'cost_center_id' => $costCenterId,
                 'item_id' => $itemId,
                 'warehouse_id' => $warehouseId,
                 'from_date' => $fromDate,
@@ -408,22 +149,23 @@ class ManagementReportsService
     }
 
     //==================================================================
-    // 3. Manager dashboard
+    // 2. Manager dashboard
     //==================================================================
 
     public function getManagerDashboardData(array $filters = []): array
     {
         $entityId = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
+        $costCenterId = !empty($filters['cost_center_id']) ? (int) $filters['cost_center_id'] : null;
         $asOf = Carbon::parse($filters['as_of'] ?? now()->toDateString())->startOfDay();
         $monthStart = $asOf->copy()->startOfMonth();
         $monthEnd = $asOf->copy()->endOfMonth();
 
-        $cash = $this->cashSnapshot($entityId, $asOf);
-        $receivables = $this->ledgerBalance($entityId, self::RECEIVABLE_PREFIX, AccountType::ASSET, $asOf);
-        $payables = -1 * $this->ledgerBalance($entityId, self::PAYABLE_PREFIX, AccountType::LIABILITY, $asOf);
+        $cash = $this->cashSnapshot($entityId, $costCenterId, $asOf);
+        $receivables = $this->aging->ledgerBalance(AgingService::RECEIVABLE, $entityId, $costCenterId, $asOf->toDateString());
+        $payables = $this->aging->ledgerBalance(AgingService::PAYABLE, $entityId, $costCenterId, $asOf->toDateString());
 
-        $month = $this->periodTotals($entityId, $monthStart, $monthEnd);
-        $year = $this->periodTotals($entityId, $asOf->copy()->startOfYear(), $monthEnd);
+        $month = $this->periodTotals($entityId, $costCenterId, $monthStart, $monthEnd);
+        $year = $this->periodTotals($entityId, $costCenterId, Carbon::parse($this->fiscalYears->yearStart($asOf->toDateString(), $entityId)), $monthEnd);
 
         return [
             'as_of' => $asOf->toDateString(),
@@ -433,13 +175,13 @@ class ManagementReportsService
             'payables' => round($payables, 3),
             'month' => $month,
             'year' => $year,
-            'top_expenses' => $this->topExpenseAccounts($entityId, $monthStart, $monthEnd),
-            'overdue_payables' => $this->overdueSnapshot($entityId, $asOf),
-            'filters' => ['entity_id' => $entityId, 'as_of' => $asOf->toDateString()],
+            'top_expenses' => $this->topExpenseAccounts($entityId, $costCenterId, $monthStart, $monthEnd),
+            'overdue_payables' => $this->aging->overduePayables($entityId, $costCenterId, $asOf->toDateString()),
+            'filters' => ['entity_id' => $entityId, 'cost_center_id' => $costCenterId, 'as_of' => $asOf->toDateString()],
         ];
     }
 
-    protected function cashSnapshot(?int $entityId, Carbon $asOf): array
+    protected function cashSnapshot(?int $entityId, ?int $costCenterId, Carbon $asOf): array
     {
         $accounts = CashAccount::query()
             ->with(['translations', 'account.translations'])
@@ -455,12 +197,13 @@ class ManagementReportsService
         foreach ($accounts as $cashAccount) {
             $balance = 0.0;
             if ($cashAccount->account_id) {
-                $balance = $this->ledgerBalanceForAccount($cashAccount->account_id, $asOf);
+                $balance = $this->ledgerBalanceForAccount($cashAccount->account_id, $asOf, $costCenterId);
             }
 
             $rows[] = [
                 'name' => $cashAccount->name,
                 'type' => $cashAccount->type instanceof \BackedEnum ? $cashAccount->type->value : (string) $cashAccount->type,
+                'account_id' => $cashAccount->account_id,
                 'account_code' => $cashAccount->account?->code,
                 'balance' => round($balance, 3),
             ];
@@ -470,13 +213,14 @@ class ManagementReportsService
         return ['rows' => $rows, 'total' => round($total, 3)];
     }
 
-    protected function ledgerBalanceForAccount(int $accountId, Carbon $asOf): float
+    protected function ledgerBalanceForAccount(int $accountId, Carbon $asOf, ?int $costCenterId = null): float
     {
         $totals = DB::table('journal_entry_lines as jel')
             ->join('journal_entries as je', 'je.id', '=', 'jel.journal_entry_id')
             ->where('je.status', JournalEntryStatus::POSTED->value)
             ->whereNull('je.deleted_at')
             ->where('jel.account_id', $accountId)
+            ->when($costCenterId, fn ($q) => $q->where('jel.cost_center_id', $costCenterId))
             ->whereDate('je.entry_date', '<=', $asOf->toDateString())
             ->selectRaw('COALESCE(SUM(jel.debit), 0) as total_debit, COALESCE(SUM(jel.credit), 0) as total_credit')
             ->first();
@@ -484,7 +228,7 @@ class ManagementReportsService
         return round((float) ($totals->total_debit ?? 0) - (float) ($totals->total_credit ?? 0), 3);
     }
 
-    protected function periodTotals(?int $entityId, Carbon $from, Carbon $to): array
+    protected function periodTotals(?int $entityId, ?int $costCenterId, Carbon $from, Carbon $to): array
     {
         $rows = DB::table('journal_entry_lines as jel')
             ->join('journal_entries as je', 'je.id', '=', 'jel.journal_entry_id')
@@ -493,7 +237,9 @@ class ManagementReportsService
             ->whereNull('je.deleted_at')
             ->whereBetween('je.entry_date', [$from->toDateString(), $to->toDateString()])
             ->when($entityId, fn ($q) => $q->where('je.entity_id', $entityId))
+            ->when($costCenterId, fn ($q) => $q->where('jel.cost_center_id', $costCenterId))
             ->whereIn('a.account_type', [AccountType::INCOME->value, AccountType::EXPENSE->value])
+            ->where('je.entry_type', '!=', JournalEntryType::CLOSING->value)
             ->groupBy('a.account_type')
             ->selectRaw('a.account_type, COALESCE(SUM(jel.debit), 0) as total_debit, COALESCE(SUM(jel.credit), 0) as total_credit')
             ->get()
@@ -514,7 +260,7 @@ class ManagementReportsService
         ];
     }
 
-    protected function topExpenseAccounts(?int $entityId, Carbon $from, Carbon $to): array
+    protected function topExpenseAccounts(?int $entityId, ?int $costCenterId, Carbon $from, Carbon $to): array
     {
         return DB::table('journal_entry_lines as jel')
             ->join('journal_entries as je', 'je.id', '=', 'jel.journal_entry_id')
@@ -526,40 +272,17 @@ class ManagementReportsService
             ->whereNull('je.deleted_at')
             ->whereBetween('je.entry_date', [$from->toDateString(), $to->toDateString()])
             ->when($entityId, fn ($q) => $q->where('je.entity_id', $entityId))
+            ->when($costCenterId, fn ($q) => $q->where('jel.cost_center_id', $costCenterId))
             ->where('a.account_type', AccountType::EXPENSE->value)
+            ->where('je.entry_type', '!=', JournalEntryType::CLOSING->value)
             ->groupBy('a.id', 'a.code', 'at.name')
-            ->selectRaw('a.code, COALESCE(at.name, a.code) as name, COALESCE(SUM(jel.debit - jel.credit), 0) as amount')
+            ->selectRaw('a.id as account_id, a.code, COALESCE(at.name, a.code) as name, COALESCE(SUM(jel.debit - jel.credit), 0) as amount')
             ->havingRaw('COALESCE(SUM(jel.debit - jel.credit), 0) > 0')
             ->orderByDesc('amount')
             ->limit(10)
             ->get()
-            ->map(fn ($row) => ['code' => $row->code, 'name' => $row->name, 'amount' => round((float) $row->amount, 3)])
+            ->map(fn ($row) => ['account_id' => $row->account_id, 'code' => $row->code, 'name' => $row->name, 'amount' => round((float) $row->amount, 3)])
             ->all();
-    }
-
-    protected function overdueSnapshot(?int $entityId, Carbon $asOf): array
-    {
-        $invoices = PurchaseInvoice::query()
-            ->posted()
-            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-            ->whereDate('invoice_date', '<=', $asOf->toDateString())
-            ->get();
-
-        $overdue = 0.0;
-        $count = 0;
-
-        foreach ($invoices as $invoice) {
-            $remaining = round((float) $invoice->total_amount - (float) $invoice->paid_amount, 4);
-            if ($remaining <= 0 || !$invoice->due_date) {
-                continue;
-            }
-            if ($invoice->due_date->lt($asOf)) {
-                $overdue += $remaining;
-                $count++;
-            }
-        }
-
-        return ['count' => $count, 'amount' => round($overdue, 3)];
     }
 
     //==================================================================
@@ -568,32 +291,18 @@ class ManagementReportsService
 
     public function withIndexChrome(array $data): array
     {
-        $templates = PrintTemplate::where('is_active', true)->get();
-
         return array_merge($data, [
             'entities' => app(NewReportsService::class)->entities(),
-            'printTemplates' => $templates,
-            'defaultTemplate' => $templates->where('is_default', true)->first()
-                ?? $templates->where('code', 'general_report')->first()
-                ?? $templates->first(),
-            'globalSetting' => Setting::first(),
+            'costCenters' => $this->costCenters->all(),
+            ...$this->reportPrint->forIndex(),
         ]);
     }
 
     public function withPrintChrome(array $data, ?int $templateId = null): array
     {
-        $templates = PrintTemplate::where('is_active', true)->get();
-
-        $template = $templateId ? $templates->where('id', $templateId)->first() : null;
-        $template = $template
-            ?? $templates->where('code', 'general_report')->first()
-            ?? $templates->where('is_default', true)->first()
-            ?? $templates->first();
-
         return array_merge($data, [
-            'template' => $template,
-            'globalSetting' => Setting::first(),
-            'printedAt' => now(),
+            ...$this->reportPrint->forPrint($templateId),
+            'filteredCostCenter' => $this->costCenters->find((int) ($data['filters']['cost_center_id'] ?? 0)),
         ]);
     }
 

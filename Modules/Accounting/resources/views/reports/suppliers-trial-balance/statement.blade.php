@@ -11,15 +11,16 @@
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
         <h4 class="fw-bold mb-1">{{ __('كشف حساب مورد') }}: [{{ $row['code'] }}] {{ $row['supplier'] }}</h4>
-        <small class="text-muted">{{ __('من') }} {{ $filters['from_date'] }} {{ __('إلى') }} {{ $filters['to_date'] }}</small>
+        <small class="text-muted">{{ __('من') }} {{ $filters['from_date'] }} {{ __('إلى') }} {{ $filters['to_date'] }}@if($filteredCostCenter) · {{ __('Cost Center') }}: {{ $filteredCostCenter->name }}@endif</small>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ route('accounting.reports.purchases-payables', ['supplier_id' => $row['supplier_id'], 'entity_id' => $filters['entity_id'], 'from_date' => $filters['from_date'], 'to_date' => $filters['to_date']]) }}" class="btn btn-label-secondary">
+        <a href="{{ route('accounting.reports.purchases-payables', ['supplier_id' => $row['supplier_id'], 'entity_id' => $filters['entity_id'], 'cost_center_id' => $filters['cost_center_id'], 'from_date' => $filters['from_date'], 'to_date' => $filters['to_date']]) }}" class="btn btn-label-secondary">
             {{ __('فواتير المورد') }}
         </a>
-        <a href="{{ route('accounting.reports.suppliers-trial-balance', request()->except('supplier')) }}" class="btn btn-primary">
+        <a href="{{ route('accounting.reports.suppliers-trial-balance', request()->except('supplier', 'search')) }}" class="btn btn-label-secondary">
             {{ __('رجوع لميزان الموردين') }}
         </a>
+        <x-accounting::report-print-button route="accounting.reports.suppliers-trial-balance.statement.print" :parameters="['supplier' => $row['supplier_id']]" :templates="$printTemplates" />
     </div>
 </div>
 
@@ -28,6 +29,12 @@
     <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">{{ __('مدين الفترة') }}</small><h5 class="mb-0">{{ number_format($row['period_debit'], 3) }}</h5></div></div></div>
     <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">{{ __('دائن الفترة') }}</small><h5 class="mb-0">{{ number_format($row['period_credit'], 3) }}</h5></div></div></div>
     <div class="col-md-3"><div class="card"><div class="card-body"><small class="text-muted">{{ __('الرصيد الختامي') }}</small><h5 class="mb-0 fw-bold">{{ $bal($row['net_balance']) }}</h5></div></div></div>
+</div>
+
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-body py-3">
+        <x-accounting::report-search />
+    </div>
 </div>
 
 <div class="card shadow-sm border-0">

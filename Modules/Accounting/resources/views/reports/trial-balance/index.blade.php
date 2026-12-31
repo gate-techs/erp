@@ -24,6 +24,9 @@
 @endsection
 
 @section('content')
+@if(!isset($columns))
+    <x-accounting::report-drill />
+@endif
 <!-- Header Toolbar -->
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
@@ -40,41 +43,12 @@
     <div class="d-flex align-items-center gap-2">
         <!-- Export CSV / Excel Button -->
         @can('accounting.reports.export')
-        <a href="{{ route('accounting.reports.trial-balance.export', request()->all()) }}" class="btn btn-label-success">
+        <a href="{{ route('accounting.reports.trial-balance.export', request()->all()) }}" class="btn btn-label-success" data-report-export>
             <i class="bx bx-export me-1"></i> {{ __('Export Excel') }}
         </a>
         @endcan
 
-        <!-- Smart Split Print Button -->
-        @can('accounting.reports.print')
-        <div class="btn-group">
-            <a href="{{ route('accounting.reports.trial-balance.print', array_merge(request()->all(), ['orientation' => 'landscape'])) }}" target="_blank" class="btn btn-primary">
-                <i class="bx bx-printer me-1"></i> {{ __('Print Report') }}
-            </a>
-            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="visually-hidden">{{ __('Template Options') }}</span>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow">
-                <li><h6 class="dropdown-header text-uppercase small">{{ __('Choose Print Template:') }}</h6></li>
-                @forelse($printTemplates as $tpl)
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center justify-content-between py-2" target="_blank" 
-                           href="{{ route('accounting.reports.trial-balance.print', array_merge(request()->all(), ['template_id' => $tpl->id, 'orientation' => 'landscape'])) }}">
-                            <span>
-                                <i class="bx bx-file me-2 text-primary"></i> {{ $tpl->display_name ?? $tpl->name }}
-                                <small class="text-muted d-block ps-4">({{ $tpl->page_size }} - {{ ucfirst($tpl->orientation) }})</small>
-                            </span>
-                            @if($tpl->is_default)
-                                <span class="badge bg-label-primary small">{{ __('Default') }}</span>
-                            @endif
-                        </a>
-                    </li>
-                @empty
-                    <li><span class="dropdown-item text-muted">{{ __('No active templates') }}</span></li>
-                @endforelse
-            </ul>
-        </div>
-        @endcan
+        <x-accounting::report-print-button route="accounting.reports.trial-balance.print" :templates="$printTemplates" orientation="landscape" />
     </div>
 </div>
 
@@ -86,7 +60,6 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-            @include('accounting::reports._fiscal-year-filter')
             <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="{{ __('Time Periods') }}">
                 <button type="button" class="btn btn-outline-secondary" data-range="all">{{ __('All') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="today">{{ __('Today') }}</button>
@@ -104,8 +77,8 @@
     <form method="GET" action="{{ route('accounting.reports.trial-balance') }}" id="filterForm">
         <div class="card-body pt-3 pb-3">
             <div class="row g-3">
-                <!-- Row 1: Accounting Entity (col-md-4) -->
-                <div class="col-12 col-md-4">
+                <!-- Accounting Entity -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_entity_id">
                         {{ __('Accounting Entity') }}
                     </label>
@@ -119,8 +92,10 @@
                     </select>
                 </div>
 
-                <!-- Row 1: Journal (col-md-4) -->
-                <div class="col-12 col-md-4">
+                @include('accounting::reports._fiscal-year-filter')
+
+                <!-- Journal -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_journal_id">
                         {{ __('Journal') }}
                     </label>
@@ -134,8 +109,8 @@
                     </select>
                 </div>
 
-                <!-- Row 1: Cost Center (col-md-4) -->
-                <div class="col-12 col-md-4">
+                <!-- Cost Center -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_cost_center_id">
                         {{ __('Cost Center') }}
                     </label>
@@ -149,7 +124,24 @@
                     </select>
                 </div>
 
-                <!-- Row 2: From Date (col-md-3) -->
+
+                @if(!isset($columns))
+                <!-- Account Level -->
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label fw-semibold text-heading small mb-1" for="filter_level">
+                        {{ __('Account Level') }}
+                    </label>
+                    <select id="filter_level" name="level" class="form-select select2" data-control="select2" data-placeholder="{{ __('The whole tree') }}" data-allow-clear="true">
+                        <option value="">{{ __('The whole tree') }}</option>
+                        <option value="0" @selected(request('level') === '0')>{{ __('Detailed accounts without levels') }}</option>
+                        @for($level = 1; $level <= $deepestLevel; $level++)
+                            <option value="{{ $level }}" @selected($filters['level'] === $level)>{{ __('Up to level :level', ['level' => $level]) }}</option>
+                        @endfor
+                    </select>
+                </div>
+                @endif
+
+                <!-- From Date -->
                 <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_from_date">
                         {{ __('From Date') }}
@@ -157,7 +149,7 @@
                     <input type="date" name="from_date" id="filter_from_date" class="form-control" value="{{ $filters['from_date'] }}">
                 </div>
 
-                <!-- Row 2: To Date (col-md-3) -->
+                <!-- To Date -->
                 <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_to_date">
                         {{ __('To Date') }}
@@ -165,7 +157,7 @@
                     <input type="date" name="to_date" id="filter_to_date" class="form-control" value="{{ $filters['to_date'] }}">
                 </div>
 
-                <!-- Row 2: Status Toggle (col-md-3) -->
+                <!-- Status Toggle -->
                 <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-2 d-block">
                         {{ __('Entry Status') }}
@@ -179,7 +171,7 @@
                     </div>
                 </div>
 
-                <!-- Row 2: Accounts Scope Toggle (col-md-3) -->
+                <!-- Accounts Scope Toggle -->
                 <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-2 d-block">
                         {{ __('Accounts Scope') }}
@@ -192,118 +184,20 @@
                         </label>
                     </div>
                 </div>
+
+                @include('accounting::reports._statement-options', ['isBalances' => true])
+
+                <x-accounting::report-search />
             </div>
         </div>
     </form>
 </div>
 
-<!-- Responsive Odoo-Style Trial Balance Table -->
-<div class="card shadow-sm border-0">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0" id="trialBalanceTable">
-            <thead>
-                <tr class="table-light text-muted border-bottom text-center">
-                    <th rowspan="2" class="text-start" style="min-width: 380px;">{{ __('Account') }}</th>
-                    <th colspan="2" class="border-start border-end py-1">{{ __('Opening Balance') }}</th>
-                    <th colspan="2" class="border-end py-1">{{ __('Period Movements') }}</th>
-                    <th colspan="2" class="py-1">{{ __('Ending Balance') }}</th>
-                </tr>
-                <tr class="table-light text-muted border-bottom text-center">
-                    <th style="width: 105px;" class="border-start text-end py-1">{{ __('Debit') }}</th>
-                    <th style="width: 105px;" class="border-end text-end py-1">{{ __('Credit') }}</th>
-                    <th style="width: 105px;" class="text-end py-1">{{ __('Debit') }}</th>
-                    <th style="width: 105px;" class="border-end text-end py-1">{{ __('Credit') }}</th>
-                    <th style="width: 105px;" class="text-end py-1">{{ __('Debit') }}</th>
-                    <th style="width: 105px;" class="text-end py-1">{{ __('Credit') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse($rows as $row)
-                    @php
-                        $acc = $row['account'];
-                        $glUrl = route('accounting.reports.general-ledger', [
-                            'account_id' => $acc->id,
-                            'from_date'  => $filters['from_date'],
-                            'to_date'    => $filters['to_date'],
-                            'entity_id'  => $filters['entity_id'],
-                            'status'     => $filters['status'],
-                        ]);
-                    @endphp
-                    <tr>
-                        <td class="text-start text-nowrap">
-                            <a href="{{ $glUrl }}" class="account-link text-dark fw-semibold text-decoration-none" title="{{ __('View General Ledger for Account') }}">
-                                <span class="fw-bold text-primary me-1">[{{ $acc->code }}]</span>
-                                <span>{{ $acc->name }}</span>
-                            </a>
-                            @if($acc->account_type)
-                                <small class="text-muted ms-1">({{ $acc->account_type->label() }})</small>
-                            @endif
-                        </td>
-                        <td class="text-end border-start text-secondary">
-                            {{ $row['initial_debit'] > 0 ? number_format($row['initial_debit'], 3) : '—' }}
-                        </td>
-                        <td class="text-end border-end text-secondary">
-                            {{ $row['initial_credit'] > 0 ? number_format($row['initial_credit'], 3) : '—' }}
-                        </td>
-                        <td class="text-end text-dark">
-                            {{ $row['period_debit'] > 0 ? number_format($row['period_debit'], 3) : '—' }}
-                        </td>
-                        <td class="text-end border-end text-dark">
-                            {{ $row['period_credit'] > 0 ? number_format($row['period_credit'], 3) : '—' }}
-                        </td>
-                        <td class="text-end fw-bold text-dark">
-                            {{ $row['ending_debit'] > 0 ? number_format($row['ending_debit'], 3) : '—' }}
-                        </td>
-                        <td class="text-end fw-bold text-dark">
-                            {{ $row['ending_credit'] > 0 ? number_format($row['ending_credit'], 3) : '—' }}
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="7" class="text-center py-5 text-muted">
-                            {{ __('No accounting transactions matching the filter criteria.') }}
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-
-            @if(!empty($rows))
-                <tfoot>
-                    <tr class="table-light fw-bold border-top border-dark border-2">
-                        <td class="text-center py-3 text-dark">
-                            <div class="d-flex align-items-center justify-content-between px-2">
-                                <span>{{ __('Grand Total') }}</span>
-                                @if($summary['is_balanced'])
-                                    <span class="text-success font-11">✔ {{ __('Balanced') }}</span>
-                                @else
-                                    <span class="text-danger font-11">⚠ {{ __('Difference:') }} {{ number_format(abs($summary['ending_debit'] - $summary['ending_credit']), 3) }}</span>
-                                @endif
-                            </div>
-                        </td>
-                        <td class="text-end border-start py-3 text-dark text-nowrap">
-                            {{ number_format($summary['initial_debit'], 3) }}
-                        </td>
-                        <td class="text-end border-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['initial_credit'], 3) }}
-                        </td>
-                        <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['period_debit'], 3) }}
-                        </td>
-                        <td class="text-end border-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['period_credit'], 3) }}
-                        </td>
-                        <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['ending_debit'], 3) }}
-                        </td>
-                        <td class="text-end py-3 text-dark text-nowrap">
-                            {{ number_format($summary['ending_credit'], 3) }}
-                        </td>
-                    </tr>
-                </tfoot>
-            @endif
-        </table>
-    </div>
-</div>
+@if(isset($columns))
+    @include('accounting::reports._statement-table')
+@else
+    @include('accounting::reports.trial-balance._accounts')
+@endif
 @endsection
 
 @section('page-script')
@@ -350,7 +244,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // 2. Auto-submit on filter select change
-    $('#filter_entity_id, #filter_cost_center_id, #filter_journal_id, #filter_status, #filter_hide_zero').on('change', function () {
+    $('#filter_entity_id, #filter_cost_center_id, #filter_journal_id, #filter_status, #filter_hide_zero, #filter_level').on('change', function () {
         $('#filterForm').submit();
     });
 
@@ -360,7 +254,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // 3. Reset Filters
     $('#btnResetFilters').on('click', function () {
-        $('#filter_entity_id, #filter_cost_center_id, #filter_journal_id').val('').trigger('change.select2');
+        $('#filter_entity_id, #filter_cost_center_id, #filter_journal_id, #filter_level').val('').trigger('change.select2');
         $('#filter_status').prop('checked', true);
         $('#filter_hide_zero').prop('checked', true);
         $('#filter_from_date, #filter_to_date').val('');

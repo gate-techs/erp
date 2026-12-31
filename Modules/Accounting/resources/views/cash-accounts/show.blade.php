@@ -111,7 +111,22 @@
                     <div class="col-12 col-md-6">
                         <label class="text-muted small d-block">{{ __('GL Account') }}</label>
                         @if($cashAccount->account)
-                            <span class="fw-semibold">{{ $cashAccount->account->code }} - {{ $cashAccount->account->translate(app()->getLocale())?->name ?? $cashAccount->account->name }}</span>
+                            <div class="d-inline-flex align-items-center gap-2 flex-wrap">
+                                @can('accounting.accounts.view')
+                                    <a href="{{ route('accounting.accounts.show', $cashAccount->account->id) }}" class="fw-semibold text-primary text-hover-underline">
+                                        {{ $cashAccount->account->code }} - {{ $cashAccount->account->translate(app()->getLocale())?->name ?? $cashAccount->account->name }}
+                                    </a>
+                                @else
+                                    <span class="fw-semibold">{{ $cashAccount->account->code }} - {{ $cashAccount->account->translate(app()->getLocale())?->name ?? $cashAccount->account->name }}</span>
+                                @endcan
+                                @can('accounting.reports.account-statement')
+                                    <a href="{{ route('accounting.reports.account-statement', ['entity_id' => $cashAccount->entity_id, 'account_id' => $cashAccount->account->id]) }}"
+                                       class="btn btn-xs btn-label-primary d-inline-flex align-items-center gap-1">
+                                        <i class="icon-base bx bx-file font-14"></i>
+                                        <span>{{ __('Account Statement') }}</span>
+                                    </a>
+                                @endcan
+                            </div>
                         @else
                             <span class="text-muted">-</span>
                         @endif

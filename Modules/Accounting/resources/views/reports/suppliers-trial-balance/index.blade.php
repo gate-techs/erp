@@ -24,6 +24,7 @@
 @endsection
 
 @section('content')
+<x-accounting::report-drill />
 <!-- Header Toolbar -->
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
@@ -44,35 +45,7 @@
         </a>
         @endcan
 
-        @can('accounting.reports.print')
-        <div class="btn-group">
-            <a href="{{ route('accounting.reports.suppliers-trial-balance.print', array_merge(request()->all(), ['orientation' => 'landscape'])) }}" target="_blank" class="btn btn-primary">
-                <i class="bx bx-printer me-1"></i> {{ __('Print Report') }}
-            </a>
-            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="visually-hidden">{{ __('Template Options') }}</span>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow">
-                <li><h6 class="dropdown-header text-uppercase small">{{ __('Choose Print Template:') }}</h6></li>
-                @forelse($printTemplates as $tpl)
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center justify-content-between py-2" target="_blank"
-                           href="{{ route('accounting.reports.suppliers-trial-balance.print', array_merge(request()->all(), ['template_id' => $tpl->id, 'orientation' => 'landscape'])) }}">
-                            <span>
-                                <i class="bx bx-file me-2 text-primary"></i> {{ $tpl->display_name ?? $tpl->name }}
-                                <small class="text-muted d-block ps-4">({{ $tpl->page_size }} - {{ ucfirst($tpl->orientation) }})</small>
-                            </span>
-                            @if($tpl->is_default)
-                                <span class="badge bg-label-primary small">{{ __('Default') }}</span>
-                            @endif
-                        </a>
-                    </li>
-                @empty
-                    <li><span class="dropdown-item text-muted">{{ __('No active templates') }}</span></li>
-                @endforelse
-            </ul>
-        </div>
-        @endcan
+        <x-accounting::report-print-button route="accounting.reports.suppliers-trial-balance.print" :templates="$printTemplates" orientation="landscape" />
     </div>
 </div>
 
@@ -84,7 +57,6 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-            @include('accounting::reports._fiscal-year-filter')
             <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="{{ __('Time Periods') }}">
                 <button type="button" class="btn btn-outline-secondary" data-range="all">{{ __('All') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="today">{{ __('Today') }}</button>
@@ -102,7 +74,7 @@
     <form method="GET" action="{{ route('accounting.reports.suppliers-trial-balance') }}" id="filterForm">
         <div class="card-body pt-3 pb-3">
             <div class="row g-3">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_entity_id">
                         {{ __('Accounting Entity') }}
                     </label>
@@ -116,7 +88,9 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-md-4">
+                @include('accounting::reports._fiscal-year-filter')
+
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_supplier_id">
                         {{ __('Supplier') }}
                     </label>
@@ -130,7 +104,7 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_balance_filter">
                         {{ __('نطاق العرض') }}
                     </label>
@@ -139,6 +113,15 @@
                         <option value="with_balance" @selected($filters['balance_filter'] === 'with_balance')>{{ __('الموردين ذوي الأرصدة المتبقية فقط') }}</option>
                         <option value="all" @selected($filters['balance_filter'] === 'all')>{{ __('جميع الموردين (بما فيهم الصفري)') }}</option>
                     </select>
+                </div>
+
+                <div class="col-12 col-sm-6 col-md-3">
+                    <label class="form-label fw-semibold text-heading small mb-1" for="filter_cost_center_id">{{ __('Cost Center') }}</label>
+                    @include('accounting::cost-centers._select', [
+                        'id' => 'filter_cost_center_id',
+                        'selected' => $filters['cost_center_id'],
+                        'emptyLabel' => __('All Cost Centers'),
+                    ])
                 </div>
 
                 <div class="col-12 col-sm-6 col-md-3">
@@ -154,6 +137,8 @@
                     </label>
                     <input type="date" name="to_date" id="filter_to_date" class="form-control" value="{{ $filters['to_date'] }}">
                 </div>
+
+                <x-accounting::report-search />
             </div>
         </div>
     </form>
@@ -185,12 +170,13 @@
                         $detailUrl = $row['supplier_id'] ? route('accounting.reports.suppliers-trial-balance.statement', [
                             'supplier'    => $row['supplier_id'],
                             'entity_id'   => $filters['entity_id'],
+                            'cost_center_id' => $filters['cost_center_id'],
                             'status'      => $filters['status'],
                             'from_date'   => $filters['from_date'],
                             'to_date'     => $filters['to_date'],
                         ]) : null;
                     @endphp
-                    <tr>
+                    <tr data-drill="{{ $detailUrl }}">
                         <td class="text-start">
                             @if($row['supplier_id'])
                                 <a href="{{ $detailUrl }}" class="supplier-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض كشف حساب المورد') }}">

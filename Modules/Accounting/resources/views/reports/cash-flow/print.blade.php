@@ -9,11 +9,17 @@
         <span>•</span>
         <span><strong>{{ __('Status:') }}</strong> {{ $filters['status'] === 'all' ? __('All Entries') : __('Posted Entries Only') }}</span>
         <span>•</span>
+        @if($filteredCostCenter)
+            <span><strong>{{ __('Cost Center') }}:</strong> {{ $filteredCostCenter->name }}</span>
+            <span>•</span>
+        @endif
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
 @endsection
 
 @section('content')
+    @include('accounting::reports._printed-search')
+
     <table class="report-table" style="width: 100%; border-collapse: collapse; font-size: 11px;">
         <thead>
             <tr>

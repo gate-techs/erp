@@ -1,83 +1,38 @@
-@php
-    $isAr = app()->getLocale() === 'ar';
-    $selectedFy = (string) request('fiscal_year_id', '');
-@endphp
-<select id="filter_fiscal_year_id" class="form-select form-select-sm acc-fy-select" style="width: auto; min-width: 185px;" aria-label="{{ $isAr ? 'السنة المالية' : 'Fiscal Year' }}">
-    <option value="">{{ $isAr ? '-- السنة المالية --' : '-- Fiscal Year --' }}</option>
-    @foreach(($fiscalYears ?? collect()) as $fy)
-        @php
-            $fyName = $fy->translate(app()->getLocale())?->name
-                ?? $fy->translate('ar')?->name
-                ?? ($fy->start_date->format('Y') . ' - ' . $fy->end_date->format('Y'));
-        @endphp
-        <option value="{{ $fy->id }}"
-                data-entity="{{ $fy->entity_id }}"
-                data-start="{{ $fy->start_date->format('Y-m-d') }}"
-                data-end="{{ $fy->end_date->format('Y-m-d') }}"
-                @selected($selectedFy === (string) $fy->id)>
-            {{ $fyName }}
-        </option>
-    @endforeach
-</select>
+{{--
+    Fiscal year field of a report's filters form: fills the dates of the form and submits it.
+    $wholeYear  the report looks ahead, so the open year is not cut at today
+--}}
+<div class="col-12 col-sm-6 col-md-3">
+    <label class="form-label small fw-semibold text-heading mb-1" for="filter_fiscal_year_id">{{ app()->getLocale() === 'ar' ? 'السنة المالية' : __('Fiscal Year') }}</label>
+    @include('accounting::fiscal-years._select', [
+        'name' => 'fiscal_year_id',
+        'entitySource' => 'form[method="GET"] select[name="entity_id"]',
+        'selected' => request('fiscal_year_id'),
+    ])
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const sel = document.getElementById('filter_fiscal_year_id');
-    if (!sel || sel.dataset.fyBound) return;
-    sel.dataset.fyBound = '1';
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const $year = window.jQuery('#filter_fiscal_year_id');
+        const form = $year[0].form;
 
-    const card = sel.closest('#filtersCard, .card') || document;
-    const form = document.getElementById('filterForm') || card.querySelector('form[method="GET"]') || document.querySelector('form[method="GET"]');
+        function applyYear() {
+            const { start = '', end: yearEnd = '' } = $year[0].selectedOptions[0].dataset;
+            const today = @json(today()->toDateString());
+            const isRunning = start <= today && yearEnd > today;
+            const end = isRunning && !@json($wholeYear ?? false) ? today : yearEnd;
+            const values = { from_date: start, to_date: end, as_of_date: end, as_of: end };
 
-    function ensureHiddenInput(val) {
-        if (!form) return;
-        let hidden = form.querySelector('input[name="fiscal_year_id"]');
-        if (!hidden) {
-            hidden = document.createElement('input');
-            hidden.type = 'hidden';
-            hidden.name = 'fiscal_year_id';
-            form.appendChild(hidden);
+            Object.entries(values).forEach(([name, value]) => {
+                const input = form.querySelector(`input[name="${name}"]`);
+                if (input) input.value = value;
+            });
         }
-        hidden.value = val || '';
-    }
 
-    ensureHiddenInput(sel.value);
-
-    sel.addEventListener('change', function () {
-        const opt = this.options[this.selectedIndex];
-        const start = opt ? opt.dataset.start : '';
-        const end = opt ? opt.dataset.end : '';
-
-        ensureHiddenInput(this.value);
-
-        if (form) {
-            const fromInput = form.querySelector('input[name="from_date"]');
-            const toInput = form.querySelector('input[name="to_date"]');
-            const asOfDateInput = form.querySelector('input[name="as_of_date"]');
-            const asOfInput = form.querySelector('input[name="as_of"]');
-
-            if (start && end) {
-                if (fromInput) fromInput.value = start;
-                if (toInput) toInput.value = end;
-                if (asOfDateInput) asOfDateInput.value = end;
-                if (asOfInput) asOfInput.value = end;
-            } else {
-                if (fromInput) fromInput.value = '';
-                if (toInput) toInput.value = '';
-                if (asOfDateInput) asOfDateInput.value = '';
-                if (asOfInput) asOfInput.value = '';
-            }
-
-            form.submit();
-        }
-    });
-
-    const resetBtn = document.getElementById('btnResetFilters');
-    if (resetBtn) {
-        resetBtn.addEventListener('click', function () {
-            sel.value = '';
-            ensureHiddenInput('');
+        $year.on('fiscal-year:removed', applyYear);
+        $year.on('change', function () {
+            applyYear();
+            form.requestSubmit();
         });
-    }
-});
-</script>
+    });
+    </script>
+</div>

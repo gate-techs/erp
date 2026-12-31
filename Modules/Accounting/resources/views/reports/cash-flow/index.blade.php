@@ -21,6 +21,7 @@
 @endsection
 
 @section('content')
+<x-accounting::report-drill />
 <!-- Header Toolbar -->
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
@@ -41,35 +42,7 @@
         </a>
         @endcan
 
-        @can('accounting.reports.print')
-        <div class="btn-group">
-            <a href="{{ route('accounting.reports.cash-flow.print', array_merge(request()->all(), ['orientation' => 'portrait'])) }}" target="_blank" class="btn btn-primary">
-                <i class="bx bx-printer me-1"></i> {{ __('Print Report') }}
-            </a>
-            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="visually-hidden">{{ __('Template Options') }}</span>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow">
-                <li><h6 class="dropdown-header text-uppercase small">{{ __('Select Print Template:') }}</h6></li>
-                @forelse($printTemplates as $tpl)
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center justify-content-between py-2" target="_blank" 
-                           href="{{ route('accounting.reports.cash-flow.print', array_merge(request()->all(), ['template_id' => $tpl->id, 'orientation' => 'portrait'])) }}">
-                            <span>
-                                <i class="bx bx-file me-2 text-primary"></i> {{ $tpl->display_name ?? $tpl->name }}
-                                <small class="text-muted d-block ps-4">({{ $tpl->page_size }} - {{ ucfirst($tpl->orientation) }})</small>
-                            </span>
-                            @if($tpl->is_default)
-                                <span class="badge bg-label-primary small">{{ __('Default') }}</span>
-                            @endif
-                        </a>
-                    </li>
-                @empty
-                    <li><span class="dropdown-item text-muted">{{ __('No active templates') }}</span></li>
-                @endforelse
-            </ul>
-        </div>
-        @endcan
+        <x-accounting::report-print-button route="accounting.reports.cash-flow.print" :templates="$printTemplates" orientation="portrait" />
     </div>
 </div>
 
@@ -81,7 +54,6 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
-            @include('accounting::reports._fiscal-year-filter')
             <div class="btn-group btn-group-sm" role="group" id="quickDateFilters" aria-label="الفترات الزمنية">
                 <button type="button" class="btn btn-outline-secondary" data-range="all">{{ __('All') }}</button>
                 <button type="button" class="btn btn-outline-secondary" data-range="today">{{ __('Today') }}</button>
@@ -99,8 +71,8 @@
     <form method="GET" action="{{ route('accounting.reports.cash-flow') }}" id="filterForm">
         <div class="card-body pt-3 pb-3">
             <div class="row g-3">
-                <!-- Row 1: Accounting Entity (col-md-6) -->
-                <div class="col-12 col-md-6">
+                <!-- Accounting Entity -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_entity_id">
                         {{ __('Accounting Entity') }}
                     </label>
@@ -114,7 +86,11 @@
                     </select>
                 </div>
 
-                <!-- Row 1: From Date (col-md-3) -->
+                @include('accounting::reports._fiscal-year-filter')
+
+                @include('accounting::reports._cost-center-field', ['columnClass' => 'col-12 col-sm-6 col-md-3'])
+
+                <!-- From Date -->
                 <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_from_date">
                         {{ __('From Date') }}
@@ -122,7 +98,7 @@
                     <input type="date" name="from_date" id="filter_from_date" class="form-control" value="{{ $filters['from_date'] }}">
                 </div>
 
-                <!-- Row 1: To Date (col-md-3) -->
+                <!-- To Date -->
                 <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_to_date">
                         {{ __('To Date') }}
@@ -130,8 +106,8 @@
                     <input type="date" name="to_date" id="filter_to_date" class="form-control" value="{{ $filters['to_date'] }}">
                 </div>
 
-                <!-- Row 2: Status Toggle (col-md-6) -->
-                <div class="col-12 col-md-6">
+                <!-- Status Toggle -->
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-2 d-block">
                         {{ __('Entry Status') }}
                     </label>
@@ -143,6 +119,8 @@
                         </label>
                     </div>
                 </div>
+
+                <x-accounting::report-search />
             </div>
         </div>
     </form>
@@ -171,7 +149,7 @@
                     <td class="ps-4">
                         <span>{{ __('Net Income from Operations (Profit / Loss)') }}</span>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'profit']) }}">
                         {{ number_format($operating['net_income'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
@@ -181,7 +159,7 @@
                         <span>{{ __('(Increase) Decrease in Accounts Receivable and Customers') }}</span>
                         <small class="text-muted d-block ps-3">{{ __('Current and Trade Receivables') }}</small>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'receivable']) }}">
                         {{ number_format($operating['change_ar'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
@@ -191,7 +169,7 @@
                         <span>{{ __('Increase (Decrease) in Accounts Payable and Suppliers') }}</span>
                         <small class="text-muted d-block ps-3">{{ __('Current and Trade Payables') }}</small>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'payable']) }}">
                         {{ number_format($operating['change_ap'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
@@ -217,7 +195,7 @@
                     <td class="ps-4">
                         <span>{{ __('Change in Non-Current Assets (Fixed Assets and Projects)') }}</span>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'investing']) }}">
                         {{ number_format($investing['fixed_assets_change'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
@@ -243,7 +221,7 @@
                     <td class="ps-4">
                         <span>{{ __('Change in Equity and Long-Term Liabilities (Loans and Financing)') }}</span>
                     </td>
-                    <td class="text-end">
+                    <td class="text-end" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'financing']) }}">
                         {{ number_format($financing['equity_loans_change'], 3) }}
                     </td>
                     <td class="text-end text-muted pe-3">—</td>
@@ -265,7 +243,7 @@
                         <span>{{ __('Net Change in Cash and Cash Equivalents during the Period') }}</span>
                     </td>
                     <td class="text-end text-muted">—</td>
-                    <td class="text-end pe-3 py-2">
+                    <td class="text-end pe-3 py-2" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'cash']) }}">
                         {{ number_format($summary['net_cash_change'], 3) }}
                     </td>
                 </tr>
@@ -274,7 +252,7 @@
                         <span>{{ __('Cash and Cash Equivalents at Beginning of Period') }} ({{ $filters['from_date'] }})</span>
                     </td>
                     <td class="text-end text-muted">—</td>
-                    <td class="text-end pe-3">
+                    <td class="text-end pe-3" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'cash']) }}">
                         {{ number_format($summary['beginning_cash'], 3) }}
                     </td>
                 </tr>
@@ -283,7 +261,7 @@
                         <span>{{ __('Cash and Cash Equivalents at End of Period') }} ({{ $filters['to_date'] }})</span>
                     </td>
                     <td class="text-end text-muted">—</td>
-                    <td class="text-end pe-3 py-2">
+                    <td class="text-end pe-3 py-2" data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['account_set' => 'cash']) }}">
                         {{ number_format($summary['ending_cash'], 3) }}
                     </td>
                 </tr>
@@ -299,8 +277,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('filterForm');
 
     // Auto submit on select change
-    form.querySelectorAll('select').forEach(select => {
-        select.addEventListener('change', () => form.submit());
+    // (through jQuery: select2 does not fire native change events)
+    window.jQuery(form).find('select').on('change', function () {
+        form.submit();
     });
 
     // Auto submit on toggle switch change

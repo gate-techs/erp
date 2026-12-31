@@ -25,7 +25,7 @@ class AccountRepository implements AccountRepositoryInterface
     //--------------------------------------------------
     public function getDataTableQuery(array $filters = []): Builder
     {
-        $query = Account::query()->latest('id');
+        $query = Account::query();
 
         if (!empty($filters['entity_id'])) {
             $query->where('entity_id', $filters['entity_id']);
@@ -41,9 +41,22 @@ class AccountRepository implements AccountRepositoryInterface
             $query->where('account_type', $filters['account_type']);
         }
 
-        if (isset($filters['is_active']) && $filters['is_active'] !== '' && $filters['is_active'] !== 'all') {
-            $query->where('is_active', (bool) $filters['is_active']);
+        if (!empty($filters['level'])) {
+            $query->where('level', (int) $filters['level']);
         }
+
+        match ($filters['nature'] ?? null) {
+            'group'   => $query->where('is_group', true),
+            'posting' => $query->where('is_group', false),
+            default   => null,
+        };
+
+        match ($filters['status'] ?? null) {
+            'active'     => $query->active(),
+            'inactive'   => $query->where('is_active', false)->where('is_deprecated', false),
+            'deprecated' => $query->where('is_deprecated', true),
+            default      => null,
+        };
 
         if (!empty($filters['search'])) {
             $search = is_array($filters['search']) ? ($filters['search']['value'] ?? null) : $filters['search'];
@@ -58,6 +71,12 @@ class AccountRepository implements AccountRepositoryInterface
         }
 
         return $query->orderBy('sort_order')->orderBy('code');
+    }
+
+    //--------------------------------------------------
+    public function getLevels(int $entityId): array
+    {
+        return Account::query()->where('entity_id', $entityId)->distinct()->orderBy('level')->pluck('level')->all();
     }
 
     //--------------------------------------------------

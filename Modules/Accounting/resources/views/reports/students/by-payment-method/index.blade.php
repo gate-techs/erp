@@ -3,6 +3,7 @@
 @section('title', __('Collections by payment method') . ' - ' . config('variables.templateName'))
 
 @section('content')
+<x-accounting::report-drill />
 <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
     <div>
         <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
@@ -25,15 +26,6 @@
 
 @include('accounting::reports.students._filters', ['report' => 'students-by-payment-method'])
 
-@if($placeholder_count > 0)
-    <div class="alert alert-warning d-flex align-items-start mb-4" role="alert">
-        <i class="icon-base bx bx-info-circle me-2 font-20"></i>
-        <div class="small">
-            {{ __(':count payments carry no real payment method in the source data (rows imported from the old system), so they are grouped under "not set". Payments recorded from now on will show their real method.', ['count' => $placeholder_count]) }}
-        </div>
-    </div>
-@endif
-
 <div class="card shadow-sm border-0">
     <div class="card-header bg-transparent border-bottom py-3">
         <h6 class="fw-bold mb-0">{{ __('Collections by payment method') }}</h6>
@@ -50,7 +42,7 @@
             </thead>
             <tbody>
                 @forelse($methods as $row)
-                    <tr>
+                    <tr data-drill="{{ \Modules\Accounting\Support\LedgerLink::statement(['account_id' => $row['account_id']]) }}">
                         <td>{{ $row['method'] }}</td>
                         <td class="text-end">{{ $row['count'] }}</td>
                         <td class="text-end fw-semibold">{{ number_format($row['amount'], 3) }}</td>
@@ -73,4 +65,40 @@
         </table>
     </div>
 </div>
+
+@if(count($settlements))
+    <div class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-transparent border-bottom py-3">
+            <h6 class="fw-bold mb-0">{{ __('Settled without money') }}</h6>
+            <small class="text-muted">{{ __('Fee refunds, discounts and settlements that lowered the students\' balances. They are not collections.') }}</small>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>{{ __('Account') }}</th>
+                        <th class="text-end">{{ __('Entries') }}</th>
+                        <th class="text-end">{{ __('Amount') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($settlements as $row)
+                        <tr data-drill="{{ \Modules\Accounting\Support\LedgerLink::statement(['account_id' => $row['account_id']]) }}">
+                            <td>{{ $row['method'] }}</td>
+                            <td class="text-end">{{ $row['count'] }}</td>
+                            <td class="text-end fw-semibold">{{ number_format($row['amount'], 3) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot class="table-light">
+                    <tr class="fw-bold">
+                        <td>{{ __('Total') }}</td>
+                        <td class="text-end">{{ $settlements_count }}</td>
+                        <td class="text-end">{{ number_format($settlements_total, 3) }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+@endif
 @endsection

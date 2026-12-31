@@ -34,6 +34,13 @@ class AccountService
     }
 
     //--------------------------------------------------
+    /** @return int[] the levels that the chart of the entity has */
+    public function getLevels(int $entityId): array
+    {
+        return $this->repository->getLevels($entityId);
+    }
+
+    //--------------------------------------------------
     /**
      * Get the full hierarchical tree for an entity.
      * Fetches all accounts in one query and builds the tree in memory for unlimited depth and high performance.

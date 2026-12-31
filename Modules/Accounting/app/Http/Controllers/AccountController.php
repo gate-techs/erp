@@ -8,21 +8,32 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Accounting\Enums\AccountType;
+use Modules\Accounting\Enums\JournalEntryStatus;
 use Modules\Accounting\Http\Requests\ImportAccountsRequest;
 use Modules\Accounting\Http\Requests\StoreAccountRequest;
 use Modules\Accounting\Http\Requests\UpdateAccountRequest;
 use Modules\Accounting\Models\Account;
 use Modules\Accounting\Models\Entity;
+use Modules\Accounting\Models\JournalEntryLine;
 use Modules\Accounting\Services\AccountImportExportService;
 use Modules\Accounting\Services\AccountService;
+use Modules\Accounting\Services\StatementService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class AccountController extends Controller
 {
     public function __construct(
-        protected AccountService $accountService
+        protected AccountService $accountService,
+        protected StatementService $statements
     ) {}
+
+    //==================================================
+    /** Balance today of every account, for the tree view. */
+    public function balances(Request $request): JsonResponse
+    {
+        return response()->json($this->statements->accountBalances($request->integer('entity_id')));
+    }
 
     //==================================================
     /**
@@ -50,6 +61,7 @@ class AccountController extends Controller
 
         $accountTree = collect();
         $potentialParents = collect();
+        $accountLevels = [];
 
         if ($selectedEntityId) {
             $accounts = Account::where('entity_id', $selectedEntityId)->get();
@@ -65,6 +77,7 @@ class AccountController extends Controller
 
             $accountTree = $this->accountService->getAccountTree($selectedEntityId);
             $potentialParents = $this->accountService->getPotentialParents($selectedEntityId);
+            $accountLevels = $this->accountService->getLevels($selectedEntityId);
         }
 
         $accountTypes = AccountType::cases();
@@ -77,6 +90,7 @@ class AccountController extends Controller
             'accountTree'      => $accountTree,
             'potentialParents' => $potentialParents,
             'accountTypes'     => $accountTypes,
+            'accountLevels'    => $accountLevels,
         ]);
     }
 
@@ -108,51 +122,34 @@ class AccountController extends Controller
      */
     public function data(Request $request): JsonResponse
     {
-        $entityId = (int) $request->get('entity_id');
-
-        $query = Account::query()
-            ->with(['translations', 'parent.translations'])
-            ->when($entityId, fn($q) => $q->where('entity_id', $entityId))
-            ->when($request->filled('account_type'), fn($q) => $q->where('account_type', $request->account_type))
-            ->when($request->filled('is_group'), function ($q) use ($request) {
-                if ($request->is_group !== '' && $request->is_group !== 'all') {
-                    $q->where('is_group', filter_var($request->is_group, FILTER_VALIDATE_BOOLEAN));
-                }
-            })
-            ->when($request->filled('is_active'), function ($q) use ($request) {
-                if ($request->is_active !== '' && $request->is_active !== 'all') {
-                    $q->where('is_active', filter_var($request->is_active, FILTER_VALIDATE_BOOLEAN));
-                }
-            })
-            ->when($request->filled('is_deprecated'), function ($q) use ($request) {
-                if ($request->is_deprecated !== '' && $request->is_deprecated !== 'all') {
-                    $q->where('is_deprecated', filter_var($request->is_deprecated, FILTER_VALIDATE_BOOLEAN));
-                }
-            })
-            ->orderBy('sort_order')
-            ->orderBy('code');
+        $query = $this->accountService
+            ->getDataTableQuery($request->only(['entity_id', 'account_type', 'level', 'nature', 'status']))
+            ->with(['translations', 'parent.translations']);
 
         return DataTables::eloquent($query)
             ->addIndexColumn()
             ->addColumn('account_name', function (Account $item) {
                 $locale = app()->getLocale();
-                $name = $item->translate($locale)?->name 
-                     ?? ($locale === 'ar' ? $item->translate('en')?->name : $item->translate('ar')?->name) 
+                $name = $item->translate($locale)?->name
+                     ?? ($locale === 'ar' ? $item->translate('en')?->name : $item->translate('ar')?->name)
                      ?? '-';
-                return '<span class="fw-semibold text-heading">' . e($name) . '</span>';
+                $showUrl = route('accounting.accounts.show', $item->id);
+                return '<a href="' . $showUrl . '" class="fw-semibold text-primary text-hover-underline">' . e($name) . '</a>';
             })
             ->addColumn('code_formatted', function (Account $item) {
-                return '<span class="fw-bold text-heading font-monospace">' . e($item->code) . '</span>';
+                $showUrl = route('accounting.accounts.show', $item->id);
+                return '<a href="' . $showUrl . '" class="fw-bold text-primary font-monospace text-hover-underline">' . e($item->code) . '</a>';
             })
             ->addColumn('parent_name', function (Account $item) {
                 if (!$item->parent) {
                     return '<span class="text-muted">-</span>';
                 }
                 $locale = app()->getLocale();
-                $parentName = $item->parent->translate($locale)?->name 
-                           ?? ($locale === 'ar' ? $item->parent->translate('en')?->name : $item->parent->translate('ar')?->name) 
+                $parentName = $item->parent->translate($locale)?->name
+                           ?? ($locale === 'ar' ? $item->parent->translate('en')?->name : $item->parent->translate('ar')?->name)
                            ?? '-';
-                return '<span class="text-body">' . e($parentName) . '</span>';
+                $parentUrl = route('accounting.accounts.show', $item->parent->id);
+                return '<a href="' . $parentUrl . '" class="text-body text-hover-underline">' . e($parentName) . '</a>';
             })
             ->addColumn('type_badge', function (Account $item) {
                 $type = $item->account_type;
@@ -191,6 +188,21 @@ class AccountController extends Controller
             ->addColumn('actions', function (Account $item) {
                 $user = auth()->user();
 
+                $viewBtn = '<a href="' . route('accounting.accounts.show', $item->id) . '" class="btn btn-icon btn-sm btn-outline-secondary" title="' . __('Account Details') . '">
+                    <i class="icon-base bx bx-show"></i>
+                </a>';
+
+                $statementBtn = '';
+                if (!$item->is_group && $user->can('accounting.reports.account-statement')) {
+                    $statementUrl = route('accounting.reports.account-statement', [
+                        'entity_id'  => $item->entity_id,
+                        'account_id' => $item->id,
+                    ]);
+                    $statementBtn = '<a href="' . $statementUrl . '" class="btn btn-icon btn-sm btn-outline-info" title="' . __('Account Statement') . '">
+                        <i class="icon-base bx bx-file"></i>
+                    </a>';
+                }
+
                 $addSubBtn = '';
                 if ($item->is_group && $user->can('accounting.accounts.create')) {
                     $addSubBtn = '<button type="button" class="btn btn-icon btn-sm btn-outline-success btn-quick-add-child" data-parent-id="' . $item->id . '" data-parent-code="' . e($item->code) . '" data-type="' . $item->account_type->value . '" title="' . __('Add Sub-Account') . '">
@@ -221,7 +233,7 @@ class AccountController extends Controller
                     </button>';
                 }
 
-                $buttons = $addSubBtn . $editBtn . $deprecateBtn . $deleteBtn;
+                $buttons = $viewBtn . $statementBtn . $addSubBtn . $editBtn . $deprecateBtn . $deleteBtn;
                 return $buttons ? '<div class="d-inline-flex gap-1">' . $buttons . '</div>' : '<span class="text-muted">---</span>';
             })
             ->rawColumns(['account_name', 'code_formatted', 'parent_name', 'type_badge', 'balance_badge', 'nature_badge', 'status_badges', 'actions'])
@@ -252,11 +264,11 @@ class AccountController extends Controller
 
     //==================================================
     /**
-     * Display the specified account data for view or edit.
+     * Display the specified account details (HTML view) or data (JSON for edit offcanvas).
      */
-    public function show(Account $account): JsonResponse
+    public function show(Request $request, Account $account): JsonResponse|View
     {
-        $account->load(['translations', 'parent.translations', 'creator', 'children.translations']);
+        $account->load(['translations', 'entity.translations', 'parent.translations', 'creator', 'children.translations']);
 
         $locale = app()->getLocale();
         $nameAr = $account->translateOrNew('ar')->name ?? '';
@@ -269,36 +281,76 @@ class AccountController extends Controller
         $curr = $account;
         while ($curr) {
             $currName = $curr->translate($locale)?->name ?? $curr->translate('ar')?->name ?? $curr->code;
-            array_unshift($path, ['code' => $curr->code, 'name' => $currName]);
+            array_unshift($path, ['id' => $curr->id, 'code' => $curr->code, 'name' => $currName]);
             $curr = $curr->parent;
         }
 
-        return response()->json([
-            'success' => true,
-            'data'    => [
-                'id'             => $account->id,
-                'entity_id'      => $account->entity_id,
-                'parent_id'      => $account->parent_id,
-                'code'           => $account->code,
-                'account_type'   => $account->account_type->value,
-                'account_type_label' => $account->account_type->label(),
-                'normal_balance' => $account->normal_balance,
-                'level'          => $account->level,
-                'is_group'       => (bool) $account->is_group,
-                'allow_posting'  => (bool) $account->allow_posting,
-                'reconcile'      => (bool) $account->reconcile,
-                'is_active'      => (bool) $account->is_active,
-                'is_deprecated'  => (bool) $account->is_deprecated,
-                'sort_order'     => $account->sort_order,
-                'name_ar'        => $nameAr,
-                'name_en'        => $nameEn,
-                'description_ar' => $descAr,
-                'description_en' => $descEn,
-                'created_by'     => $account->creator?->name ?? '-',
-                'created_at'     => $account->created_at?->format('Y-m-d H:i') ?? '-',
-                'children_count' => $account->children->count(),
-                'path'           => $path,
-            ],
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'data'    => [
+                    'id'                 => $account->id,
+                    'entity_id'          => $account->entity_id,
+                    'parent_id'          => $account->parent_id,
+                    'code'               => $account->code,
+                    'account_type'       => $account->account_type->value,
+                    'account_type_label' => $account->account_type->label(),
+                    'normal_balance'     => $account->normal_balance,
+                    'level'              => $account->level,
+                    'is_group'           => (bool) $account->is_group,
+                    'allow_posting'      => (bool) $account->allow_posting,
+                    'reconcile'          => (bool) $account->reconcile,
+                    'is_active'          => (bool) $account->is_active,
+                    'is_deprecated'      => (bool) $account->is_deprecated,
+                    'sort_order'         => $account->sort_order,
+                    'name_ar'            => $nameAr,
+                    'name_en'            => $nameEn,
+                    'description_ar'     => $descAr,
+                    'description_en'     => $descEn,
+                    'created_by'         => $account->creator?->name ?? '-',
+                    'created_at'         => $account->created_at?->format('Y-m-d H:i') ?? '-',
+                    'children_count'     => $account->children->count(),
+                    'path'               => $path,
+                ],
+            ]);
+        }
+
+        $postedTotals = JournalEntryLine::query()
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
+            ->where('journal_entry_lines.account_id', $account->id)
+            ->where('journal_entries.status', JournalEntryStatus::POSTED->value)
+            ->whereNull('journal_entries.deleted_at')
+            ->selectRaw('COALESCE(SUM(journal_entry_lines.debit), 0) as total_debit, COALESCE(SUM(journal_entry_lines.credit), 0) as total_credit, COUNT(*) as movements_count')
+            ->first();
+
+        $totalDebit = (float) ($postedTotals->total_debit ?? 0);
+        $totalCredit = (float) ($postedTotals->total_credit ?? 0);
+        $movementsCount = (int) ($postedTotals->movements_count ?? 0);
+        $isDebitNormal = $account->normal_balance === 'debit';
+        $netBalance = $isDebitNormal ? ($totalDebit - $totalCredit) : ($totalCredit - $totalDebit);
+
+        $recentLines = JournalEntryLine::query()
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_lines.journal_entry_id')
+            ->where('journal_entry_lines.account_id', $account->id)
+            ->where('journal_entries.status', JournalEntryStatus::POSTED->value)
+            ->whereNull('journal_entries.deleted_at')
+            ->select('journal_entry_lines.*')
+            ->with(['journalEntry.journal.translations', 'costCenter.translations'])
+            ->orderByDesc('journal_entries.entry_date')
+            ->orderByDesc('journal_entries.id')
+            ->orderByDesc('journal_entry_lines.id')
+            ->limit(15)
+            ->get();
+
+        return view('accounting::accounts.show', [
+            'account'        => $account,
+            'path'           => $path,
+            'totalDebit'     => $totalDebit,
+            'totalCredit'    => $totalCredit,
+            'netBalance'     => $netBalance,
+            'isDebitNormal'  => $isDebitNormal,
+            'movementsCount' => $movementsCount,
+            'recentLines'    => $recentLines,
         ]);
     }
 

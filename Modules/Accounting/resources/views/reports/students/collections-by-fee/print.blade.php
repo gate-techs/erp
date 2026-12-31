@@ -25,11 +25,18 @@
         <span>•</span>
         <span><strong>{{ __('Total:') }}</strong> {{ number_format($total, 3) }}</span>
         <span>•</span>
+        @if($filteredCostCenter)
+            <span><strong>{{ __('Cost Center') }}:</strong> {{ $filteredCostCenter->name }}</span>
+            <span>•</span>
+        @endif
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
 @endsection
 
 @section('content')
+    @include('accounting::reports._printed-search')
+    @include('accounting::reports.students._settlements-note')
+
     <div class="cf-sec">{{ __('Collections by fee type') }}</div>
     <table class="cf-table">
         <thead>

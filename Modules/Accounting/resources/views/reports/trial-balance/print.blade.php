@@ -7,17 +7,32 @@
     <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 11px; margin-top: 4px;">
         <span><strong>{{ __('Period:') }}</strong> {{ $filters['from_date'] }} {{ __('to') }} {{ $filters['to_date'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('Accounts Count:') }}</strong> {{ count($rows) }}</span>
-        <span>•</span>
+        @if(!isset($columns))
+            <span><strong>{{ __('Accounts Count:') }}</strong> {{ count($rows) }}</span>
+            <span>•</span>
+        @endif
         <span><strong>{{ __('Status:') }}</strong> {{ $filters['status'] === 'all' ? __('All Entries') : __('Posted Only') }}</span>
         <span>•</span>
         <span><strong>{{ __('Display Scope:') }}</strong> {{ $filters['hide_zero'] ? __('Active Accounts Only') : __('All Accounts (Including Zero)') }}</span>
         <span>•</span>
+        @if(!empty($filters['level']))
+            <span><strong>{{ __('Account Level') }}:</strong> {{ __('Up to level :level', ['level' => $filters['level']]) }}</span>
+            <span>•</span>
+        @endif
+        @if($filteredCostCenter)
+            <span><strong>{{ __('Cost Center') }}:</strong> {{ $filteredCostCenter->name }}</span>
+            <span>•</span>
+        @endif
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
 @endsection
 
 @section('content')
+    @if(isset($columns))
+        @include('accounting::reports._statement-printed')
+    @else
+    @include('accounting::reports._printed-search')
+
     <table class="report-table" style="width: 100%; border-collapse: collapse; font-size: 10.5px;">
         <thead>
             <tr style="text-align: center; background-color: #f1f5f9;">
@@ -40,8 +55,8 @@
                 @php
                     $acc = $row['account'];
                 @endphp
-                <tr>
-                    <td style="text-align: start; white-space: nowrap;">
+                <tr @if($row['is_parent']) style="font-weight: bold; background-color: #f8fafc;" @endif>
+                    <td style="text-align: start; white-space: nowrap;@if($row['depth']) padding-inline-start: {{ 8 + $row['depth'] * 14 }}px;@endif">
                         <span style="font-weight: bold; margin-inline-end: 6px;">[{{ $acc->code }}]</span>
                         <span>{{ $acc->name }}</span>
                         @if($acc->account_type)
@@ -109,4 +124,5 @@
             </tfoot>
         @endif
     </table>
+    @endif
 @endsection

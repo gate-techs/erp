@@ -16,7 +16,7 @@
 
 @section('report_meta')
     <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 11px; margin-top: 4px;">
-        <span><strong>{{ __('Period:') }}</strong> {{ $filters['from_date'] }} {{ __('to') }} {{ $filters['to_date'] }}</span>
+        <span><strong>{{ __('Period:') }}</strong> {{ $filters['period'] ?? $filters['from_date'] . ' ' . __('to') . ' ' . $filters['to_date'] }}</span>
         <span>•</span>
         <span><strong>{{ __('Installments:') }}</strong> {{ $summary['lines_count'] }}</span>
         <span>•</span>
@@ -26,11 +26,18 @@
         <span>•</span>
         <span><strong>{{ __('Pending:') }}</strong> {{ number_format($summary['pending_amount'], 3) }}</span>
         <span>•</span>
+        @if($filteredCostCenter)
+            <span><strong>{{ __('Cost Center') }}:</strong> {{ $filteredCostCenter->name }}</span>
+            <span>•</span>
+        @endif
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
 @endsection
 
 @section('content')
+    @include('accounting::reports._printed-search', ['result' => $searchResult])
+
+@if($listsInstallments)
     <table class="dep-table">
         <thead>
             <tr>
@@ -47,18 +54,18 @@
             </tr>
         </thead>
         <tbody>
-            @forelse($rows as $row)
+            @forelse($lines as $line)
                 <tr>
-                    <td style="text-align:center;white-space:nowrap;">{{ $row['period_key'] }}</td>
-                    <td style="text-align:center;white-space:nowrap;">{{ $row['date'] }}</td>
-                    <td style="text-align:center;white-space:nowrap;">{{ $row['asset_code'] }}</td>
-                    <td>{{ $row['asset_name'] }}</td>
-                    <td style="text-align:center;">{{ $row['period_number'] }} / {{ $row['total_periods'] }}</td>
-                    <td class="num">{{ number_format($row['amount'], 3) }}</td>
-                    <td class="num">{{ number_format($row['accumulated_after'], 3) }}</td>
-                    <td class="num">{{ number_format($row['net_book_value_after'], 3) }}</td>
-                    <td style="text-align:center;">{{ __(ucfirst($row['status'])) }}</td>
-                    <td style="text-align:center;white-space:nowrap;">{{ $row['entry_number'] ?: '—' }}</td>
+                    <td style="text-align:center;white-space:nowrap;">{{ $line->period_key }}</td>
+                    <td style="text-align:center;white-space:nowrap;">{{ $line->depreciation_date->format('Y-m-d') }}</td>
+                    <td style="text-align:center;white-space:nowrap;">{{ $line->asset_code }}</td>
+                    <td>{{ $line->asset_name }}</td>
+                    <td style="text-align:center;">{{ $line->period_number }} / {{ $line->total_periods }}</td>
+                    <td class="num">{{ number_format($line->amount, 3) }}</td>
+                    <td class="num">{{ number_format($line->accumulated_after, 3) }}</td>
+                    <td class="num">{{ number_format($line->net_book_value_after, 3) }}</td>
+                    <td style="text-align:center;">{{ $line->status_label }}</td>
+                    <td style="text-align:center;white-space:nowrap;">{{ $line->entry_number ?: '—' }}</td>
                 </tr>
             @empty
                 <tr><td colspan="10" style="text-align:center;padding:10px;">{{ __('No depreciation installments in this period.') }}</td></tr>
@@ -72,4 +79,42 @@
             </tr>
         </tfoot>
     </table>
+@else
+    <table class="dep-table">
+        <thead>
+            <tr>
+                <th>{{ __('Month') }}</th>
+                <th>{{ __('Installments') }}</th>
+                <th>{{ __('Total Depreciation') }}</th>
+                <th>{{ __('Posted') }}</th>
+                <th>{{ __('Pending') }}</th>
+                <th>{{ __('Draft') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse($months as $month)
+                <tr>
+                    <td style="text-align:center;">{{ $month->period_key }}</td>
+                    <td class="num">{{ number_format($month->lines_count) }}</td>
+                    <td class="num">{{ number_format($month->total_amount, 3) }}</td>
+                    <td class="num">{{ number_format($month->posted_amount, 3) }}</td>
+                    <td class="num">{{ number_format($month->pending_amount, 3) }}</td>
+                    <td class="num">{{ number_format($month->draft_amount, 3) }}</td>
+                </tr>
+            @empty
+                <tr><td colspan="6" style="text-align:center;padding:10px;">{{ __('No depreciation installments in this period.') }}</td></tr>
+            @endforelse
+        </tbody>
+        <tfoot>
+            <tr>
+                <td>{{ __('Total') }}</td>
+                <td class="num">{{ number_format($summary['lines_count']) }}</td>
+                <td class="num">{{ number_format($summary['total_amount'], 3) }}</td>
+                <td class="num">{{ number_format($summary['posted_amount'], 3) }}</td>
+                <td class="num">{{ number_format($summary['pending_amount'], 3) }}</td>
+                <td class="num">{{ number_format($summary['draft_amount'], 3) }}</td>
+            </tr>
+        </tfoot>
+    </table>
+@endif
 @endsection

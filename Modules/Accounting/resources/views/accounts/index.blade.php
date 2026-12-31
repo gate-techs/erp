@@ -214,43 +214,20 @@
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-body py-3">
             <div class="row g-3 align-items-end">
-                <!-- 1. Type Filter -->
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label fw-semibold text-heading small mb-1">{{ __('Account Type') }}</label>
-                    <select id="filter_type" class="select2 form-select" data-placeholder="{{ __('All Types') }}"
-                        data-allow-clear="true">
-                        <option value="">{{ __('All Types') }}</option>
-                        @foreach($accountTypes as $type)
-                            <option value="{{ $type->value }}">{{ $type->label() }}</option>
-                        @endforeach
-                    </select>
-                </div>
+                <x-accounting::filter-select id="filter_type" :label="__('Account Type')" :all="__('All Types')"
+                    :options="collect($accountTypes)->mapWithKeys(fn ($type) => [$type->value => $type->label()])" />
 
-                <!-- 2. Nature Filter (Group / Posting) -->
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label fw-semibold text-heading small mb-1">{{ __('Account Nature') }}</label>
-                    <select id="filter_nature" class="select2 form-select" data-placeholder="{{ __('All Natures') }}"
-                        data-allow-clear="true">
-                        <option value="">{{ __('All Natures') }}</option>
-                        <option value="group">{{ __('Group Accounts') }}</option>
-                        <option value="posting">{{ __('Posting Accounts') }}</option>
-                    </select>
-                </div>
+                <x-accounting::filter-select id="filter_level" :label="__('Level')" :all="__('All Levels')"
+                    :options="collect($accountLevels)->mapWithKeys(fn ($level) => [$level => __('Level') . ' ' . $level])" />
 
-                <!-- 3. Status Filter -->
-                <div class="col-12 col-sm-6 col-lg-3">
-                    <label class="form-label fw-semibold text-heading small mb-1">{{ __('Status') }}</label>
-                    <select id="filter_status" class="select2 form-select" data-placeholder="{{ __('All Statuses') }}"
-                        data-allow-clear="true">
-                        <option value="">{{ __('All Statuses') }}</option>
-                        <option value="active">{{ __('Active') }}</option>
-                        <option value="inactive">{{ __('Inactive') }}</option>
-                        <option value="deprecated">{{ __('Deprecated') }}</option>
-                    </select>
-                </div>
+                <x-accounting::filter-select id="filter_nature" :label="__('Account Nature')" :all="__('All Natures')"
+                    :options="['group' => __('Group Accounts'), 'posting' => __('Posting Accounts')]" />
 
-                <!-- 4. Reset Filters Action Button (Exact Match with /users) -->
-                <div class="col-12 col-sm-6 col-lg-3 d-flex align-items-end">
+                <x-accounting::filter-select id="filter_status" :label="__('Status')" :all="__('All Statuses')"
+                    :options="['active' => __('Active'), 'inactive' => __('Inactive'), 'deprecated' => __('Deprecated')]" />
+
+                <!-- Reset Filters Action Button (Exact Match with /users) -->
+                <div class="col-12 col-sm-6 col-lg d-flex align-items-end">
                     <button type="button" id="btnResetFilters"
                         class="btn btn-label-secondary btn-sm w-100 d-flex align-items-center justify-content-center gap-1 shadow-xs"
                         style="height: 38px;">
@@ -331,6 +308,7 @@
                         <th style="min-width: 380px;">{{ __('Account & Code') }}</th>
                         <th>{{ __('Account Type') }}</th>
                         <th>{{ __('Normal Balance') }}</th>
+                        <th class="text-end">{{ __('Balance') }}</th>
                         <th>{{ __('Account Nature') }}</th>
                         <th>{{ __('Status') }}</th>
                         <th class="text-end" style="width: 140px;">{{ __('Actions') }}</th>
@@ -343,7 +321,7 @@
                         @endforeach
                     @else
                         <tr id="emptyTreeRow">
-                            <td colspan="6" class="text-center py-5">
+                            <td colspan="7" class="text-center py-5">
                                 <div
                                     class="avatar avatar-xl bg-label-secondary mx-auto mb-3 rounded-circle d-flex align-items-center justify-content-center">
                                     <i class="icon-base bx bx-folder-open font-36 text-muted"></i>
@@ -725,6 +703,17 @@
             const baseUrl = "{{ route('accounting.accounts.index') }}";
             const currentEntityId = {{ $selectedEntityId ?? 0 }};
 
+            // Every filter: its name in the request, and the data attribute that holds its value on the tree rows.
+            // A new filter needs a line here, its dropdown, and its condition in AccountRepository::getDataTableQuery().
+            const FILTERS = [
+                { input: '#filter_type', param: 'account_type', row: 'type' },
+                { input: '#filter_level', param: 'level', row: 'level' },
+                { input: '#filter_nature', param: 'nature', row: 'nature' },
+                { input: '#filter_status', param: 'status', row: 'status' }
+            ];
+            const filterInputs = FILTERS.map(filter => filter.input).join(', ');
+            const activeFilters = () => FILTERS.map(filter => ({ ...filter, value: $(filter.input).val() })).filter(filter => filter.value);
+
 
             // 1. Entity Switcher
             $('#entitySelector').on('change', function () {
@@ -759,10 +748,7 @@
                     url: "{{ route('accounting.accounts.data') }}",
                     data: function (d) {
                         d.entity_id = $('#entitySelector').val();
-                        d.account_type = $('#filter_type').val();
-                        d.is_group = $('#filter_nature').val();
-                        d.is_active = $('#filter_status').val() === 'active' ? '1' : ($('#filter_status').val() === 'inactive' ? '0' : '');
-                        d.is_deprecated = $('#filter_status').val() === 'deprecated' ? '1' : '';
+                        activeFilters().forEach(filter => { d[filter.param] = filter.value; });
                     }
                 },
                 columns: [
@@ -795,6 +781,27 @@
 
             // View Mode Toggle (List View is default)
             let isTreeView = false;
+            let balancesLoaded = false;
+
+            function loadBalances() {
+                if (balancesLoaded) return;
+                balancesLoaded = true;
+                const cells = document.querySelectorAll('[data-account-balance]');
+
+                $.getJSON(@json(route('accounting.accounts.balances', ['entity_id' => $selectedEntityId])))
+                    .done(balances => cells.forEach(cell => {
+                        const balance = balances[cell.dataset.accountBalance];
+                        const amount = (balance?.amount ?? 0).toLocaleString('en', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+                        // Brackets: the balance is on the side the account does not normally have
+                        cell.textContent = balance?.is_opposite ? `(${amount})` : amount;
+                        cell.classList.toggle('text-danger', Boolean(balance?.is_opposite));
+                        cell.classList.toggle('text-muted', !balance?.amount);
+                    }))
+                    .fail(() => {
+                        balancesLoaded = false;
+                        cells.forEach(cell => (cell.textContent = '—'));
+                    });
+            }
 
             $(document).on('click', '#btnModeTree', function (e) {
                 e.preventDefault();
@@ -804,6 +811,7 @@
                 $('#flatViewContainer').addClass('d-none');
                 $('#treeViewContainer').removeClass('d-none');
                 $('#treeToggleControls').removeClass('d-none');
+                loadBalances();
                 applyFilters();
             });
 
@@ -872,33 +880,28 @@
             // 5. Standard Filters Handling (Exact Match with /accounting/entities)
             let isResetting = false;
 
-            $('#filter_type, #filter_nature, #filter_status').on('change', function () {
+            $(filterInputs).on('change', function () {
                 if (isResetting) return;
                 applyFilters();
             });
 
             $('#btnResetFilters').on('click', function () {
                 isResetting = true;
-                $('#filter_type').val('').trigger('change');
-                $('#filter_nature').val('').trigger('change');
-                $('#filter_status').val('').trigger('change');
+                $(filterInputs).val('').trigger('change');
                 isResetting = false;
                 applyFilters();
             });
 
             function applyFilters() {
-                const type = $('#filter_type').val();
-                const nature = $('#filter_nature').val();
-                const status = $('#filter_status').val();
-
                 // Always reload flat table
                 flatDataTable.ajax.reload();
 
                 // Also filter tree if in tree view
                 if (!isTreeView) return;
 
-                if (!type && !nature && !status) {
-                    $('.coa-tree-row').removeClass('d-none');
+                const filters = activeFilters();
+                if (!filters.length) {
+                    $('#btnExpandAll').trigger('click');
                     return;
                 }
 
@@ -909,15 +912,8 @@
                     const $row = $(this);
                     const rowId = $row.data('id');
                     const rowParentId = $row.data('parent-id');
-                    const rowType = $row.data('type');
-                    const rowNature = $row.data('nature');
-                    const rowStatus = $row.data('status');
 
-                    let matches = true;
-
-                    if (type && rowType !== type) matches = false;
-                    if (nature && rowNature !== nature) matches = false;
-                    if (status && rowStatus !== status) matches = false;
+                    const matches = filters.every(filter => String($row.data(filter.row)) === filter.value);
 
                     if (matches) {
                         matchingIds.add(rowId);
@@ -932,14 +928,13 @@
 
                 $('.coa-tree-row').each(function () {
                     const rowId = $(this).data('id');
-                    if (matchingIds.has(rowId) || parentIdsToExpand.has(rowId)) {
-                        $(this).removeClass('d-none');
-                        if (parentIdsToExpand.has(rowId)) {
-                            $(this).find('.btn-tree-toggle').removeClass('collapsed');
-                        }
-                    } else {
-                        $(this).addClass('d-none');
-                    }
+                    const isExpanded = parentIdsToExpand.has(rowId);
+
+                    // Matching rows are shown with the parents that lead to them; what is below them opens on click.
+                    $(this).toggleClass('d-none', !matchingIds.has(rowId) && !isExpanded);
+                    $(this).find('.btn-tree-toggle').toggleClass('collapsed', !isExpanded);
+                    $(this).find('.btn-tree-toggle').closest('tr').find('.node-icon')
+                        .toggleClass('bx-folder-open', isExpanded).toggleClass('bx-folder', !isExpanded);
                 });
             }
 

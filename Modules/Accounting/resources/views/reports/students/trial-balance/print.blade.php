@@ -12,11 +12,17 @@
         <span>•</span>
         <span><strong>{{ __('صافي المستحق:') }}</strong> {{ number_format($summary['net_receivable'], 3) }}</span>
         <span>•</span>
+        @if($filteredCostCenter)
+            <span><strong>{{ __('Cost Center') }}:</strong> {{ $filteredCostCenter->name }}</span>
+            <span>•</span>
+        @endif
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
 @endsection
 
 @section('content')
+    @include('accounting::reports._printed-search')
+
     <table class="report-table" style="width: 100%; border-collapse: collapse; font-size: 10.5px;">
         <thead>
             <tr style="text-align: center; background-color: #f1f5f9;">
@@ -38,14 +44,11 @@
             @forelse($rows as $row)
                 <tr>
                     <td style="text-align: start;">
-                        @if(($row['code'] ?? '') !== '' && ($row['code'] ?? '') !== $row['student'])
+                        @if($row['code'])
                             <span style="font-weight: bold; margin-inline-end: 6px;">[{{ $row['code'] }}]</span>
                         @endif
                         <span>{{ $row['student'] }}</span>
                         <span style="font-size: 9px; color: #64748b; margin-inline-start: 4px;">({{ $row['documents_count'] }} {{ __('حركة') }})</span>
-                        @if(!empty($row['is_deleted']))
-                            <span style="font-size: 9px; color: #991b1b; margin-inline-start: 4px;">({{ __('منسحب / محذوف') }})</span>
-                        @endif
                         @if($row['parent'] && $row['parent'] !== '—')
                             <span style="font-size: 9px; color: #64748b; margin-inline-start: 4px;">({{ $row['parent'] }})</span>
                         @endif

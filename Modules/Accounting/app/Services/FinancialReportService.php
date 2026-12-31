@@ -6,74 +6,27 @@ use Modules\Accounting\Models\Account;
 use Modules\Accounting\Models\CostCenter;
 use Modules\Accounting\Models\Entity;
 use Modules\Accounting\Models\Journal;
+use Modules\Accounting\Repositories\Contracts\CostCenterRepositoryInterface;
 use Modules\Accounting\Repositories\Contracts\FinancialReportRepositoryInterface;
-use Modules\Settings\Models\PrintTemplate;
-use Modules\Settings\Models\Setting;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FinancialReportService
 {
+    /** Entries on one page of the journal book. */
+    private const JOURNAL_BOOK_PER_PAGE = 50;
+
+    /** Above this many entries the printed journal book gives each journal's totals only. */
+    private const JOURNAL_BOOK_PRINT_LIMIT = 10000;
+
     /**
      * FinancialReportService constructor.
      */
     public function __construct(
-        protected FinancialReportRepositoryInterface $reportRepository
+        protected FinancialReportRepositoryInterface $reportRepository,
+        protected CostCenterRepositoryInterface $costCenters,
+        protected ReportPrintService $reportPrint,
+        protected StatementService $statements
     ) {}
-
-    //--------------------------------------------------
-
-    /**
-     * Get data for General Ledger index view with filters and available options.
-     */
-    public function getGeneralLedgerReport(array $filters = []): array
-    {
-        $reportData = $this->reportRepository->getGeneralLedgerData($filters);
-        $filterOptions = $this->getFilterOptions($filters['entity_id'] ?? null);
-
-        $printTemplates = PrintTemplate::where('is_active', true)->get();
-        $defaultTemplate = $printTemplates->where('is_default', true)->first()
-            ?? $printTemplates->where('code', 'general_report')->first()
-            ?? $printTemplates->first();
-
-        $globalSetting = Setting::first();
-
-        return array_merge($reportData, [
-            'filterOptions'   => $filterOptions,
-            'printTemplates'  => $printTemplates,
-            'defaultTemplate' => $defaultTemplate,
-            'globalSetting'   => $globalSetting,
-        ]);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Get data for printing General Ledger using Settings printable template.
-     */
-    public function getGeneralLedgerPrintData(array $filters = [], ?int $templateId = null): array
-    {
-        $reportData = $this->reportRepository->getGeneralLedgerData($filters);
-
-        $availableTemplates = PrintTemplate::where('is_active', true)->get();
-        $template = null;
-
-        if ($templateId) {
-            $template = $availableTemplates->where('id', $templateId)->first();
-        }
-
-        $template = $template
-            ?? $availableTemplates->where('code', 'general_report')->first()
-            ?? $availableTemplates->where('is_default', true)->first()
-            ?? $availableTemplates->first();
-
-        $globalSetting = Setting::first();
-
-        return array_merge($reportData, [
-            'template'       => $template,
-            'globalSetting'  => $globalSetting,
-            'printedAt'      => now(),
-        ]);
-    }
 
     //--------------------------------------------------
 
@@ -82,21 +35,21 @@ class FinancialReportService
      */
     public function getFilterOptions(?int $entityId = null): array
     {
-        $entities = Entity::where('status', 'active')->get();
+        $entities = Entity::with('translations')->where('status', 'active')->get();
 
-        $journalsQuery = Journal::where('is_active', true);
+        $journalsQuery = Journal::with('translations')->where('is_active', true);
         if ($entityId) {
             $journalsQuery->where('entity_id', $entityId);
         }
         $journals = $journalsQuery->get();
 
-        $accountsQuery = Account::where('is_active', true)->orderBy('code');
+        $accountsQuery = Account::with('translations')->where('is_active', true)->orderBy('code');
         if ($entityId) {
             $accountsQuery->where('entity_id', $entityId);
         }
         $accounts = $accountsQuery->get();
 
-        $costCenters = CostCenter::where('status', 'active')->orderBy('code')->get();
+        $costCenters = CostCenter::with('translations')->where('status', 'active')->orderBy('code')->get();
 
         return [
             'entities'    => $entities,
@@ -109,106 +62,44 @@ class FinancialReportService
     //--------------------------------------------------
 
     /**
-     * Export General Ledger as downloadable CSV (Excel-compatible UTF-8 BOM).
+     * Cost center the report is filtered by, named on the printed copy.
      */
-    public function exportGeneralLedgerCsv(array $filters = []): StreamedResponse
+    protected function filteredCostCenter(array $filters): ?CostCenter
     {
-        $reportData = $this->reportRepository->getGeneralLedgerData($filters);
-        $accounts   = $reportData['accounts'];
-        $summary    = $reportData['summary'];
+        return !empty($filters['cost_center_id'])
+            ? $this->costCenters->find((int) $filters['cost_center_id'])
+            : null;
+    }
 
-        $filename = 'general_ledger_' . now()->format('Y_m_d_His') . '.csv';
+    //--------------------------------------------------
 
-        $headers = [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma'              => 'no-cache',
-            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires'             => '0',
+    /**
+     * The income statement or the balance sheet on the screen, with its filters.
+     */
+    public function getStatementReport(string $report, array $filters): array
+    {
+        return [
+            ...$this->statements->report($report, $filters),
+            'filterOptions' => $this->getFilterOptions($filters['entity_id'] ?? null),
+            ...$this->reportPrint->forIndex(),
         ];
+    }
 
-        return response()->stream(function () use ($accounts, $summary) {
-            $handle = fopen('php://output', 'w');
+    //--------------------------------------------------
 
-            // UTF-8 BOM for Excel Arabic character support
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+    /**
+     * A statement on paper, down to the level the screen was opened to.
+     */
+    public function getStatementPrintData(string $report, array $filters, ?int $templateId): array
+    {
+        $data = $this->statements->report($report, $filters);
 
-            // Header titles
-            fputcsv($handle, [
-                __('Account Code'),
-                __('Account Name'),
-                __('Date'),
-                __('Entry Number'),
-                __('Journal'),
-                __('Description'),
-                __('Debit'),
-                __('Credit'),
-                __('Cumulative Balance'),
-            ]);
-
-            foreach ($accounts as $accData) {
-                $account = $accData['account'];
-
-                // Account header line
-                fputcsv($handle, [
-                    $account->code,
-                    $account->name,
-                    '',
-                    '',
-                    '',
-                    __('Opening Balance'),
-                    $accData['initial_debit'],
-                    $accData['initial_credit'],
-                    $accData['initial_net'],
-                ]);
-
-                // Movement lines
-                foreach ($accData['movements'] as $move) {
-                    fputcsv($handle, [
-                        '',
-                        '',
-                        $move->journalEntry?->entry_date?->format('Y-m-d') ?? '',
-                        $move->journalEntry?->entry_number ?? '',
-                        $move->journalEntry?->journal?->name ?? '',
-                        $move->description ?: ($move->journalEntry?->description ?? ''),
-                        $move->debit > 0 ? number_format($move->debit, 3, '.', '') : '',
-                        $move->credit > 0 ? number_format($move->credit, 3, '.', '') : '',
-                        number_format($move->running_balance, 3, '.', ''),
-                    ]);
-                }
-
-                // Account ending summary line
-                fputcsv($handle, [
-                    $account->code,
-                    $account->name . ' - ' . __('Closing Balance'),
-                    '',
-                    '',
-                    '',
-                    __('Total with Closing Balance'),
-                    $accData['period_debit'],
-                    $accData['period_credit'],
-                    $accData['ending_net'],
-                ]);
-
-                // Blank row separator
-                fputcsv($handle, []);
-            }
-
-            // Grand Total row
-            fputcsv($handle, [
-                __('Grand Total General Ledger'),
-                '',
-                '',
-                '',
-                '',
-                '',
-                number_format($summary['period_debit'], 3, '.', ''),
-                number_format($summary['period_credit'], 3, '.', ''),
-                '',
-            ]);
-
-            fclose($handle);
-        }, 200, $headers);
+        return [
+            ...$data,
+            'rows' => $this->statements->rowsToLevel($data['rows'], (int) ($filters['level'] ?? 0)),
+            'filteredCostCenter' => $this->filteredCostCenter($filters),
+            ...$this->reportPrint->forPrint($templateId),
+        ];
     }
 
     //--------------------------------------------------
@@ -221,18 +112,10 @@ class FinancialReportService
         $reportData = $this->reportRepository->getTrialBalanceData($filters);
         $filterOptions = $this->getFilterOptions($filters['entity_id'] ?? null);
 
-        $printTemplates = PrintTemplate::where('is_active', true)->get();
-        $defaultTemplate = $printTemplates->where('is_default', true)->first()
-            ?? $printTemplates->where('code', 'general_report')->first()
-            ?? $printTemplates->first();
-
-        $globalSetting = Setting::first();
-
         return array_merge($reportData, [
             'filterOptions'   => $filterOptions,
-            'printTemplates'  => $printTemplates,
-            'defaultTemplate' => $defaultTemplate,
-            'globalSetting'   => $globalSetting,
+            'deepestLevel'    => (int) $filterOptions['accounts']->max('level'),
+            ...$this->reportPrint->forIndex(),
         ]);
     }
 
@@ -245,24 +128,9 @@ class FinancialReportService
     {
         $reportData = $this->reportRepository->getTrialBalanceData($filters);
 
-        $availableTemplates = PrintTemplate::where('is_active', true)->get();
-        $template = null;
-
-        if ($templateId) {
-            $template = $availableTemplates->where('id', $templateId)->first();
-        }
-
-        $template = $template
-            ?? $availableTemplates->where('code', 'general_report')->first()
-            ?? $availableTemplates->where('is_default', true)->first()
-            ?? $availableTemplates->first();
-
-        $globalSetting = Setting::first();
-
         return array_merge($reportData, [
-            'template'      => $template,
-            'globalSetting' => $globalSetting,
-            'printedAt'     => now(),
+            'filteredCostCenter' => $this->filteredCostCenter($filters),
+            ...$this->reportPrint->forPrint($templateId),
         ]);
     }
 
@@ -276,6 +144,7 @@ class FinancialReportService
         $reportData = $this->reportRepository->getTrialBalanceData($filters);
         $rows       = $reportData['rows'];
         $summary    = $reportData['summary'];
+        $withLevels = $reportData['filters']['is_tree'];
 
         $filename = 'trial_balance_' . now()->format('Y_m_d_His') . '.csv';
 
@@ -287,7 +156,7 @@ class FinancialReportService
             'Expires'             => '0',
         ];
 
-        return response()->stream(function () use ($rows, $summary) {
+        return response()->stream(function () use ($rows, $summary, $withLevels) {
             $handle = fopen('php://output', 'w');
 
             // UTF-8 BOM
@@ -297,6 +166,7 @@ class FinancialReportService
             fputcsv($handle, [
                 __('Account Code'),
                 __('Account Name'),
+                ...($withLevels ? [__('Level')] : []),
                 __('Opening Balance - Debit'),
                 __('Opening Balance - Credit'),
                 __('Period Movements - Debit'),
@@ -310,6 +180,7 @@ class FinancialReportService
                 fputcsv($handle, [
                     $acc->code,
                     $acc->name,
+                    ...($withLevels ? [$acc->level] : []),
                     $r['initial_debit'] > 0 ? number_format($r['initial_debit'], 3, '.', '') : '',
                     $r['initial_credit'] > 0 ? number_format($r['initial_credit'], 3, '.', '') : '',
                     $r['period_debit'] > 0 ? number_format($r['period_debit'], 3, '.', '') : '',
@@ -323,515 +194,13 @@ class FinancialReportService
             fputcsv($handle, [
                 __('Grand Total'),
                 '',
+                ...($withLevels ? [''] : []),
                 number_format($summary['initial_debit'], 3, '.', ''),
                 number_format($summary['initial_credit'], 3, '.', ''),
                 number_format($summary['period_debit'], 3, '.', ''),
                 number_format($summary['period_credit'], 3, '.', ''),
                 number_format($summary['ending_debit'], 3, '.', ''),
                 number_format($summary['ending_credit'], 3, '.', ''),
-            ]);
-
-            fclose($handle);
-        }, 200, $headers);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Get data for Income Statement index view with filters and available options.
-     */
-    public function getIncomeStatementReport(array $filters = []): array
-    {
-        $reportData = $this->reportRepository->getIncomeStatementData($filters);
-        $filterOptions = $this->getFilterOptions($filters['entity_id'] ?? null);
-
-        $printTemplates = PrintTemplate::where('is_active', true)->get();
-        $defaultTemplate = $printTemplates->where('is_default', true)->first()
-            ?? $printTemplates->where('code', 'general_report')->first()
-            ?? $printTemplates->first();
-
-        $globalSetting = Setting::first();
-
-        return array_merge($reportData, [
-            'filterOptions'   => $filterOptions,
-            'printTemplates'  => $printTemplates,
-            'defaultTemplate' => $defaultTemplate,
-            'globalSetting'   => $globalSetting,
-        ]);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Get data for printing Income Statement.
-     */
-    public function getIncomeStatementPrintData(array $filters = [], ?int $templateId = null): array
-    {
-        $reportData = $this->reportRepository->getIncomeStatementData($filters);
-
-        $availableTemplates = PrintTemplate::where('is_active', true)->get();
-        $template = null;
-
-        if ($templateId) {
-            $template = $availableTemplates->where('id', $templateId)->first();
-        }
-
-        $template = $template
-            ?? $availableTemplates->where('code', 'general_report')->first()
-            ?? $availableTemplates->where('is_default', true)->first()
-            ?? $availableTemplates->first();
-
-        $globalSetting = Setting::first();
-
-        return array_merge($reportData, [
-            'template'       => $template,
-            'globalSetting'  => $globalSetting,
-            'printedAt'      => now(),
-        ]);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Export Income Statement as downloadable CSV (Excel-compatible UTF-8 BOM).
-     */
-    public function exportIncomeStatementCsv(array $filters = []): StreamedResponse
-    {
-        $reportData = $this->reportRepository->getIncomeStatementData($filters);
-        $revenues   = $reportData['revenues'];
-        $expenses   = $reportData['expenses'];
-        $summary    = $reportData['summary'];
-
-        $filename = 'income_statement_' . now()->format('Y_m_d_His') . '.csv';
-
-        $headers = [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma'              => 'no-cache',
-            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires'             => '0',
-        ];
-
-        return response()->stream(function () use ($revenues, $expenses, $summary) {
-            $handle = fopen('php://output', 'w');
-
-            // UTF-8 BOM for Excel Arabic character support
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
-
-            // Section 1: Revenues
-            fputcsv($handle, [__('=== Revenues ===')]);
-            fputcsv($handle, [
-                __('Account Code'),
-                __('Account Name'),
-                __('Debit'),
-                __('Credit'),
-                __('Net Revenue'),
-                __('Percentage %'),
-            ]);
-
-            foreach ($revenues as $r) {
-                $acc = $r['account'];
-                fputcsv($handle, [
-                    $acc->code,
-                    $acc->name,
-                    $r['debit'] > 0 ? number_format($r['debit'], 3, '.', '') : '',
-                    $r['credit'] > 0 ? number_format($r['credit'], 3, '.', '') : '',
-                    number_format($r['amount'], 3, '.', ''),
-                    $r['percentage'] . '%',
-                ]);
-            }
-
-            fputcsv($handle, [
-                __('Total Revenues'),
-                '',
-                '',
-                '',
-                number_format($summary['total_revenues'], 3, '.', ''),
-                '100.00%',
-            ]);
-
-            fputcsv($handle, []); // empty row
-
-            // Section 2: Expenses
-            fputcsv($handle, [__('=== Expenses ===')]);
-            fputcsv($handle, [
-                __('Account Code'),
-                __('Account Name'),
-                __('Debit'),
-                __('Credit'),
-                __('Net Expense'),
-                __('Percentage of Revenue %'),
-            ]);
-
-            foreach ($expenses as $e) {
-                $acc = $e['account'];
-                fputcsv($handle, [
-                    $acc->code,
-                    $acc->name,
-                    $e['debit'] > 0 ? number_format($e['debit'], 3, '.', '') : '',
-                    $e['credit'] > 0 ? number_format($e['credit'], 3, '.', '') : '',
-                    number_format($e['amount'], 3, '.', ''),
-                    $e['percentage'] . '%',
-                ]);
-            }
-
-            fputcsv($handle, [
-                __('Total Expenses'),
-                '',
-                '',
-                '',
-                number_format($summary['total_expenses'], 3, '.', ''),
-                '',
-            ]);
-
-            fputcsv($handle, []); // empty row
-
-            // Net Profit / Loss
-            fputcsv($handle, [
-                $summary['is_profitable'] ? __('Net Profit for Period') : __('Net Loss for Period'),
-                '',
-                '',
-                '',
-                number_format($summary['net_profit'], 3, '.', ''),
-                $summary['profit_margin'] . '%',
-            ]);
-
-            fclose($handle);
-        }, 200, $headers);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Get data for Balance Sheet index view with filters and available options.
-     */
-    public function getBalanceSheetReport(array $filters = []): array
-    {
-        $reportData = $this->reportRepository->getBalanceSheetData($filters);
-        $filterOptions = $this->getFilterOptions($filters['entity_id'] ?? null);
-
-        $printTemplates = PrintTemplate::where('is_active', true)->get();
-        $defaultTemplate = $printTemplates->where('is_default', true)->first()
-            ?? $printTemplates->where('code', 'general_report')->first()
-            ?? $printTemplates->first();
-
-        $globalSetting = Setting::first();
-
-        return array_merge($reportData, [
-            'filterOptions'   => $filterOptions,
-            'printTemplates'  => $printTemplates,
-            'defaultTemplate' => $defaultTemplate,
-            'globalSetting'   => $globalSetting,
-        ]);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Get data for printing Balance Sheet.
-     */
-    public function getBalanceSheetPrintData(array $filters = [], ?int $templateId = null): array
-    {
-        $reportData = $this->reportRepository->getBalanceSheetData($filters);
-
-        $availableTemplates = PrintTemplate::where('is_active', true)->get();
-        $template = null;
-
-        if ($templateId) {
-            $template = $availableTemplates->where('id', $templateId)->first();
-        }
-
-        $template = $template
-            ?? $availableTemplates->where('code', 'general_report')->first()
-            ?? $availableTemplates->where('is_default', true)->first()
-            ?? $availableTemplates->first();
-
-        $globalSetting = Setting::first();
-
-        return array_merge($reportData, [
-            'template'       => $template,
-            'globalSetting'  => $globalSetting,
-            'printedAt'      => now(),
-        ]);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Export Balance Sheet as downloadable CSV (Excel-compatible UTF-8 BOM).
-     */
-    public function exportBalanceSheetCsv(array $filters = []): StreamedResponse
-    {
-        $reportData  = $this->reportRepository->getBalanceSheetData($filters);
-        $assets      = $reportData['assets'];
-        $liabilities = $reportData['liabilities'];
-        $equity      = $reportData['equity'];
-        $summary     = $reportData['summary'];
-
-        $filename = 'balance_sheet_' . now()->format('Y_m_d_His') . '.csv';
-
-        $headers = [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma'              => 'no-cache',
-            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires'             => '0',
-        ];
-
-        return response()->stream(function () use ($assets, $liabilities, $equity, $summary) {
-            $handle = fopen('php://output', 'w');
-
-            // UTF-8 BOM for Excel Arabic character support
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
-
-            // Section 1: Assets
-            fputcsv($handle, [__('=== Assets ===')]);
-            fputcsv($handle, [
-                __('Account Code'),
-                __('Account Name'),
-                __('Debit'),
-                __('Credit'),
-                __('Balance'),
-                __('Percentage of Assets %'),
-            ]);
-
-            foreach ($assets as $r) {
-                $acc = $r['account'];
-                fputcsv($handle, [
-                    $acc->code,
-                    $acc->name,
-                    $r['debit'] > 0 ? number_format($r['debit'], 3, '.', '') : '',
-                    $r['credit'] > 0 ? number_format($r['credit'], 3, '.', '') : '',
-                    number_format($r['balance'], 3, '.', ''),
-                    $r['percentage'] . '%',
-                ]);
-            }
-
-            fputcsv($handle, [
-                __('Total Assets'),
-                '',
-                '',
-                '',
-                number_format($summary['total_assets'], 3, '.', ''),
-                '100.00%',
-            ]);
-
-            fputcsv($handle, []); // empty row
-
-            // Section 2: Liabilities
-            fputcsv($handle, [__('=== Liabilities ===')]);
-            fputcsv($handle, [
-                __('Account Code'),
-                __('Account Name'),
-                __('Debit'),
-                __('Credit'),
-                __('Balance'),
-                __('Percentage %'),
-            ]);
-
-            foreach ($liabilities as $r) {
-                $acc = $r['account'];
-                fputcsv($handle, [
-                    $acc->code,
-                    $acc->name,
-                    $r['debit'] > 0 ? number_format($r['debit'], 3, '.', '') : '',
-                    $r['credit'] > 0 ? number_format($r['credit'], 3, '.', '') : '',
-                    number_format($r['balance'], 3, '.', ''),
-                    $r['percentage'] . '%',
-                ]);
-            }
-
-            fputcsv($handle, [
-                __('Total Liabilities'),
-                '',
-                '',
-                '',
-                number_format($summary['total_liabilities'], 3, '.', ''),
-                '',
-            ]);
-
-            fputcsv($handle, []); // empty row
-
-            // Section 3: Equity
-            fputcsv($handle, [__('=== Equity ===')]);
-            fputcsv($handle, [
-                __('Account Code'),
-                __('Account Name'),
-                __('Debit'),
-                __('Credit'),
-                __('Balance'),
-                __('Percentage %'),
-            ]);
-
-            foreach ($equity as $r) {
-                $acc = $r['account'];
-                fputcsv($handle, [
-                    $acc->code,
-                    $acc->name,
-                    $r['debit'] > 0 ? number_format($r['debit'], 3, '.', '') : '',
-                    $r['credit'] > 0 ? number_format($r['credit'], 3, '.', '') : '',
-                    number_format($r['balance'], 3, '.', ''),
-                    $r['percentage'] . '%',
-                ]);
-            }
-
-            // Current Period Profit/Loss row in Equity
-            fputcsv($handle, [
-                '',
-                __('Current Period Net Profit / (Loss)'),
-                '',
-                '',
-                number_format($summary['current_period_profit'], 3, '.', ''),
-                '',
-            ]);
-
-            fputcsv($handle, [
-                __('Total Equity'),
-                '',
-                '',
-                '',
-                number_format($summary['total_equity'], 3, '.', ''),
-                '',
-            ]);
-
-            fputcsv($handle, []); // empty row
-
-            // Total Liabilities & Equity vs Total Assets
-            fputcsv($handle, [
-                __('Total Liabilities and Equity'),
-                '',
-                '',
-                '',
-                number_format($summary['total_liabilities_equity'], 3, '.', ''),
-                $summary['is_balanced'] ? __('Balanced ✔') : __('Difference:') . ' ' . $summary['difference'],
-            ]);
-
-            fclose($handle);
-        }, 200, $headers);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Get data for Account Statement index view.
-     */
-    public function getAccountStatementReport(array $filters = []): array
-    {
-        $reportData = $this->reportRepository->getAccountStatementData($filters);
-        $filterOptions = $this->getFilterOptions($filters['entity_id'] ?? null);
-
-        $printTemplates = PrintTemplate::where('is_active', true)->get();
-        $defaultTemplate = $printTemplates->where('is_default', true)->first()
-            ?? $printTemplates->where('code', 'general_report')->first()
-            ?? $printTemplates->first();
-
-        $globalSetting = Setting::first();
-
-        return array_merge($reportData, [
-            'filterOptions'   => $filterOptions,
-            'printTemplates'  => $printTemplates,
-            'defaultTemplate' => $defaultTemplate,
-            'globalSetting'   => $globalSetting,
-        ]);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Get data for printing Account Statement.
-     */
-    public function getAccountStatementPrintData(array $filters = [], ?int $templateId = null): array
-    {
-        $reportData = $this->reportRepository->getAccountStatementData($filters);
-
-        $availableTemplates = PrintTemplate::where('is_active', true)->get();
-        $template = null;
-
-        if ($templateId) {
-            $template = $availableTemplates->where('id', $templateId)->first();
-        }
-
-        $template = $template
-            ?? $availableTemplates->where('code', 'general_report')->first()
-            ?? $availableTemplates->where('is_default', true)->first()
-            ?? $availableTemplates->first();
-
-        $globalSetting = Setting::first();
-
-        return array_merge($reportData, [
-            'template'       => $template,
-            'globalSetting'  => $globalSetting,
-            'printedAt'      => now(),
-        ]);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Export Account Statement to CSV.
-     */
-    public function exportAccountStatementCsv(array $filters = []): StreamedResponse
-    {
-        $reportData = $this->reportRepository->getAccountStatementData($filters);
-        $account    = $reportData['account'];
-        $lines      = $reportData['lines'];
-        $summary    = $reportData['summary'];
-
-        $filename = 'account_statement_' . ($account ? $account->code . '_' : '') . now()->format('Y_m_d_His') . '.csv';
-
-        $headers = [
-            'Content-Type'        => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-            'Pragma'              => 'no-cache',
-            'Cache-Control'       => 'must-revalidate, post-check=0, pre-check=0',
-            'Expires'             => '0',
-        ];
-
-        return response()->stream(function () use ($account, $lines, $summary) {
-            $handle = fopen('php://output', 'w');
-            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
-
-            fputcsv($handle, [__('Detailed Account Statement')]);
-            if ($account) {
-                fputcsv($handle, [__('Account:'), $account->code . ' - ' . $account->name]);
-            }
-            fputcsv($handle, [__('Opening Balance:'), number_format($summary['initial_balance'], 3, '.', '')]);
-            fputcsv($handle, []);
-
-            fputcsv($handle, [
-                __('Date'),
-                __('Entry Number'),
-                __('Journal'),
-                __('Description'),
-                __('Reference'),
-                __('Debit'),
-                __('Credit'),
-                __('Current Balance'),
-            ]);
-
-            foreach ($lines as $line) {
-                fputcsv($handle, [
-                    $line['date'],
-                    $line['entry_number'],
-                    $line['journal_name'],
-                    $line['description'],
-                    $line['reference'],
-                    $line['debit'] > 0 ? number_format($line['debit'], 3, '.', '') : '',
-                    $line['credit'] > 0 ? number_format($line['credit'], 3, '.', '') : '',
-                    number_format($line['running_balance'], 3, '.', ''),
-                ]);
-            }
-
-            fputcsv($handle, []);
-            fputcsv($handle, [
-                __('Total and Closing'),
-                '',
-                '',
-                '',
-                '',
-                number_format($summary['total_debit'], 3, '.', ''),
-                number_format($summary['total_credit'], 3, '.', ''),
-                number_format($summary['ending_balance'], 3, '.', ''),
             ]);
 
             fclose($handle);
@@ -848,18 +217,9 @@ class FinancialReportService
         $reportData = $this->reportRepository->getCashFlowData($filters);
         $filterOptions = $this->getFilterOptions($filters['entity_id'] ?? null);
 
-        $printTemplates = PrintTemplate::where('is_active', true)->get();
-        $defaultTemplate = $printTemplates->where('is_default', true)->first()
-            ?? $printTemplates->where('code', 'general_report')->first()
-            ?? $printTemplates->first();
-
-        $globalSetting = Setting::first();
-
         return array_merge($reportData, [
             'filterOptions'   => $filterOptions,
-            'printTemplates'  => $printTemplates,
-            'defaultTemplate' => $defaultTemplate,
-            'globalSetting'   => $globalSetting,
+            ...$this->reportPrint->forIndex(),
         ]);
     }
 
@@ -872,24 +232,9 @@ class FinancialReportService
     {
         $reportData = $this->reportRepository->getCashFlowData($filters);
 
-        $availableTemplates = PrintTemplate::where('is_active', true)->get();
-        $template = null;
-
-        if ($templateId) {
-            $template = $availableTemplates->where('id', $templateId)->first();
-        }
-
-        $template = $template
-            ?? $availableTemplates->where('code', 'general_report')->first()
-            ?? $availableTemplates->where('is_default', true)->first()
-            ?? $availableTemplates->first();
-
-        $globalSetting = Setting::first();
-
         return array_merge($reportData, [
-            'template'       => $template,
-            'globalSetting'  => $globalSetting,
-            'printedAt'      => now(),
+            ...$this->reportPrint->forPrint($templateId),
+            'filteredCostCenter' => $this->filteredCostCenter($filters),
         ]);
     }
 
@@ -962,18 +307,9 @@ class FinancialReportService
         $reportData = $this->reportRepository->getCostCenterReportData($filters);
         $filterOptions = $this->getFilterOptions($filters['entity_id'] ?? null);
 
-        $printTemplates = PrintTemplate::where('is_active', true)->get();
-        $defaultTemplate = $printTemplates->where('is_default', true)->first()
-            ?? $printTemplates->where('code', 'general_report')->first()
-            ?? $printTemplates->first();
-
-        $globalSetting = Setting::first();
-
         return array_merge($reportData, [
             'filterOptions'   => $filterOptions,
-            'printTemplates'  => $printTemplates,
-            'defaultTemplate' => $defaultTemplate,
-            'globalSetting'   => $globalSetting,
+            ...$this->reportPrint->forIndex(),
         ]);
     }
 
@@ -986,24 +322,9 @@ class FinancialReportService
     {
         $reportData = $this->reportRepository->getCostCenterReportData($filters);
 
-        $availableTemplates = PrintTemplate::where('is_active', true)->get();
-        $template = null;
-
-        if ($templateId) {
-            $template = $availableTemplates->where('id', $templateId)->first();
-        }
-
-        $template = $template
-            ?? $availableTemplates->where('code', 'general_report')->first()
-            ?? $availableTemplates->where('is_default', true)->first()
-            ?? $availableTemplates->first();
-
-        $globalSetting = Setting::first();
-
         return array_merge($reportData, [
-            'template'       => $template,
-            'globalSetting'  => $globalSetting,
-            'printedAt'      => now(),
+            ...$this->reportPrint->forPrint($templateId),
+            'filteredCostCenter' => $this->filteredCostCenter($filters),
         ]);
     }
 
@@ -1073,25 +394,23 @@ class FinancialReportService
     //--------------------------------------------------
 
     /**
-     * Journal Book (دفتر اليومية): every entry of the period with its lines.
+     * Journal Book (دفتر اليومية): the period's totals and one page of its entries.
      */
     public function getJournalBookReport(array $filters = []): array
     {
         $reportData = $this->reportRepository->getJournalBookData($filters);
+        $entries = $this->reportRepository->paginateJournalBookEntries(
+            $filters,
+            self::JOURNAL_BOOK_PER_PAGE,
+            $reportData['summary']['entries_count']
+        );
         $filterOptions = $this->getFilterOptions($filters['entity_id'] ?? null);
 
-        $printTemplates = PrintTemplate::where('is_active', true)->get();
-        $defaultTemplate = $printTemplates->where('is_default', true)->first()
-            ?? $printTemplates->where('code', 'general_report')->first()
-            ?? $printTemplates->first();
-
-        $globalSetting = Setting::first();
-
         return array_merge($reportData, [
+            'entries'         => $entries->withQueryString(),
+            'pageJournals'    => $entries->getCollection()->groupBy(fn ($entry) => (int) $entry->journal_id),
             'filterOptions'   => $filterOptions,
-            'printTemplates'  => $printTemplates,
-            'defaultTemplate' => $defaultTemplate,
-            'globalSetting'   => $globalSetting,
+            ...$this->reportPrint->forIndex(),
         ]);
     }
 
@@ -1103,26 +422,27 @@ class FinancialReportService
     public function getJournalBookPrintData(array $filters = [], ?int $templateId = null): array
     {
         $reportData = $this->reportRepository->getJournalBookData($filters);
-
-        $availableTemplates = PrintTemplate::where('is_active', true)->get();
-        $template = null;
-
-        if ($templateId) {
-            $template = $availableTemplates->where('id', $templateId)->first();
-        }
-
-        $template = $template
-            ?? $availableTemplates->where('code', 'general_report')->first()
-            ?? $availableTemplates->where('is_default', true)->first()
-            ?? $availableTemplates->first();
-
-        $globalSetting = Setting::first();
+        $entriesOmitted = $reportData['summary']['entries_count'] > self::JOURNAL_BOOK_PRINT_LIMIT;
 
         return array_merge($reportData, [
-            'template'      => $template,
-            'globalSetting' => $globalSetting,
-            'printedAt'     => now(),
+            ...$this->reportPrint->forPrint($templateId),
+            'journals'       => $entriesOmitted ? $reportData['journals'] : $this->withJournalBookEntries($reportData['journals'], $filters),
+            'entriesOmitted' => $entriesOmitted,
+            'filteredCostCenter' => $this->filteredCostCenter($filters),
         ]);
+    }
+
+    //--------------------------------------------------
+
+    /**
+     * Give each journal of the book its entries, which are read only while they are written out.
+     */
+    private function withJournalBookEntries(array $journals, array $filters): array
+    {
+        return array_map(fn (array $journal) => [
+            ...$journal,
+            'entries' => $this->reportRepository->journalBookEntries($filters, $journal['id']),
+        ], $journals);
     }
 
     //--------------------------------------------------
@@ -1133,7 +453,7 @@ class FinancialReportService
     public function exportJournalBookCsv(array $filters = []): StreamedResponse
     {
         $reportData = $this->reportRepository->getJournalBookData($filters);
-        $journals = $reportData['journals'];
+        $journals = $this->withJournalBookEntries($reportData['journals'], $filters);
         $summary  = $reportData['summary'];
 
         $filename = 'journal_book_' . now()->format('Y_m_d_His') . '.csv';
@@ -1189,6 +509,7 @@ class FinancialReportService
                     '',
                     '',
                     '',
+                    '',
                     number_format($group['total_debit'], 3, '.', ''),
                     number_format($group['total_credit'], 3, '.', ''),
                     '',
@@ -1198,6 +519,7 @@ class FinancialReportService
             fputcsv($handle, []);
             fputcsv($handle, [
                 __('Grand Total'),
+                '',
                 '',
                 '',
                 '',

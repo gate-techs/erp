@@ -11,7 +11,6 @@
     .sp-table thead th { background: #eef2f7; font-size: 9.5px; font-weight: 700; text-align: center; }
     .sp-table td.num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .sp-table tfoot td { background: #eef2f7; font-weight: 700; }
-    .sp-note { font-size: 9px; color: #6b7280; margin-top: 8px; }
 </style>
 @endpush
 
@@ -25,11 +24,17 @@
         <span>•</span>
         <span><strong>{{ __('Total:') }}</strong> {{ number_format($total, 3) }}</span>
         <span>•</span>
+        @if($filteredCostCenter)
+            <span><strong>{{ __('Cost Center') }}:</strong> {{ $filteredCostCenter->name }}</span>
+            <span>•</span>
+        @endif
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
 @endsection
 
 @section('content')
+    @include('accounting::reports._printed-search')
+
     <table class="sp-table">
         <thead>
             <tr>
@@ -58,9 +63,32 @@
         </tfoot>
     </table>
 
-    @if($placeholder_count > 0)
-        <div class="sp-note">
-            {{ __(':count payments carry no real payment method in the source data (rows imported from the old system), so they are grouped under "not set". Payments recorded from now on will show their real method.', ['count' => $placeholder_count]) }}
-        </div>
+    @if(count($settlements))
+        <p style="font-size: 11px; font-weight: 700; margin: 12px 0 4px;">{{ __('Settled without money') }}</p>
+        <table class="sp-table">
+            <thead>
+                <tr>
+                    <th>{{ __('Account') }}</th>
+                    <th style="width:80px;">{{ __('Entries') }}</th>
+                    <th style="width:110px;">{{ __('Amount') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($settlements as $row)
+                    <tr>
+                        <td>{{ $row['method'] }}</td>
+                        <td class="num">{{ $row['count'] }}</td>
+                        <td class="num">{{ number_format($row['amount'], 3) }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td>{{ __('Total') }}</td>
+                    <td class="num">{{ $settlements_count }}</td>
+                    <td class="num">{{ number_format($settlements_total, 3) }}</td>
+                </tr>
+            </tfoot>
+        </table>
     @endif
 @endsection

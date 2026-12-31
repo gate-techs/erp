@@ -10,24 +10,27 @@ use Modules\Accounting\Enums\JournalEntryStatus;
 use Modules\Accounting\Models\DeferredRevenueRule;
 use Modules\Accounting\Models\DeferredRevenueRun;
 use Modules\Accounting\Models\FixedAsset;
-use Modules\Accounting\Models\FixedAssetDepreciation;
+use Modules\Accounting\Repositories\Contracts\CostCenterRepositoryInterface;
 use Modules\Inventory\Models\PurchaseInvoice;
 use Modules\Inventory\Models\PurchasePayment;
 use Modules\Inventory\Models\Supplier;
-use Modules\Settings\Models\PrintTemplate;
-use Modules\Settings\Models\Setting;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Reports added on 2026-12-16 for the new modules:
- *   1. Fixed asset register + depreciation schedule
+ *   1. Fixed asset register
  *   2. Purchases and supplier payables
  *   3. Deferred (advance) revenue balances
  */
 class NewReportsService
 {
+    public function __construct(
+        protected CostCenterRepositoryInterface $costCenters,
+        protected ReportPrintService $reportPrint
+    ) {}
+
     //==================================================================
     // 1. Fixed assets
     //==================================================================
@@ -35,6 +38,7 @@ class NewReportsService
     public function getFixedAssetRegisterData(array $filters = []): array
     {
         $entityId = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
+        $costCenterId = !empty($filters['cost_center_id']) ? (int) $filters['cost_center_id'] : null;
         $status = $filters['status'] ?? 'all';
         $asOf = $filters['to_date'] ?? now()->toDateString();
 
@@ -42,6 +46,7 @@ class NewReportsService
             ->with(['assetAccount.translations', 'accumulatedDepreciationAccount.translations', 'costCenter.translations', 'journal.translations'])
             ->where('status', '!=', FixedAssetStatus::DRAFT->value)
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
+            ->when($costCenterId, fn ($q) => $q->where('cost_center_id', $costCenterId))
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->orderBy('asset_code')
             ->get();
@@ -117,62 +122,9 @@ class NewReportsService
             ],
             'filters' => [
                 'entity_id' => $entityId,
+                'cost_center_id' => $costCenterId,
                 'status' => $status,
                 'to_date' => $asOf,
-            ],
-        ];
-    }
-
-    public function getDepreciationScheduleData(array $filters = []): array
-    {
-        $entityId = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
-        $fromDate = $filters['from_date'] ?? now()->startOfYear()->toDateString();
-        $toDate = $filters['to_date'] ?? now()->addYear()->endOfYear()->toDateString();
-        $assetId = !empty($filters['asset_id']) ? (int) $filters['asset_id'] : null;
-        $status = $filters['status'] ?? 'all';
-
-        $lines = FixedAssetDepreciation::query()
-            ->with(['asset.assetAccount.translations', 'journalEntry'])
-            ->whereBetween('depreciation_date', [$fromDate, $toDate])
-            ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
-            ->when($assetId, fn ($q) => $q->where('fixed_asset_id', $assetId))
-            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
-            ->orderBy('depreciation_date')
-            ->orderBy('fixed_asset_id')
-            ->orderBy('period_number')
-            ->get();
-
-        $rows = $lines->map(fn (FixedAssetDepreciation $line) => [
-            'period_key' => $line->period_key,
-            'date' => $line->depreciation_date?->format('Y-m-d'),
-            'asset_code' => $line->asset?->asset_code,
-            'asset_name' => $line->asset?->name,
-            'account' => $line->asset?->assetAccount,
-            'period_number' => (int) $line->period_number,
-            'total_periods' => (int) ($line->asset?->useful_life_months ?? 0),
-            'amount' => round((float) $line->amount, 3),
-            'accumulated_after' => round((float) $line->accumulated_after, 3),
-            'net_book_value_after' => round((float) $line->net_book_value_after, 3),
-            'status' => $line->status,
-            'entry_number' => $line->journalEntry?->entry_number,
-            'entry_status' => $line->journalEntry?->status,
-        ])->all();
-
-        return [
-            'rows' => $rows,
-            'summary' => [
-                'lines_count' => count($rows),
-                'total_amount' => round(array_sum(array_column($rows, 'amount')), 3),
-                'posted_amount' => round(array_sum(array_map(fn ($r) => $r['status'] === 'posted' ? $r['amount'] : 0, $rows)), 3),
-                'pending_amount' => round(array_sum(array_map(fn ($r) => $r['status'] === 'pending' ? $r['amount'] : 0, $rows)), 3),
-                'draft_amount' => round(array_sum(array_map(fn ($r) => $r['status'] === 'draft' ? $r['amount'] : 0, $rows)), 3),
-            ],
-            'filters' => [
-                'entity_id' => $entityId,
-                'asset_id' => $assetId,
-                'from_date' => $fromDate,
-                'to_date' => $toDate,
-                'status' => $status,
             ],
         ];
     }
@@ -184,6 +136,7 @@ class NewReportsService
     public function getPurchasesPayablesData(array $filters = []): array
     {
         $entityId = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
+        $costCenterId = !empty($filters['cost_center_id']) ? (int) $filters['cost_center_id'] : null;
         $fromDate = $filters['from_date'] ?? now()->startOfYear()->toDateString();
         $toDate = $filters['to_date'] ?? now()->toDateString();
         $supplierId = !empty($filters['supplier_id']) ? (int) $filters['supplier_id'] : null;
@@ -195,6 +148,7 @@ class NewReportsService
             ->posted()
             ->whereBetween('invoice_date', [$fromDate, $toDate])
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
+            ->when($costCenterId, fn ($q) => $q->where('cost_center_id', $costCenterId))
             ->when($supplierId, fn ($q) => $q->where('supplier_id', $supplierId))
             ->when($paymentType !== 'all', fn ($q) => $q->where('payment_type', $paymentType))
             ->when($paymentStatus !== 'all', fn ($q) => $q->where('payment_status', $paymentStatus))
@@ -217,6 +171,7 @@ class NewReportsService
             'paid' => round((float) $invoice->paid_amount, 3),
             'remaining' => round((float) $invoice->remaining_amount, 3),
             'payment_status' => $invoice->payment_status,
+            'entry_id' => $invoice->journalEntry?->id,
             'entry_number' => $invoice->journalEntry?->entry_number,
             'entry_status' => $invoice->journalEntry?->status,
             'warehouse' => $invoice->warehouse?->name,
@@ -230,6 +185,7 @@ class NewReportsService
             ->posted()
             ->whereBetween('invoice_date', [$fromDate, $toDate])
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
+            ->when($costCenterId, fn ($q) => $q->where('cost_center_id', $costCenterId))
             ->when($supplierId, fn ($q) => $q->where('supplier_id', $supplierId))
             ->groupBy('supplier_id')
             ->get();
@@ -241,6 +197,7 @@ class NewReportsService
             $paid = round((float) $row->paid, 3);
 
             return [
+                'supplier_id' => $row->supplier_id,
                 'supplier' => $suppliers->get($row->supplier_id)?->name ?? '—',
                 'code' => $suppliers->get($row->supplier_id)?->code,
                 'invoices_count' => (int) $row->invoices_count,
@@ -268,6 +225,7 @@ class NewReportsService
             ],
             'filters' => [
                 'entity_id' => $entityId,
+                'cost_center_id' => $costCenterId,
                 'supplier_id' => $supplierId,
                 'from_date' => $fromDate,
                 'to_date' => $toDate,
@@ -284,6 +242,7 @@ class NewReportsService
     public function getSuppliersTrialBalanceData(array $filters = []): array
     {
         $entityId      = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
+        $costCenterId = !empty($filters['cost_center_id']) ? (int) $filters['cost_center_id'] : null;
         $supplierId    = !empty($filters['supplier_id']) ? (int) $filters['supplier_id'] : null;
         $fromDate      = $filters['from_date'] ?? now()->startOfYear()->toDateString();
         $toDate        = $filters['to_date'] ?? now()->toDateString();
@@ -341,6 +300,7 @@ class NewReportsService
                 ->where('je.entry_date', '<=', $toDate)
                 ->when($statusFilter === 'posted', fn ($q) => $q->where('je.status', JournalEntryStatus::POSTED->value))
                 ->when($entityId, fn ($q) => $q->where('je.entity_id', $entityId))
+                ->when($costCenterId, fn ($q) => $q->where('jel.cost_center_id', $costCenterId))
                 ->select([
                     'jel.partner_id',
                     'jel.partner_name',
@@ -551,6 +511,7 @@ class NewReportsService
             'reconciliation' => $reconciliation,
             'filters'        => [
                 'entity_id'      => $entityId,
+                'cost_center_id' => $costCenterId,
                 'supplier_id'    => $supplierId,
                 'from_date'      => $fromDate,
                 'to_date'        => $toDate,
@@ -567,6 +528,7 @@ class NewReportsService
     public function getDeferredRevenueData(array $filters = []): array
     {
         $entityId = !empty($filters['entity_id']) ? (int) $filters['entity_id'] : null;
+        $costCenterId = !empty($filters['cost_center_id']) ? (int) $filters['cost_center_id'] : null;
         $toDate = $filters['to_date'] ?? now()->toDateString();
         $ruleId = !empty($filters['rule_id']) ? (int) $filters['rule_id'] : null;
         $includeInactive = !empty($filters['include_inactive']);
@@ -574,6 +536,7 @@ class NewReportsService
         $rules = DeferredRevenueRule::query()
             ->with(['deferredAccount.translations', 'revenueAccount.translations', 'journal.translations', 'costCenter.translations'])
             ->when($entityId, fn ($q) => $q->where('entity_id', $entityId))
+            ->when($costCenterId, fn ($q) => $q->where('cost_center_id', $costCenterId))
             ->when($ruleId, fn ($q) => $q->where('id', $ruleId))
             ->when(!$includeInactive, fn ($q) => $q->where('is_active', true))
             ->orderBy('name')
@@ -650,6 +613,7 @@ class NewReportsService
             ],
             'filters' => [
                 'entity_id' => $entityId,
+                'cost_center_id' => $costCenterId,
                 'rule_id' => $ruleId,
                 'to_date' => $toDate,
                 'include_inactive' => $includeInactive,
@@ -684,36 +648,23 @@ class NewReportsService
 
     public function withIndexChrome(array $data): array
     {
-        $templates = PrintTemplate::where('is_active', true)->get();
-
         return array_merge($data, [
             'entities' => $this->entities(),
-            'printTemplates' => $templates,
-            'defaultTemplate' => $templates->where('is_default', true)->first()
-                ?? $templates->where('code', 'general_report')->first()
-                ?? $templates->first(),
-            'globalSetting' => Setting::first(),
+            'costCenters' => $this->costCenters->all(),
+            'filteredCostCenter' => $this->costCenters->find((int) ($data['filters']['cost_center_id'] ?? 0)),
+            ...$this->reportPrint->forIndex(),
         ]);
     }
 
     public function withPrintChrome(array $data, ?int $templateId = null): array
     {
-        $templates = PrintTemplate::where('is_active', true)->get();
-
-        $template = $templateId ? $templates->where('id', $templateId)->first() : null;
-        $template = $template
-            ?? $templates->where('code', 'general_report')->first()
-            ?? $templates->where('is_default', true)->first()
-            ?? $templates->first();
-
         return array_merge($data, [
-            'template' => $template,
-            'globalSetting' => Setting::first(),
-            'printedAt' => now(),
+            ...$this->reportPrint->forPrint($templateId),
+            'filteredCostCenter' => $this->costCenters->find((int) ($data['filters']['cost_center_id'] ?? 0)),
         ]);
     }
 
-    public function streamCsv(string $filename, array $headings, array $rows): StreamedResponse
+    public function streamCsv(string $filename, array $headings, iterable $rows): StreamedResponse
     {
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
@@ -849,20 +800,18 @@ class NewReportsService
 
         $row = $headerRow + 1;
 
+        $firstRow = $row;
+        $numericColumns = [];
+
         foreach ($rows as $dataRow) {
             $col = 1;
             foreach ($headings as $heading) {
                 $value = $dataRow[$heading[1]] ?? null;
                 if (is_numeric($value) && ($heading[2] ?? null) !== 'text') {
                     $sheet->setCellValueExplicit([$col, $row], (float) $value, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC);
-                    $sheet->getStyle([$col, $row])->getNumberFormat()->setFormatCode(($heading[2] ?? null) === 'int' ? '0' : '#,##0.00');
-                    $sheet->getStyle([$col, $row])->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_LEFT);
+                    $numericColumns[$col] = true;
                 } else {
                     $sheet->setCellValueExplicit([$col, $row], (string) ($value ?? ''), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);
-                    $sheet->getStyle([$col, $row])->getAlignment()
-                        ->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT)
-                        ->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER)
-                        ->setWrapText(true);
                 }
                 $col++;
             }
@@ -871,13 +820,28 @@ class NewReportsService
             $row++;
         }
 
+        // A whole column at once: styling cell by cell takes most of the time of a long report
+        foreach ($row > $firstRow ? array_values($headings) : [] as $index => $heading) {
+            $letter = $this->columnLetter($index + 1);
+            $sheet->getStyle("{$letter}{$firstRow}:{$letter}" . ($row - 1))->applyFromArray(isset($numericColumns[$index + 1])
+                ? [
+                    'numberFormat' => ['formatCode' => ($heading[2] ?? null) === 'int' ? '0' : '#,##0.000'],
+                    'alignment' => ['horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_LEFT],
+                ]
+                : ['alignment' => [
+                    'horizontal' => \PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_RIGHT,
+                    'vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER,
+                    'wrapText' => true,
+                ]]);
+        }
+
         if (!empty($totals)) {
             $col = 1;
             foreach ($headings as $heading) {
                 $value = $totals[$heading[1]] ?? null;
                 if (is_numeric($value)) {
                     $sheet->setCellValueExplicit([$col, $row], (float) $value, \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_NUMERIC);
-                    $sheet->getStyle([$col, $row])->getNumberFormat()->setFormatCode(($heading[2] ?? null) === 'int' ? '0' : '#,##0.00');
+                    $sheet->getStyle([$col, $row])->getNumberFormat()->setFormatCode(($heading[2] ?? null) === 'int' ? '0' : '#,##0.000');
                     $sheet->getStyle([$col, $row])->getAlignment()->setHorizontal(\PhpOffice\PhpSpreadsheet\Style\Alignment::HORIZONTAL_LEFT);
                 } else {
                     $sheet->setCellValueExplicit([$col, $row], (string) ($value ?? ''), \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING);

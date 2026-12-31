@@ -24,6 +24,7 @@
 @endsection
 
 @section('content')
+<x-accounting::report-drill />
 <!-- Header Toolbar -->
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
@@ -44,35 +45,7 @@
         </a>
         @endcan
 
-        @can('accounting.reports.print')
-        <div class="btn-group">
-            <a href="{{ route('accounting.reports.students-trial-balance.print', array_merge(request()->all(), ['orientation' => 'landscape'])) }}" target="_blank" class="btn btn-primary">
-                <i class="bx bx-printer me-1"></i> {{ __('Print Report') }}
-            </a>
-            <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
-                <span class="visually-hidden">{{ __('Template Options') }}</span>
-            </button>
-            <ul class="dropdown-menu dropdown-menu-end shadow">
-                <li><h6 class="dropdown-header text-uppercase small">{{ __('Choose Print Template:') }}</h6></li>
-                @forelse($printTemplates as $tpl)
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center justify-content-between py-2" target="_blank"
-                           href="{{ route('accounting.reports.students-trial-balance.print', array_merge(request()->all(), ['template_id' => $tpl->id, 'orientation' => 'landscape'])) }}">
-                            <span>
-                                <i class="bx bx-file me-2 text-primary"></i> {{ $tpl->display_name ?? $tpl->name }}
-                                <small class="text-muted d-block ps-4">({{ $tpl->page_size }} - {{ ucfirst($tpl->orientation) }})</small>
-                            </span>
-                            @if($tpl->is_default)
-                                <span class="badge bg-label-primary small">{{ __('Default') }}</span>
-                            @endif
-                        </a>
-                    </li>
-                @empty
-                    <li><span class="dropdown-item text-muted">{{ __('No active templates') }}</span></li>
-                @endforelse
-            </ul>
-        </div>
-        @endcan
+        <x-accounting::report-print-button route="accounting.reports.students-trial-balance.print" :templates="$printTemplates" orientation="landscape" />
     </div>
 </div>
 
@@ -101,49 +74,9 @@
     <form method="GET" action="{{ route('accounting.reports.students-trial-balance') }}" id="filterForm">
         <div class="card-body pt-3 pb-3">
             <div class="row g-3">
-                @if(!empty($branches))
-                <div class="col-12 col-md-4">
-                    <label class="form-label fw-semibold text-heading small mb-1" for="filter_branch_id">
-                        {{ __('Branch') }}
-                    </label>
-                    <select id="filter_branch_id" name="branch_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('All Branches') }}" data-allow-clear="true">
-                        <option value="">{{ __('All Branches') }}</option>
-                        @foreach($branches as $b)
-                            <option value="{{ $b['id'] }}" @selected((string) request('branch_id') === (string) $b['id'])>
-                                {{ $b['name'] }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                @endif
+                @include('accounting::reports.students._ledger-fields')
 
-                @if(!empty($nurseries))
-                <div class="col-12 col-md-4">
-                    <label class="form-label fw-semibold text-heading small mb-1" for="filter_nursery_id">
-                        {{ __('Nursery') }}
-                    </label>
-                    <select id="filter_nursery_id" name="nursery_id" class="form-select select2" data-control="select2" data-placeholder="{{ __('All Nurseries') }}" data-allow-clear="true">
-                        <option value="">{{ __('All Nurseries') }}</option>
-                        @foreach($nurseries as $n)
-                            <option value="{{ $n['id'] }}" @selected((string) request('nursery_id') === (string) $n['id'])>
-                                {{ $n['name'] }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-                @endif
-
-                <div class="col-12 col-md-4">
-                    <label class="form-label fw-semibold text-heading small mb-1" for="filter_source">
-                        {{ __('مصدر البيانات') }}
-                    </label>
-                    <select id="filter_source" name="source" class="form-select">
-                        <option value="gl" @selected(($filters['source'] ?? 'gl') === 'gl')>{{ __('قيود الأستاذ العام (1113111001 — مطابق 100%)') }}</option>
-                        <option value="fees" @selected(($filters['source'] ?? 'gl') === 'fees')>{{ __('رسوم الطلاب (بالأسماء — fee_payments)') }}</option>
-                    </select>
-                </div>
-
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label fw-semibold text-heading small mb-1" for="filter_balance_filter">
                         {{ __('نطاق العرض') }}
                     </label>
@@ -154,19 +87,7 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-sm-6 col-md-3">
-                    <label class="form-label fw-semibold text-heading small mb-1" for="filter_from_date">
-                        {{ __('From Date') }}
-                    </label>
-                    <input type="date" name="from_date" id="filter_from_date" class="form-control" value="{{ $filters['from_date'] }}">
-                </div>
-
-                <div class="col-12 col-sm-6 col-md-3">
-                    <label class="form-label fw-semibold text-heading small mb-1" for="filter_to_date">
-                        {{ __('To Date') }}
-                    </label>
-                    <input type="date" name="to_date" id="filter_to_date" class="form-control" value="{{ $filters['to_date'] }}">
-                </div>
+                <x-accounting::report-search />
             </div>
         </div>
     </form>
@@ -196,30 +117,24 @@
                 @forelse($rows as $row)
                     @php
                         $detailUrl = route('accounting.reports.students-balances', [
-                            'student_id' => $row['student_id'],
-                            'branch_id'  => $filters['branch_id'],
-                            'nursery_id' => $filters['nursery_id'],
-                            'from_date'  => $filters['from_date'],
-                            'to_date'    => $filters['to_date'],
+                            'student' => $row['code'],
+                            'entity_id' => $filters['entity_id'],
+                            'cost_center_id' => $filters['cost_center_id'],
+                            'balance_filter' => 'all',
+                            'to_date' => $filters['to_date'],
                         ]);
                     @endphp
-                    <tr>
+                    <tr data-drill="{{ \Modules\Accounting\Support\LedgerLink::statement(['party' => $row['party']]) }}">
                         <td class="text-start">
-                            @if($row['student_id'])
+                            @if($row['code'])
                                 <a href="{{ $detailUrl }}" class="student-link text-dark fw-semibold text-decoration-none" title="{{ __('عرض أرصدة الطالب') }}">
-                                    <span class="fw-bold text-primary me-1">[{{ $row['code'] ?? ('#' . $row['student_id']) }}]</span>
+                                    <span class="fw-bold text-primary me-1">[{{ $row['code'] }}]</span>
                                     <span>{{ $row['student'] }}</span>
                                 </a>
-                            @elseif(($row['code'] ?? '') !== '' && ($row['code'] ?? '') !== $row['student'])
-                                <span class="fw-bold text-primary me-1">[{{ $row['code'] }}]</span>
-                                <span class="text-dark fw-semibold">{{ $row['student'] }}</span>
                             @else
                                 <span class="fw-bold text-primary">{{ $row['student'] }}</span>
                             @endif
                             <small class="text-muted ms-1">({{ $row['documents_count'] }} {{ __('حركة') }})</small>
-                            @if(!empty($row['is_deleted']))
-                                <span class="badge bg-label-secondary ms-1" style="font-size: 10px;">{{ __('منسحب / محذوف') }}</span>
-                            @endif
                             @if($row['parent'] && $row['parent'] !== '—')
                                 <small class="text-muted ms-1">({{ $row['parent'] }})</small>
                             @endif
@@ -333,7 +248,7 @@ document.addEventListener('DOMContentLoaded', function () {
         $('#filterForm').submit();
     });
 
-    $('#filter_source, #filter_branch_id, #filter_nursery_id, #filter_balance_filter, #filter_from_date, #filter_to_date').on('change', function () {
+    $('#filter_entity_id, #filter_balance_filter, #filter_from_date, #filter_to_date').on('change', function () {
         $('#filterForm').submit();
     });
 

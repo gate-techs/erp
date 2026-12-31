@@ -3,6 +3,7 @@
 @section('title', __('Collections by fee type') . ' - ' . config('variables.templateName'))
 
 @section('content')
+<x-accounting::report-drill />
 <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3 mb-4">
     <div>
         <h4 class="fw-bold mb-1 d-flex align-items-center gap-2">
@@ -24,6 +25,7 @@
 </div>
 
 @include('accounting::reports.students._filters', ['report' => 'students-collections-by-fee'])
+@include('accounting::reports.students._settlements-note')
 
 <div class="row g-3">
     <div class="col-12 col-lg-6">
@@ -99,7 +101,7 @@
                     </thead>
                     <tbody>
                         @forelse($days as $row)
-                            <tr><td>{{ $row['date'] }}</td><td class="text-end">{{ number_format($row['amount'], 3) }}</td></tr>
+                            <tr data-drill="{{ \Modules\Accounting\Support\LedgerLink::ledger(['party_type' => 'student', 'group_by' => 'none', 'from_date' => $row['date'], 'to_date' => $row['date']]) }}"><td>{{ $row['date'] }}</td><td class="text-end">{{ number_format($row['amount'], 3) }}</td></tr>
                         @empty
                             <tr><td colspan="2" class="text-center text-muted py-4">—</td></tr>
                         @endforelse

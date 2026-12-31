@@ -3,6 +3,7 @@
 @section('title', __('Deferred Revenue Balances') . ' - ' . config('variables.templateName'))
 
 @section('content')
+<x-accounting::report-drill />
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
         <h4 class="fw-bold mb-1">{{ __('Deferred Revenue Balances') }}</h4>
@@ -20,51 +21,47 @@
                 <i class="bx bx-export me-1"></i> {{ __('Export Excel') }}
             </a>
         @endcan
-        @can('accounting.reports.print')
-            <a href="{{ route('accounting.reports.deferred-revenue.print', request()->all()) }}" target="_blank" class="btn btn-primary">
-                <i class="bx bx-printer me-1"></i> {{ __('Print Report') }}
-            </a>
-        @endcan
+        <x-accounting::report-print-button route="accounting.reports.deferred-revenue.print" :templates="$printTemplates" orientation="landscape" />
     </div>
 </div>
 
 <div class="card mb-4">
-    <div class="card-header bg-transparent border-bottom py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <span class="fw-semibold small text-heading">{{ app()->getLocale() === 'ar' ? 'السنة المالية' : __('Fiscal Year') }}</span>
-        @include('accounting::reports._fiscal-year-filter')
-    </div>
     <div class="card-body">
         <form method="GET" action="{{ route('accounting.reports.deferred-revenue') }}">
             <div class="row g-3 align-items-end">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label small fw-semibold">{{ __('Accounting Entity') }}</label>
-                    <select name="entity_id" class="form-select">
+                    <select name="entity_id" class="select2 form-select">
                         <option value="">{{ __('All Entities') }}</option>
                         @foreach($entities as $entity)
                             <option value="{{ $entity->id }}" @selected((string) request('entity_id') === (string) $entity->id)>{{ $entity->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-12 col-md-4">
+
+                @include('accounting::reports._fiscal-year-filter')
+                @include('accounting::reports._cost-center-field', ['columnClass' => 'col-12 col-sm-6 col-md-3'])
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label small fw-semibold">{{ __('Recognition Rule') }}</label>
-                    <select name="rule_id" class="form-select">
+                    <select name="rule_id" class="select2 form-select">
                         <option value="">{{ __('All Rules') }}</option>
                         @foreach($ruleOptions as $rule)
                             <option value="{{ $rule->id }}" @selected((string) request('rule_id') === (string) $rule->id)>{{ $rule->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-6 col-md-2">
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label small fw-semibold">{{ __('As Of Date') }}</label>
                     <input type="date" name="to_date" class="form-control" value="{{ $filters['to_date'] }}">
                 </div>
-                <div class="col-12 col-md-2">
-                    <button type="submit" class="btn btn-primary w-100"><i class="bx bx-search me-1"></i> {{ __('Search') }}</button>
+                <div class="col-12 col-sm-6 col-md-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="include_inactive" value="1" id="includeInactive" @checked($filters['include_inactive'])>
+                        <label class="form-check-label small" for="includeInactive">{{ __('Include inactive rules') }}</label>
+                    </div>
                 </div>
-            </div>
-            <div class="form-check form-switch mt-3">
-                <input class="form-check-input" type="checkbox" name="include_inactive" value="1" id="includeInactive" @checked($filters['include_inactive'])>
-                <label class="form-check-label small" for="includeInactive">{{ __('Include inactive rules') }}</label>
+
+                <x-accounting::report-search submit />
             </div>
         </form>
     </div>
@@ -122,7 +119,7 @@
             </thead>
             <tbody>
                 @forelse($rows as $row)
-                    <tr>
+                    <tr data-drill="{{ $row['deferred_account'] ? \Modules\Accounting\Support\LedgerLink::statement(['account_id' => $row['deferred_account']->id]) : '' }}">
                         <td class="fw-semibold">{{ $row['name'] }}</td>
                         <td class="font-monospace small">{{ $row['deferred_account']?->code }} {{ $row['deferred_account']?->name }}</td>
                         <td class="font-monospace small">{{ $row['revenue_account']?->code }} {{ $row['revenue_account']?->name }}</td>

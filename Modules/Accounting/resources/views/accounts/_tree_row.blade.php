@@ -50,11 +50,11 @@
                 @endif
             </div>
 
-            <span class="fw-bold font-monospace text-heading me-2">{{ $account->code }}</span>
+            <a href="{{ route('accounting.accounts.show', $account->id) }}" class="fw-bold font-monospace text-primary text-decoration-none me-2" title="{{ __('Account Details') }}">{{ $account->code }}</a>
 
-            <span class="account-name-text {{ $account->is_group ? 'fw-bold text-heading' : 'text-body' }}">
+            <a href="{{ route('accounting.accounts.show', $account->id) }}" class="account-name-text text-decoration-none {{ $account->is_group ? 'fw-bold text-heading' : 'text-body' }}" title="{{ __('Account Details') }}">
                 {{ $name }}
-            </span>
+            </a>
 
             @if($hasChildren)
                 <span class="badge rounded-pill bg-label-secondary ms-2 fs-tiny fw-normal">
@@ -80,6 +80,9 @@
         @endif
     </td>
 
+    <!-- Balance, loaded when the tree is shown -->
+    <td class="text-end text-nowrap align-middle fw-semibold" data-account-balance="{{ $account->id }}">…</td>
+
     <!-- 4. Group / Posting Nature -->
     <td class="text-nowrap text-center align-middle">
         @if($account->is_group)
@@ -103,6 +106,20 @@
     <!-- 6. Actions (Matching standard ERP icons) -->
     <td class="text-end text-nowrap">
         <div class="d-inline-flex gap-1">
+            <a href="{{ route('accounting.accounts.show', $account->id) }}"
+               class="btn btn-icon btn-sm btn-outline-secondary"
+               title="{{ __('Account Details') }}">
+                <i class="icon-base bx bx-show"></i>
+            </a>
+
+            @if(!$account->is_group && auth()->user()->can('accounting.reports.account-statement'))
+                <a href="{{ route('accounting.reports.account-statement', ['entity_id' => $account->entity_id, 'account_id' => $account->id]) }}"
+                   class="btn btn-icon btn-sm btn-outline-info"
+                   title="{{ __('Account Statement') }}">
+                    <i class="icon-base bx bx-file"></i>
+                </a>
+            @endif
+
             @if($account->is_group)
                 <button type="button" 
                         class="btn btn-icon btn-sm btn-outline-success btn-quick-add-child" 

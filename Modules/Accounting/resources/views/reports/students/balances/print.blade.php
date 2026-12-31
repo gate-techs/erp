@@ -17,9 +17,15 @@
 
 @section('report_meta')
     <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 11px; margin-top: 4px;">
-        <span><strong>{{ __('Expected:') }}</strong> {{ number_format($expected_total, 3) }}</span>
+        <span><strong>{{ __('As Of Date:') }}</strong> {{ $filters['to_date'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('Paid:') }}</strong> {{ number_format($paid_total, 3) }}</span>
+        @if($filteredCostCenter)
+            <span><strong>{{ __('Cost Center') }}:</strong> {{ $filteredCostCenter->name }}</span>
+            <span>•</span>
+        @endif
+        <span><strong>{{ __('Fees charged') }}:</strong> {{ number_format($expected_total, 3) }}</span>
+        <span>•</span>
+        <span><strong>{{ __('Paid and settled') }}:</strong> {{ number_format($paid_total, 3) }}</span>
         <span>•</span>
         <span><strong>{{ __('Remaining:') }}</strong> {{ number_format($remaining_total, 3) }}</span>
         <span>•</span>
@@ -28,26 +34,28 @@
 @endsection
 
 @section('content')
+    @include('accounting::reports._printed-search')
+
     <div class="sb-sec">{{ __('Balances per student') }}</div>
     <table class="sb-table">
         <thead>
             <tr>
-                <th style="width:60px;">{{ __('Student ID') }}</th>
+                <th style="width:60px;">{{ __('Student code') }}</th>
                 <th>{{ __('Student') }}</th>
                 <th>{{ __('Parent') }}</th>
-                <th style="width:70px;">{{ __('Branch') }}</th>
-                <th style="width:95px;">{{ __('Expected') }}</th>
-                <th style="width:95px;">{{ __('Paid') }}</th>
+                <th style="width:70px;">{{ __('Cost Center') }}</th>
+                <th style="width:95px;">{{ __('Fees charged') }}</th>
+                <th style="width:95px;">{{ __('Paid and settled') }}</th>
                 <th style="width:95px;">{{ __('Remaining') }}</th>
             </tr>
         </thead>
         <tbody>
             @forelse($students as $row)
                 <tr>
-                    <td style="text-align:center;">{{ $row['student_id'] }}</td>
+                    <td style="text-align:center;">{{ $row['code'] ?: '—' }}</td>
                     <td>{{ $row['student'] }}</td>
                     <td>{{ $row['parent'] }}</td>
-                    <td>{{ $row['branch'] }}</td>
+                    <td>{{ $row['cost_center'] }}</td>
                     <td class="num">{{ number_format($row['expected'], 3) }}</td>
                     <td class="num">{{ number_format($row['paid'], 3) }}</td>
                     <td class="num">{{ number_format($row['remaining'], 3) }}</td>
@@ -72,8 +80,8 @@
             <tr>
                 <th>{{ __('Parent') }}</th>
                 <th style="width:70px;">{{ __('Students') }}</th>
-                <th style="width:95px;">{{ __('Expected') }}</th>
-                <th style="width:95px;">{{ __('Paid') }}</th>
+                <th style="width:95px;">{{ __('Fees charged') }}</th>
+                <th style="width:95px;">{{ __('Paid and settled') }}</th>
                 <th style="width:95px;">{{ __('Remaining') }}</th>
             </tr>
         </thead>

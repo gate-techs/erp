@@ -10,11 +10,12 @@ use Modules\Accounting\Services\StudentCollectionReportsService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Student collection reports (read-only over the other system's tables):
+ * Student reports, read from the students' receivable account in the books:
  *   1. overdue fees per student, with the days late
  *   2. collections by fee type, daily and monthly
  *   3. balances per student, rolled up per parent
  *   4. collections by payment method
+ *   5. students trial balance
  */
 class StudentReportsController extends Controller
 {
@@ -25,7 +26,7 @@ class StudentReportsController extends Controller
 
     protected function filters(Request $request): array
     {
-        return $request->only(['from_date', 'to_date', 'branch_id', 'nursery_id', 'student_id', 'balance_filter', 'source']);
+        return $request->only(['from_date', 'to_date', 'entity_id', 'cost_center_id', 'student', 'balance_filter']);
     }
 
     //==================================================================
@@ -36,7 +37,7 @@ class StudentReportsController extends Controller
     {
         $data = $this->service->overdue($this->filters($request));
 
-        return view('accounting::reports.students.overdue.index', $this->service->withIndexChrome($data));
+        return view('accounting::reports.students.overdue.index', $this->export->withIndexChrome($data));
     }
 
     public function printOverdue(Request $request): View
@@ -44,7 +45,7 @@ class StudentReportsController extends Controller
         $data = $this->service->overdue($this->filters($request));
         $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
 
-        return view('accounting::reports.students.overdue.print', $this->service->withPrintChrome($data, $templateId));
+        return view('accounting::reports.students.overdue.print', $this->export->withPrintChrome($data, $templateId));
     }
 
     public function exportOverdue(Request $request): StreamedResponse
@@ -55,23 +56,25 @@ class StudentReportsController extends Controller
             'student_overdue_' . $data['as_of'] . '.xlsx',
             __('Student overdue fees'),
             [
+                [__('Student code'), 'code', 'text'],
                 [__('Student'), 'student', 'text'],
                 [__('Parent'), 'parent'],
                 [__('Fee'), 'fee_name'],
-                [__('Due date'), 'due_date', 'text'],
+                [__('Document'), 'document', 'text'],
+                [__('Entry Date'), 'due_date', 'text'],
                 [__('Days late'), 'days', 'int'],
                 [__('Amount'), 'amount'],
-                [__('Status'), 'status'],
             ],
             $data['documents'],
             ['student' => __('Total'), 'amount' => $data['total']],
             [[
                 'title' => __('Overdue by student'),
                 'headings' => [
+                    [__('Student code'), 'code', 'text'],
                     [__('Student'), 'student', 'text'],
                     [__('Parent'), 'parent'],
                     [__('Documents'), 'documents', 'int'],
-                    [__('Oldest due date'), 'oldest_date', 'text'],
+                    [__('Oldest entry date'), 'oldest_date', 'text'],
                     [__('Max days late'), 'max_days', 'int'],
                     [__('Amount'), 'amount'],
                 ],
@@ -89,7 +92,7 @@ class StudentReportsController extends Controller
     {
         $data = $this->service->collectionsByFeeType($this->filters($request));
 
-        return view('accounting::reports.students.collections-by-fee.index', $this->service->withIndexChrome($data));
+        return view('accounting::reports.students.collections-by-fee.index', $this->export->withIndexChrome($data));
     }
 
     public function printCollectionsByFeeType(Request $request): View
@@ -97,7 +100,7 @@ class StudentReportsController extends Controller
         $data = $this->service->collectionsByFeeType($this->filters($request));
         $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
 
-        return view('accounting::reports.students.collections-by-fee.print', $this->service->withPrintChrome($data, $templateId));
+        return view('accounting::reports.students.collections-by-fee.print', $this->export->withPrintChrome($data, $templateId));
     }
 
     public function exportCollectionsByFeeType(Request $request): StreamedResponse
@@ -139,7 +142,7 @@ class StudentReportsController extends Controller
     {
         $data = $this->service->balances($this->filters($request));
 
-        return view('accounting::reports.students.balances.index', $this->service->withIndexChrome($data));
+        return view('accounting::reports.students.balances.index', $this->export->withIndexChrome($data));
     }
 
     public function printBalances(Request $request): View
@@ -147,7 +150,7 @@ class StudentReportsController extends Controller
         $data = $this->service->balances($this->filters($request));
         $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
 
-        return view('accounting::reports.students.balances.print', $this->service->withPrintChrome($data, $templateId));
+        return view('accounting::reports.students.balances.print', $this->export->withPrintChrome($data, $templateId));
     }
 
     public function exportBalances(Request $request): StreamedResponse
@@ -158,11 +161,12 @@ class StudentReportsController extends Controller
             'student_balances_' . now()->format('Ymd_His') . '.xlsx',
             __('Student and parent balances'),
             [
+                [__('Student code'), 'code', 'text'],
                 [__('Student'), 'student', 'text'],
                 [__('Parent'), 'parent'],
-                [__('Branch'), 'branch'],
-                [__('Expected'), 'expected'],
-                [__('Paid'), 'paid'],
+                [__('Cost Center'), 'cost_center'],
+                [__('Fees charged'), 'expected'],
+                [__('Paid and settled'), 'paid'],
                 [__('Remaining'), 'remaining'],
             ],
             $data['students'],
@@ -172,8 +176,8 @@ class StudentReportsController extends Controller
                 'headings' => [
                     [__('Parent'), 'parent'],
                     [__('Students'), 'students', 'int'],
-                    [__('Expected'), 'expected'],
-                    [__('Paid'), 'paid'],
+                    [__('Fees charged'), 'expected'],
+                    [__('Paid and settled'), 'paid'],
                     [__('Remaining'), 'remaining'],
                 ],
                 'rows' => $data['parents'],
@@ -190,7 +194,7 @@ class StudentReportsController extends Controller
     {
         $data = $this->service->byPaymentMethod($this->filters($request));
 
-        return view('accounting::reports.students.by-payment-method.index', $this->service->withIndexChrome($data));
+        return view('accounting::reports.students.by-payment-method.index', $this->export->withIndexChrome($data));
     }
 
     public function printByPaymentMethod(Request $request): View
@@ -198,7 +202,7 @@ class StudentReportsController extends Controller
         $data = $this->service->byPaymentMethod($this->filters($request));
         $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
 
-        return view('accounting::reports.students.by-payment-method.print', $this->service->withPrintChrome($data, $templateId));
+        return view('accounting::reports.students.by-payment-method.print', $this->export->withPrintChrome($data, $templateId));
     }
 
     public function exportByPaymentMethod(Request $request): StreamedResponse
@@ -214,7 +218,17 @@ class StudentReportsController extends Controller
                 [__('Amount'), 'amount'],
             ],
             $data['methods'],
-            ['method' => __('Total'), 'amount' => $data['total']]
+            ['method' => __('Total'), 'amount' => $data['total']],
+            [[
+                'title' => __('Settled without money'),
+                'headings' => [
+                    [__('Account'), 'method', 'text'],
+                    [__('Entries'), 'count', 'int'],
+                    [__('Amount'), 'amount'],
+                ],
+                'rows' => $data['settlements'],
+                'totals' => ['method' => __('Total'), 'amount' => $data['settlements_total']],
+            ]]
         );
     }
 
@@ -226,7 +240,7 @@ class StudentReportsController extends Controller
     {
         $data = $this->service->trialBalance($this->filters($request));
 
-        return view('accounting::reports.students.trial-balance.index', $this->service->withIndexChrome($data));
+        return view('accounting::reports.students.trial-balance.index', $this->export->withIndexChrome($data));
     }
 
     public function printTrialBalance(Request $request): View
@@ -234,7 +248,7 @@ class StudentReportsController extends Controller
         $data = $this->service->trialBalance($this->filters($request));
         $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
 
-        return view('accounting::reports.students.trial-balance.print', $this->service->withPrintChrome($data, $templateId));
+        return view('accounting::reports.students.trial-balance.print', $this->export->withPrintChrome($data, $templateId));
     }
 
     public function exportTrialBalance(Request $request): StreamedResponse
@@ -245,9 +259,10 @@ class StudentReportsController extends Controller
             'students_trial_balance_' . now()->format('Y_m_d_His') . '.xlsx',
             __('ميزان الطلاب'),
             [
+                [__('Student code'), 'code', 'text'],
                 [__('Student'), 'student', 'text'],
                 [__('Parent'), 'parent'],
-                [__('Branch'), 'branch'],
+                [__('Cost Center'), 'cost_center'],
                 [__('Documents'), 'documents_count', 'int'],
                 [__('Opening Debit'), 'opening_debit'],
                 [__('Opening Credit'), 'opening_credit'],

@@ -321,6 +321,7 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('accounts/suggest-code', [AccountController::class, 'suggestCode'])->name('accounts.suggest-code');
         Route::get('accounts/parents', [AccountController::class, 'parents'])->name('accounts.parents');
         Route::get('accounts', [AccountController::class, 'index'])->name('accounts.index');
+        Route::get('accounts/balances', [AccountController::class, 'balances'])->name('accounts.balances');
     });
     Route::middleware('permission:accounting.accounts.create')->group(function () {
         // The chart of accounts is created from the modal on the index screen.
@@ -356,10 +357,19 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
     });
 
     // Financial Reports (التقارير المالية)
-    Route::prefix('reports')->as('reports.')->group(function () {
-        Route::get('general-ledger', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'generalLedger'])->name('general-ledger')->middleware('permission:accounting.reports.general-ledger');
-        Route::get('general-ledger/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printGeneralLedger'])->name('general-ledger.print')->middleware('permission:accounting.reports.print');
-        Route::get('general-ledger/export', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'exportGeneralLedger'])->name('general-ledger.export')->middleware('permission:accounting.reports.export');
+    Route::prefix('reports')->as('reports.')->middleware(\Modules\Accounting\Http\Middleware\DefaultToOpenFiscalYear::class)->group(function () {
+        Route::get('general-ledger', [\Modules\Accounting\Http\Controllers\LedgerReportController::class, 'generalLedger'])->name('general-ledger')->middleware('permission:accounting.reports.general-ledger');
+        Route::get('general-ledger/print', [\Modules\Accounting\Http\Controllers\LedgerReportController::class, 'printGeneralLedger'])->name('general-ledger.print')->middleware('permission:accounting.reports.print');
+        Route::get('general-ledger/export', [\Modules\Accounting\Http\Controllers\LedgerReportController::class, 'exportGeneralLedger'])->name('general-ledger.export')->middleware('permission:accounting.reports.export');
+
+        // Shared by the general ledger and the account statement
+        Route::controller(\Modules\Accounting\Http\Controllers\LedgerReportController::class)
+            ->middleware('permission:accounting.reports.general-ledger|accounting.reports.account-statement')
+            ->group(function () {
+                Route::get('ledger/parties', 'parties')->name('ledger.parties');
+                Route::put('ledger/{report}/layout', 'saveLayout')->whereIn('report', array_keys(\Modules\Accounting\Services\ReportLayoutService::REPORTS))->name('ledger.layout.save');
+                Route::delete('ledger/{report}/layout', 'resetLayout')->whereIn('report', array_keys(\Modules\Accounting\Services\ReportLayoutService::REPORTS))->name('ledger.layout.reset');
+            });
 
         Route::get('trial-balance', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'trialBalance'])->name('trial-balance')->middleware('permission:accounting.reports.trial-balance');
         Route::get('trial-balance/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printTrialBalance'])->name('trial-balance.print')->middleware('permission:accounting.reports.print');
@@ -373,9 +383,9 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('balance-sheet/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printBalanceSheet'])->name('balance-sheet.print')->middleware('permission:accounting.reports.print');
         Route::get('balance-sheet/export', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'exportBalanceSheet'])->name('balance-sheet.export')->middleware('permission:accounting.reports.export');
 
-        Route::get('account-statement', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'accountStatement'])->name('account-statement')->middleware('permission:accounting.reports.account-statement');
-        Route::get('account-statement/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printAccountStatement'])->name('account-statement.print')->middleware('permission:accounting.reports.print');
-        Route::get('account-statement/export', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'exportAccountStatement'])->name('account-statement.export')->middleware('permission:accounting.reports.export');
+        Route::get('account-statement', [\Modules\Accounting\Http\Controllers\LedgerReportController::class, 'accountStatement'])->name('account-statement')->middleware('permission:accounting.reports.account-statement');
+        Route::get('account-statement/print', [\Modules\Accounting\Http\Controllers\LedgerReportController::class, 'printAccountStatement'])->name('account-statement.print')->middleware('permission:accounting.reports.print');
+        Route::get('account-statement/export', [\Modules\Accounting\Http\Controllers\LedgerReportController::class, 'exportAccountStatement'])->name('account-statement.export')->middleware('permission:accounting.reports.export');
 
         Route::get('cash-flow', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'cashFlow'])->name('cash-flow')->middleware('permission:accounting.reports.cash-flow');
         Route::get('cash-flow/print', [\Modules\Accounting\Http\Controllers\FinancialReportController::class, 'printCashFlow'])->name('cash-flow.print')->middleware('permission:accounting.reports.print');
@@ -395,15 +405,17 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('fixed-asset-register', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'fixedAssetRegister'])->name('fixed-asset-register')->middleware('permission:accounting.reports.fixed-asset-register');
         Route::get('fixed-asset-register/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printFixedAssetRegister'])->name('fixed-asset-register.print')->middleware('permission:accounting.reports.print');
         Route::get('fixed-asset-register/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportFixedAssetRegister'])->name('fixed-asset-register.export')->middleware('permission:accounting.reports.export');
-        Route::get('depreciation-schedule', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'depreciationSchedule'])->name('depreciation-schedule')->middleware('permission:accounting.reports.depreciation-schedule');
-        Route::get('depreciation-schedule/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printDepreciationSchedule'])->name('depreciation-schedule.print')->middleware('permission:accounting.reports.print');
-        Route::get('depreciation-schedule/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportDepreciationSchedule'])->name('depreciation-schedule.export')->middleware('permission:accounting.reports.export');
+        Route::get('depreciation-schedule', [\Modules\Accounting\Http\Controllers\DepreciationScheduleController::class, 'index'])->name('depreciation-schedule')->middleware('permission:accounting.reports.depreciation-schedule');
+        Route::get('depreciation-schedule/data', [\Modules\Accounting\Http\Controllers\DepreciationScheduleController::class, 'data'])->name('depreciation-schedule.data')->middleware('permission:accounting.reports.depreciation-schedule');
+        Route::get('depreciation-schedule/print', [\Modules\Accounting\Http\Controllers\DepreciationScheduleController::class, 'print'])->name('depreciation-schedule.print')->middleware('permission:accounting.reports.print');
+        Route::get('depreciation-schedule/export', [\Modules\Accounting\Http\Controllers\DepreciationScheduleController::class, 'export'])->name('depreciation-schedule.export')->middleware('permission:accounting.reports.export');
         Route::get('purchases-payables', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'purchasesPayables'])->name('purchases-payables')->middleware('permission:accounting.reports.purchases-payables');
         Route::get('purchases-payables/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printPurchasesPayables'])->name('purchases-payables.print')->middleware('permission:accounting.reports.print');
         Route::get('purchases-payables/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportPurchasesPayables'])->name('purchases-payables.export')->middleware('permission:accounting.reports.export');
         Route::get('suppliers-trial-balance', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'suppliersTrialBalance'])->name('suppliers-trial-balance')->middleware('permission:accounting.reports.suppliers-trial-balance');
         Route::get('suppliers-trial-balance/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printSuppliersTrialBalance'])->name('suppliers-trial-balance.print')->middleware('permission:accounting.reports.print');
         Route::get('suppliers-trial-balance/{supplier}/statement', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'supplierStatement'])->whereNumber('supplier')->name('suppliers-trial-balance.statement')->middleware('permission:accounting.reports.suppliers-trial-balance');
+        Route::get('suppliers-trial-balance/{supplier}/statement/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printSupplierStatement'])->whereNumber('supplier')->name('suppliers-trial-balance.statement.print')->middleware('permission:accounting.reports.print');
         Route::get('suppliers-trial-balance/export', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'exportSuppliersTrialBalance'])->name('suppliers-trial-balance.export')->middleware('permission:accounting.reports.export');
         Route::get('deferred-revenue', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'deferredRevenue'])->name('deferred-revenue')->middleware('permission:accounting.reports.deferred-revenue');
         Route::get('deferred-revenue/print', [\Modules\Accounting\Http\Controllers\NewReportsController::class, 'printDeferredRevenue'])->name('deferred-revenue.print')->middleware('permission:accounting.reports.print');
@@ -428,7 +440,7 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         }
 
         // Withdrawn students, and the approval of the withdrawal requests by finance
-        Route::controller(\Modules\Accounting\Http\Controllers\WithdrawnStudentsController::class)
+        Route::controller(\Modules\Accounting\Http\Controllers\WithdrawnStudentsController::class)->withoutMiddleware(\Modules\Accounting\Http\Middleware\DefaultToOpenFiscalYear::class)
             ->prefix('students-withdrawn')->middleware('permission:accounting.reports.students-withdrawn')->group(function () {
                 Route::get('/', 'index')->name('students-withdrawn');
                 Route::get('print', 'print')->name('students-withdrawn.print')->middleware('permission:accounting.reports.print');
@@ -438,14 +450,14 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
             });
 
         // Registration forms: fees, discounts, paid and remaining of each form
-        Route::controller(\Modules\Accounting\Http\Controllers\RegistrationFormsReportController::class)->group(function () {
+        Route::controller(\Modules\Accounting\Http\Controllers\RegistrationFormsReportController::class)->withoutMiddleware(\Modules\Accounting\Http\Middleware\DefaultToOpenFiscalYear::class)->group(function () {
             Route::get('registration-forms', 'index')->name('registration-forms')->middleware('permission:accounting.reports.registration-forms');
             Route::get('registration-forms/print', 'print')->name('registration-forms.print')->middleware(['permission:accounting.reports.registration-forms', 'permission:accounting.reports.print']);
             Route::get('registration-forms/export', 'export')->name('registration-forms.export')->middleware(['permission:accounting.reports.registration-forms', 'permission:accounting.reports.export']);
         });
 
         // Registration performance: students of each branch against its target
-        Route::controller(\Modules\Accounting\Http\Controllers\RegistrationPerformanceController::class)->group(function () {
+        Route::controller(\Modules\Accounting\Http\Controllers\RegistrationPerformanceController::class)->withoutMiddleware(\Modules\Accounting\Http\Middleware\DefaultToOpenFiscalYear::class)->group(function () {
             Route::get('registration-performance', 'index')->name('registration-performance')->middleware('permission:accounting.reports.registration-performance');
             Route::put('registration-performance', 'saveTargets')->name('registration-performance.targets')->middleware('permission:accounting.reports.registration-performance.targets');
         });
@@ -461,6 +473,7 @@ Route::middleware(['auth', 'verified'])->prefix('accounting')->as('accounting.')
         Route::get('item-card/export', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'exportItemCard'])->name('item-card.export')->middleware('permission:accounting.reports.export');
 
         Route::get('manager-dashboard', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'managerDashboard'])->name('manager-dashboard')->middleware('permission:accounting.reports.manager-dashboard');
+        Route::get('manager-dashboard/print', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'printManagerDashboard'])->name('manager-dashboard.print')->middleware('permission:accounting.reports.print');
         Route::get('manager-dashboard/export', [\Modules\Accounting\Http\Controllers\ManagementReportsController::class, 'exportManagerDashboard'])->name('manager-dashboard.export')->middleware('permission:accounting.reports.export');
     });
 

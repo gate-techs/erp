@@ -26,11 +26,17 @@
         <span>•</span>
         <span><strong>{{ __('Remaining Balance:') }}</strong> {{ number_format($summary['balance'], 3) }}</span>
         <span>•</span>
+        @if($filteredCostCenter)
+            <span><strong>{{ __('Cost Center') }}:</strong> {{ $filteredCostCenter->name }}</span>
+            <span>•</span>
+        @endif
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
 @endsection
 
 @section('content')
+    @include('accounting::reports._printed-search')
+
     <table class="def-table">
         <thead>
             <tr>

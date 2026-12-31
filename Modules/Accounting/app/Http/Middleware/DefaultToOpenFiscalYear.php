@@ -18,6 +18,7 @@ class DefaultToOpenFiscalYear
         'accounting.receipt-vouchers.index',
         'accounting.payment-vouchers.index',
         'inventory.sales.index',
+        'accounting.reports.depreciation-schedule*',
     ];
 
     //--------------------------------------------------

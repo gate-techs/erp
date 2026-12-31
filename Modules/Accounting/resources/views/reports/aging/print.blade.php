@@ -19,82 +19,68 @@
     <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; font-size: 11px; margin-top: 4px;">
         <span><strong>{{ __('As Of Date:') }}</strong> {{ $filters['as_of'] }}</span>
         <span>•</span>
-        <span><strong>{{ __('Total Receivables:') }}</strong> {{ number_format($receivables['total'], 3) }}</span>
-        <span>•</span>
-        <span><strong>{{ __('Total Payables:') }}</strong> {{ number_format($payables['total'], 3) }}</span>
-        <span>•</span>
+        @if($receivables)
+            <span><strong>{{ __('Total Receivables:') }}</strong> {{ number_format($receivables['total'], 3) }}</span>
+            <span>•</span>
+        @endif
+        @if($payables)
+            <span><strong>{{ __('Total Payables:') }}</strong> {{ number_format($payables['total'], 3) }}</span>
+            <span>•</span>
+        @endif
+        @if($filteredCostCenter)
+            <span><strong>{{ __('Cost Center') }}:</strong> {{ $filteredCostCenter->name }}</span>
+            <span>•</span>
+        @endif
         <span><strong>{{ __('Printed At:') }}</strong> {{ $printedAt->format('Y-m-d H:i') }}</span>
     </div>
 @endsection
 
 @section('content')
-    @php $labels = \Modules\Accounting\Services\ManagementReportsService::bucketLabels(); @endphp
+    @include('accounting::reports._printed-search')
 
-    <div class="ag-sec">{{ __('Receivables by account') }}</div>
-    <table class="ag-table">
-        <thead>
-            <tr>
-                <th style="width:70px;">{{ __('Code') }}</th>
-                <th>{{ __('Account') }}</th>
-                @foreach($labels as $label)<th style="width:64px;">{{ $label }}</th>@endforeach
-                <th style="width:72px;">{{ __('Total') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($receivables['accounts'] as $row)
+    @php
+        $labels = \Modules\Accounting\Services\AgingService::columnLabels();
+        $sides = array_filter(['receivables' => $receivables, 'payables' => $payables]);
+        $titles = [
+            'receivables' => [__('Receivables by customer'), __('No open receivables as of this date.'), __('Receivables')],
+            'payables' => [__('Payables by supplier'), __('No open payables as of this date.'), __('Payables')],
+        ];
+        $amount = fn (float $value) => abs($value) < 0.0005 ? '—' : number_format($value, 3);
+    @endphp
+
+    @foreach($sides as $name => $side)
+        <div class="ag-sec">{{ $titles[$name][0] }}</div>
+        <table class="ag-table" style="table-layout: fixed;">
+            <thead>
                 <tr>
-                    <td style="text-align:center;white-space:nowrap;">{{ $row['party_code'] }}</td>
-                    <td>{{ $row['party'] }}</td>
-                    @foreach(array_keys($labels) as $key)<td class="num">{{ $row[$key] > 0 ? number_format($row[$key], 3) : '—' }}</td>@endforeach
-                    <td class="num">{{ number_format($row['remaining'], 3) }}</td>
+                    <th style="width:84px;">{{ $name === 'payables' ? __('Supplier Code') : __('Type') }}</th>
+                    <th>{{ $name === 'payables' ? __('Supplier') : __('Party') }}</th>
+                    @foreach($labels as $label)<th style="width:60px;">{{ $label }}</th>@endforeach
+                    <th style="width:66px;">{{ __('Total') }}</th>
                 </tr>
-            @empty
-                <tr><td colspan="8" style="text-align:center;padding:8px;">{{ __('No open receivables as of this date.') }}</td></tr>
-            @endforelse
-        </tbody>
-        <tfoot>
-            <tr>
-                <td colspan="2">{{ __('Total') }}</td>
-                @foreach(array_keys($labels) as $key)<td class="num">{{ number_format($receivables['buckets'][$key], 3) }}</td>@endforeach
-                <td class="num">{{ number_format($receivables['total'], 3) }}</td>
-            </tr>
-        </tfoot>
-    </table>
-
-    <div class="ag-sec">{{ __('Payables by supplier') }}</div>
-    <table class="ag-table">
-        <thead>
-            <tr>
-                <th style="width:70px;">{{ __('Supplier Code') }}</th>
-                <th>{{ __('Supplier') }}</th>
-                <th style="width:40px;">{{ __('Invoices') }}</th>
-                @foreach($labels as $label)<th style="width:64px;">{{ $label }}</th>@endforeach
-                <th style="width:72px;">{{ __('Total') }}</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($payables['suppliers'] as $row)
+            </thead>
+            <tbody>
+                @forelse($side['parties'] as $row)
+                    <tr>
+                        <td style="text-align:center;overflow-wrap:anywhere;">{{ $name === 'payables' ? $row['party_code'] : $row['party_type'] }}</td>
+                        <td>{{ $row['party'] }}</td>
+                        @foreach(array_keys($labels) as $key)<td class="num"><span dir="ltr">{{ $amount($row[$key]) }}</span></td>@endforeach
+                        <td class="num"><span dir="ltr">{{ number_format($row['balance'], 3) }}</span></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="{{ count($labels) + 3 }}" style="text-align:center;padding:8px;">{{ $titles[$name][1] }}</td></tr>
+                @endforelse
+            </tbody>
+            <tfoot>
                 <tr>
-                    <td style="text-align:center;white-space:nowrap;">{{ $row['party_code'] }}</td>
-                    <td>{{ $row['party'] }}</td>
-                    <td style="text-align:center;">{{ $row['invoices'] }}</td>
-                    @foreach(array_keys($labels) as $key)<td class="num">{{ $row[$key] > 0 ? number_format($row[$key], 3) : '—' }}</td>@endforeach
-                    <td class="num">{{ number_format($row['remaining'], 3) }}</td>
+                    <td colspan="2">{{ __('Total') }}</td>
+                    @foreach([...array_keys($labels), 'balance'] as $key)<td class="num"><span dir="ltr">{{ number_format($side['totals'][$key], 3) }}</span></td>@endforeach
                 </tr>
-            @empty
-                <tr><td colspan="9" style="text-align:center;padding:8px;">{{ __('No open payables as of this date.') }}</td></tr>
-            @endforelse
-        </tbody>
-        <tfoot>
-            <tr>
-                <td colspan="3">{{ __('Total') }}</td>
-                @foreach(array_keys($labels) as $key)<td class="num">{{ number_format($payables['buckets'][$key], 3) }}</td>@endforeach
-                <td class="num">{{ number_format($payables['total'], 3) }}</td>
-            </tr>
-        </tfoot>
-    </table>
+            </tfoot>
+        </table>
+    @endforeach
 
-    @if(!empty($payables['rows']))
+    @if(!empty($payables['documents']))
         <div class="ag-sec">{{ __('Payables documents') }}</div>
         <table class="ag-table" style="table-layout: fixed;">
             <thead>
@@ -110,7 +96,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach($payables['rows'] as $row)
+                @foreach($payables['documents'] as $row)
                     <tr>
                         <td style="text-align:center;white-space:nowrap;">{{ $row['document'] }}</td>
                         <td>{{ $row['party'] }}</td>
@@ -126,7 +112,7 @@
             <tfoot>
                 <tr>
                     <td colspan="6">{{ __('Total') }}</td>
-                    <td class="num">{{ number_format($payables['total'], 3) }}</td>
+                    <td class="num">{{ number_format(array_sum(array_column($payables['documents'], 'remaining')), 3) }}</td>
                     <td></td>
                 </tr>
             </tfoot>
@@ -134,30 +120,15 @@
     @endif
 
     <div class="ag-sec">{{ __('Reconciliation with the ledger') }}</div>
-    <table class="ag-table" style="table-layout: fixed;">
-        <thead>
-            <tr>
-                <th style="width:150px;">{{ __('Item') }}</th>
-                <th style="width:140px;">{{ __('Receivables') }}</th>
-                <th style="width:140px;">{{ __('Payables') }}</th>
-            </tr>
-        </thead>
+    <table class="ag-table" data-search-skip>
         <tbody>
-            <tr>
-                <td>{{ __('As shown above') }}</td>
-                <td class="num">{{ number_format($reconciliation['receivable_documents'], 3) }}</td>
-                <td class="num">{{ number_format($reconciliation['payable_documents'], 3) }}</td>
-            </tr>
-            <tr>
-                <td>{{ __('Ledger balance') }}</td>
-                <td class="num">{{ number_format($reconciliation['receivable_ledger'], 3) }}</td>
-                <td class="num">{{ number_format($reconciliation['payable_ledger'], 3) }}</td>
-            </tr>
-            <tr>
-                <td>{{ __('Difference') }}</td>
-                <td class="num">{{ number_format($reconciliation['receivable_ledger'] - $reconciliation['receivable_documents'], 3) }}</td>
-                <td class="num">{{ number_format($reconciliation['payable_ledger'] - $reconciliation['payable_documents'], 3) }}</td>
-            </tr>
+            @foreach($sides as $name => $side)
+                <tr style="font-weight:700;"><td>{{ $titles[$name][2] }}</td><td class="num" style="width:140px;"><span dir="ltr">{{ number_format($side['total'], 3) }}</span></td></tr>
+                @foreach($side['accounts'] as $account)
+                    <tr><td style="padding-inline-start:24px;">{{ $account->code }} — {{ $account->name }}</td><td class="num"><span dir="ltr">{{ number_format($account->balance, 3) }}</span></td></tr>
+                @endforeach
+                <tr><td>{{ __('Difference') }}</td><td class="num"><span dir="ltr">{{ number_format($side['difference'], 3) }}</span></td></tr>
+            @endforeach
         </tbody>
     </table>
 @endsection

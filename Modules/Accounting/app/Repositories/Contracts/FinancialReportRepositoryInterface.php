@@ -2,7 +2,9 @@
 
 namespace Modules\Accounting\Repositories\Contracts;
 
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 
 interface FinancialReportRepositoryInterface
 {
@@ -14,51 +16,9 @@ interface FinancialReportRepositoryInterface
     //--------------------------------------------------
 
     /**
-     * Get initial balance for an account before a specific date.
-     */
-    public function getAccountInitialBalance(int $accountId, string $fromDate, array $filters = []): array;
-
-    //--------------------------------------------------
-
-    /**
-     * Get movement lines for an account within a date range.
-     */
-    public function getAccountMovements(int $accountId, string $fromDate, string $toDate, array $filters = []): Collection;
-
-    //--------------------------------------------------
-
-    /**
-     * Get list of accounts eligible for report filtering.
-     */
-    public function getReportAccounts(?int $entityId = null): Collection;
-
-    //--------------------------------------------------
-
-    /**
      * Get Trial Balance data (initial, period movements, ending balances).
      */
     public function getTrialBalanceData(array $filters = []): array;
-
-    //--------------------------------------------------
-
-    /**
-     * Get Income Statement (P&L) data (revenues, expenses, gross & net profit).
-     */
-    public function getIncomeStatementData(array $filters = []): array;
-
-    //--------------------------------------------------
-
-    /**
-     * Get Balance Sheet data (assets, liabilities, equity, balance check).
-     */
-    public function getBalanceSheetData(array $filters = []): array;
-
-    //--------------------------------------------------
-
-    /**
-     * Get detailed Account Statement data for a specific account.
-     */
-    public function getAccountStatementData(array $filters = []): array;
 
     //--------------------------------------------------
 
@@ -73,4 +33,35 @@ interface FinancialReportRepositoryInterface
      * Get Cost Center Performance Report data (revenues, expenses, net profit per center).
      */
     public function getCostCenterReportData(array $filters = []): array;
+
+    //--------------------------------------------------
+
+    /**
+     * Journal Book totals, per journal and for the whole book, without its entries.
+     */
+    public function getJournalBookData(array $filters = []): array;
+
+    //--------------------------------------------------
+
+    /**
+     * One page of the Journal Book: its entries with their lines, journal after journal.
+     * The total is the entries count of getJournalBookData().
+     */
+    public function paginateJournalBookEntries(array $filters, int $perPage, int $total): LengthAwarePaginator;
+
+    //--------------------------------------------------
+
+    /**
+     * Every entry of one journal of the book with its lines, read in batches as they are used.
+     */
+    public function journalBookEntries(array $filters, ?int $journalId): LazyCollection;
+
+    //--------------------------------------------------
+
+    /**
+     * Accounts behind one figure of a report: asset, liability, income, expense, profit, cash, receivable, payable, investing or financing.
+     *
+     * @return int[]
+     */
+    public function accountIdsOfSet(string $set, ?int $entityId = null): array;
 }

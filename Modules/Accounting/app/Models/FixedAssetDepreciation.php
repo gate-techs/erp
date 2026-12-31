@@ -2,6 +2,7 @@
 
 namespace Modules\Accounting\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,5 +47,10 @@ class FixedAssetDepreciation extends Model
     public function journalEntry(): BelongsTo
     {
         return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
+    }
+
+    protected function statusLabel(): Attribute
+    {
+        return Attribute::get(fn () => __(ucfirst($this->status)));
     }
 }

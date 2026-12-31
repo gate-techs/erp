@@ -63,7 +63,7 @@
                 </select>
             </div>
 
-            @include('accounting::reports._open-year-field', ['wholeYear' => true])
+            @include('accounting::reports._fiscal-year-filter', ['wholeYear' => true])
 
             @include('accounting::cost-centers._filter')
 

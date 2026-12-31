@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Accounting\Services\FinancialReportService;
+use Modules\Accounting\Services\StatementService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FinancialReportController extends Controller
@@ -14,73 +15,25 @@ class FinancialReportController extends Controller
      * FinancialReportController constructor.
      */
     public function __construct(
-        protected FinancialReportService $reportService
+        protected FinancialReportService $reportService,
+        protected StatementService $statements
     ) {}
 
     //--------------------------------------------------
-
-    /**
-     * Display the General Ledger interactive report (Odoo-like).
-     */
-    public function generalLedger(Request $request): View
+    /** Filters of the trial balance, the income statement and the balance sheet. */
+    protected function statementFilters(Request $request): array
     {
-        $filters = $request->only([
-            'entity_id',
-            'account_id',
-            'journal_id',
-            'cost_center_id',
-            'from_date',
-            'to_date',
-            'status',
+        return $request->only([
+            'entity_id', 'cost_center_id', 'journal_id', 'from_date', 'to_date',
+            'status', 'hide_zero', 'level', 'columns', 'basis', 'compare',
         ]);
-
-        $data = $this->reportService->getGeneralLedgerReport($filters);
-
-        return view('accounting::reports.general-ledger.index', $data);
     }
 
     //--------------------------------------------------
-
-    /**
-     * Render the official printable General Ledger using settings printable layout.
-     */
-    public function printGeneralLedger(Request $request): View
+    /** With columns or a comparison the trial balance shows one balance in each column. */
+    protected function isTrialBalanceInColumns(array $filters): bool
     {
-        $filters = $request->only([
-            'entity_id',
-            'account_id',
-            'journal_id',
-            'cost_center_id',
-            'from_date',
-            'to_date',
-            'status',
-        ]);
-
-        $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
-
-        $data = $this->reportService->getGeneralLedgerPrintData($filters, $templateId);
-
-        return view('accounting::reports.general-ledger.print', $data);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Export the General Ledger to CSV / Excel format.
-     */
-    public function exportGeneralLedger(Request $request): StreamedResponse
-    {
-        $filters = $request->only([
-            'entity_id',
-            'account_id',
-            'journal_id',
-            'cost_center_id',
-            'from_date',
-            'to_date',
-            'status',
-        ]);
-
-        return $this->reportService->exportGeneralLedgerCsv($filters);
+        return ! empty($filters['columns']) || ! empty($filters['compare']);
     }
 
     //--------------------------------------------------
@@ -90,15 +43,11 @@ class FinancialReportController extends Controller
      */
     public function trialBalance(Request $request): View
     {
-        $filters = $request->only([
-            'entity_id',
-            'cost_center_id',
-            'journal_id',
-            'from_date',
-            'to_date',
-            'status',
-            'hide_zero',
-        ]);
+        $filters = $this->statementFilters($request);
+
+        if ($this->isTrialBalanceInColumns($filters)) {
+            return view('accounting::reports.trial-balance.index', $this->reportService->getStatementReport(StatementService::TRIAL_BALANCE, $filters));
+        }
 
         $data = $this->reportService->getTrialBalanceReport($filters);
 
@@ -112,17 +61,13 @@ class FinancialReportController extends Controller
      */
     public function printTrialBalance(Request $request): View
     {
-        $filters = $request->only([
-            'entity_id',
-            'cost_center_id',
-            'journal_id',
-            'from_date',
-            'to_date',
-            'status',
-            'hide_zero',
-        ]);
+        $filters = $this->statementFilters($request);
 
         $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
+
+        if ($this->isTrialBalanceInColumns($filters)) {
+            return view('accounting::reports.trial-balance.print', $this->reportService->getStatementPrintData(StatementService::TRIAL_BALANCE, $filters, $templateId));
+        }
 
         $data = $this->reportService->getTrialBalancePrintData($filters, $templateId);
 
@@ -136,15 +81,11 @@ class FinancialReportController extends Controller
      */
     public function exportTrialBalance(Request $request): StreamedResponse
     {
-        $filters = $request->only([
-            'entity_id',
-            'cost_center_id',
-            'journal_id',
-            'from_date',
-            'to_date',
-            'status',
-            'hide_zero',
-        ]);
+        $filters = $this->statementFilters($request);
+
+        if ($this->isTrialBalanceInColumns($filters)) {
+            return $this->statements->export(StatementService::TRIAL_BALANCE, $filters);
+        }
 
         return $this->reportService->exportTrialBalanceCsv($filters);
     }
@@ -156,19 +97,7 @@ class FinancialReportController extends Controller
      */
     public function incomeStatement(Request $request): View
     {
-        $filters = $request->only([
-            'entity_id',
-            'cost_center_id',
-            'journal_id',
-            'from_date',
-            'to_date',
-            'status',
-            'hide_zero',
-        ]);
-
-        $data = $this->reportService->getIncomeStatementReport($filters);
-
-        return view('accounting::reports.income-statement.index', $data);
+        return view('accounting::reports.income-statement.index', $this->reportService->getStatementReport(StatementService::INCOME_STATEMENT, $this->statementFilters($request)));
     }
 
     //--------------------------------------------------
@@ -178,21 +107,11 @@ class FinancialReportController extends Controller
      */
     public function printIncomeStatement(Request $request): View
     {
-        $filters = $request->only([
-            'entity_id',
-            'cost_center_id',
-            'journal_id',
-            'from_date',
-            'to_date',
-            'status',
-            'hide_zero',
-        ]);
-
-        $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
-
-        $data = $this->reportService->getIncomeStatementPrintData($filters, $templateId);
-
-        return view('accounting::reports.income-statement.print', $data);
+        return view('accounting::reports.income-statement.print', $this->reportService->getStatementPrintData(
+            StatementService::INCOME_STATEMENT,
+            $this->statementFilters($request),
+            $request->integer('template_id') ?: null
+        ));
     }
 
     //--------------------------------------------------
@@ -202,17 +121,7 @@ class FinancialReportController extends Controller
      */
     public function exportIncomeStatement(Request $request): StreamedResponse
     {
-        $filters = $request->only([
-            'entity_id',
-            'cost_center_id',
-            'journal_id',
-            'from_date',
-            'to_date',
-            'status',
-            'hide_zero',
-        ]);
-
-        return $this->reportService->exportIncomeStatementCsv($filters);
+        return $this->statements->export(StatementService::INCOME_STATEMENT, $this->statementFilters($request));
     }
 
     //--------------------------------------------------
@@ -222,17 +131,7 @@ class FinancialReportController extends Controller
      */
     public function balanceSheet(Request $request): View
     {
-        $filters = $request->only([
-            'entity_id',
-            'cost_center_id',
-            'to_date',
-            'status',
-            'hide_zero',
-        ]);
-
-        $data = $this->reportService->getBalanceSheetReport($filters);
-
-        return view('accounting::reports.balance-sheet.index', $data);
+        return view('accounting::reports.balance-sheet.index', $this->reportService->getStatementReport(StatementService::BALANCE_SHEET, $this->statementFilters($request)));
     }
 
     //--------------------------------------------------
@@ -242,19 +141,11 @@ class FinancialReportController extends Controller
      */
     public function printBalanceSheet(Request $request): View
     {
-        $filters = $request->only([
-            'entity_id',
-            'cost_center_id',
-            'to_date',
-            'status',
-            'hide_zero',
-        ]);
-
-        $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
-
-        $data = $this->reportService->getBalanceSheetPrintData($filters, $templateId);
-
-        return view('accounting::reports.balance-sheet.print', $data);
+        return view('accounting::reports.balance-sheet.print', $this->reportService->getStatementPrintData(
+            StatementService::BALANCE_SHEET,
+            $this->statementFilters($request),
+            $request->integer('template_id') ?: null
+        ));
     }
 
     //--------------------------------------------------
@@ -264,81 +155,7 @@ class FinancialReportController extends Controller
      */
     public function exportBalanceSheet(Request $request): StreamedResponse
     {
-        $filters = $request->only([
-            'entity_id',
-            'cost_center_id',
-            'to_date',
-            'status',
-            'hide_zero',
-        ]);
-
-        return $this->reportService->exportBalanceSheetCsv($filters);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Render Account Statement report.
-     */
-    public function accountStatement(Request $request): View
-    {
-        $filters = $request->only([
-            'entity_id',
-            'account_id',
-            'cost_center_id',
-            'journal_id',
-            'from_date',
-            'to_date',
-            'status',
-        ]);
-
-        $data = $this->reportService->getAccountStatementReport($filters);
-
-        return view('accounting::reports.account-statement.index', $data);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Render printable Account Statement.
-     */
-    public function printAccountStatement(Request $request): View
-    {
-        $filters = $request->only([
-            'entity_id',
-            'account_id',
-            'cost_center_id',
-            'journal_id',
-            'from_date',
-            'to_date',
-            'status',
-        ]);
-
-        $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
-
-        $data = $this->reportService->getAccountStatementPrintData($filters, $templateId);
-
-        return view('accounting::reports.account-statement.print', $data);
-    }
-
-    //--------------------------------------------------
-
-    /**
-     * Export Account Statement to CSV.
-     */
-    public function exportAccountStatement(Request $request): StreamedResponse
-    {
-        $filters = $request->only([
-            'entity_id',
-            'account_id',
-            'cost_center_id',
-            'journal_id',
-            'from_date',
-            'to_date',
-            'status',
-        ]);
-
-        return $this->reportService->exportAccountStatementCsv($filters);
+        return $this->statements->export(StatementService::BALANCE_SHEET, $this->statementFilters($request));
     }
 
     //--------------------------------------------------
@@ -350,6 +167,7 @@ class FinancialReportController extends Controller
     {
         $filters = $request->only([
             'entity_id',
+            'cost_center_id',
             'from_date',
             'to_date',
             'status',
@@ -369,6 +187,7 @@ class FinancialReportController extends Controller
     {
         $filters = $request->only([
             'entity_id',
+            'cost_center_id',
             'from_date',
             'to_date',
             'status',
@@ -390,6 +209,7 @@ class FinancialReportController extends Controller
     {
         $filters = $request->only([
             'entity_id',
+            'cost_center_id',
             'from_date',
             'to_date',
             'status',
@@ -470,10 +290,12 @@ class FinancialReportController extends Controller
     {
         $filters = $request->only([
             'entity_id',
+            'cost_center_id',
             'journal_id',
             'from_date',
             'to_date',
             'status',
+            'search',
         ]);
 
         $data = $this->reportService->getJournalBookReport($filters);
@@ -490,10 +312,12 @@ class FinancialReportController extends Controller
     {
         $filters = $request->only([
             'entity_id',
+            'cost_center_id',
             'journal_id',
             'from_date',
             'to_date',
             'status',
+            'search',
         ]);
 
         $templateId = $request->filled('template_id') ? (int) $request->get('template_id') : null;
@@ -512,10 +336,12 @@ class FinancialReportController extends Controller
     {
         $filters = $request->only([
             'entity_id',
+            'cost_center_id',
             'journal_id',
             'from_date',
             'to_date',
             'status',
+            'search',
         ]);
 
         return $this->reportService->exportJournalBookCsv($filters);

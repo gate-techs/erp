@@ -1,0 +1,1 @@
+<span dir="ltr">@if($value === null || (abs($value) < 0.0005 && $row['type'] !== 'total'))—@elseif(in_array($column['kind'], ['share', 'change_percent'], true)){{ number_format($value, 2) }}%@else{{ number_format($value, 3) }}@endif</span>

@@ -3,6 +3,7 @@
 @section('title', __('Fixed Asset Register') . ' - ' . config('variables.templateName'))
 
 @section('content')
+<x-accounting::report-drill />
 <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
     <div>
         <h4 class="fw-bold mb-1">{{ __('Fixed Asset Register') }}</h4>
@@ -20,34 +21,29 @@
                 <i class="bx bx-export me-1"></i> {{ __('Export Excel') }}
             </a>
         @endcan
-        @can('accounting.reports.print')
-            <a href="{{ route('accounting.reports.fixed-asset-register.print', request()->all()) }}" target="_blank" class="btn btn-primary">
-                <i class="bx bx-printer me-1"></i> {{ __('Print Report') }}
-            </a>
-        @endcan
+        <x-accounting::report-print-button route="accounting.reports.fixed-asset-register.print" :templates="$printTemplates" orientation="landscape" />
     </div>
 </div>
 
 <div class="card mb-4">
-    <div class="card-header bg-transparent border-bottom py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <span class="fw-semibold small text-heading">{{ app()->getLocale() === 'ar' ? 'السنة المالية' : __('Fiscal Year') }}</span>
-        @include('accounting::reports._fiscal-year-filter')
-    </div>
     <div class="card-body">
         <form method="GET" action="{{ route('accounting.reports.fixed-asset-register') }}">
             <div class="row g-3 align-items-end">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label small fw-semibold">{{ __('Accounting Entity') }}</label>
-                    <select name="entity_id" class="form-select">
+                    <select name="entity_id" class="select2 form-select">
                         <option value="">{{ __('All Entities') }}</option>
                         @foreach($entities as $entity)
                             <option value="{{ $entity->id }}" @selected((string) request('entity_id') === (string) $entity->id)>{{ $entity->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-6 col-md-3">
+
+                @include('accounting::reports._fiscal-year-filter')
+                @include('accounting::reports._cost-center-field', ['columnClass' => 'col-12 col-sm-6 col-md-3'])
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label small fw-semibold">{{ __('Status') }}</label>
-                    <select name="status" class="form-select">
+                    <select name="status" class="select2 form-select">
                         <option value="all">{{ __('All') }}</option>
                         <option value="active" @selected($filters['status'] === 'active')>{{ __('Active') }}</option>
                         <option value="paused" @selected($filters['status'] === 'paused')>{{ __('Paused') }}</option>
@@ -55,13 +51,12 @@
                         <option value="disposed" @selected($filters['status'] === 'disposed')>{{ __('Disposed / Sold') }}</option>
                     </select>
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-12 col-sm-6 col-md-3">
                     <label class="form-label small fw-semibold">{{ __('As Of Date') }}</label>
                     <input type="date" name="to_date" class="form-control" value="{{ $filters['to_date'] }}">
                 </div>
-                <div class="col-12 col-md-2">
-                    <button type="submit" class="btn btn-primary w-100"><i class="bx bx-search me-1"></i> {{ __('Search') }}</button>
-                </div>
+
+                <x-accounting::report-search submit />
             </div>
         </form>
     </div>
@@ -113,7 +108,7 @@
             </thead>
             <tbody>
                 @forelse($rows as $row)
-                    <tr>
+                    <tr data-drill="{{ \Modules\Accounting\Support\LedgerLink::fixedAsset($row['asset']->id) }}">
                         <td class="fw-semibold">{{ $row['code'] }}</td>
                         <td>{{ $row['name'] }}</td>
                         <td><span class="badge {{ $row['status']?->badgeClass() }}">{{ $row['status']?->label() }}</span></td>

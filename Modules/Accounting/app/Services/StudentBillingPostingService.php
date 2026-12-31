@@ -10,6 +10,8 @@ use Modules\Accounting\Enums\JournalEntryType;
 use Modules\Accounting\Exceptions\PostingRuleException;
 use Modules\Accounting\Models\JournalEntry;
 use Modules\Accounting\Models\PostingRule;
+use Modules\Accounting\Repositories\Contracts\VoucherRepositoryInterface;
+use Modules\Accounting\Support\LedgerParty;
 use RuntimeException;
 
 /**
@@ -46,7 +48,8 @@ class StudentBillingPostingService
 
     public function __construct(
         protected PostingRuleService $postingRules,
-        protected JournalEntryService $journalEntries
+        protected JournalEntryService $journalEntries,
+        protected VoucherRepositoryInterface $vouchers
     ) {}
 
     //--------------------------------------------------
@@ -719,6 +722,11 @@ class StudentBillingPostingService
         $narration = $data['narration'];
         $this->lastEntryWasDuplicate = false;
         $partner = $data['partner'] ?? null;
+
+        // The books know the students by their codes
+        if (($partner['type'] ?? null) === LedgerParty::PARTNER_TYPES[LedgerParty::STUDENT]) {
+            $partner['name'] = $this->vouchers->student((int) $partner['id'])?->party_name ?? $partner['name'];
+        }
 
         $commission = $rule->calculateCommission($amount);
         $netDebit = round($amount - $commission, 4);
